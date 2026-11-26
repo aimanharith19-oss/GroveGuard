@@ -139,6 +139,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
 
     @Override protected void onResume() {
         super.onResume();
+        org.grove.guard.fw.Firewall.ensureLocked(this); // Reddit apps: always blocked
         Sigs.addListener(this); Scanner.addListener(this); Events.addListener(this); Firewall.addListener(this); Shizuku.addListener(this); org.grove.guard.web.WebFilter.addListener(this);
         App.IO.execute(new Runnable() { @Override public void run() { Detect.prune(getApplicationContext()); } });
         Sigs.ensureLoaded(this);

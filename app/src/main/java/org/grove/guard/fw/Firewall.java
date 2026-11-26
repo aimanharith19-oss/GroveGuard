@@ -490,7 +490,29 @@ public final class Firewall {
     }
 
     /** Shizuku just connected (or permission was granted): finish a pending re-apply. */
+    /**
+     * Makes sure every installed Reddit app is blocked right now: run when Groveguard starts or opens, after an update,
+     * and when Shizuku connects. (Without this, Reddit apps installed before the always-block arrived were never applied.)
+     */
+    public static void ensureLocked(final Context ctx) {
+        final Context c = ctx.getApplicationContext();
+        App.IO.execute(new Runnable() {
+            @Override public void run() {
+                Set<String> l = lockedInstalled(c);
+                if (l.isEmpty()) return;
+                boolean fresh = Prefs.sp(c).getInt("fw_applied_boot", -2) == bootCount(c);
+                if (fresh && applied(c).containsAll(l)) return; // already blocked since this restart
+                if (Shell.run(c, "true") == null) { NotificationManagerHolder.needsBackend(c); changed(c); return; }
+                String[] r = applyNow(c);
+                Events.add(r[0] == null ? Events.FW : Events.ERROR, r[0] == null ? "Reddit apps blocked" : "Couldn't block Reddit apps",
+                        r[0] == null ? l.size() + (l.size() == 1 ? " app" : " apps") + " never get internet access · " + r[1] : r[0]);
+                changed(c);
+            }
+        });
+    }
+
     public static void onBackendReady(final Context c) {
+        ensureLocked(c);
         if (!wanted(c) || active(c)) { App.MAIN.post(new Runnable() { @Override public void run() { changed(c); } }); return; }
         if (!Prefs.on(c, Prefs.FW_REAPPLY, true) && Prefs.set(c, "fw_locked").isEmpty()) return;
         App.IO.execute(new Runnable() { @Override public void run() { reapply(c, "re-applied when Shizuku started"); } });

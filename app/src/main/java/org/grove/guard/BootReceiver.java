@@ -20,6 +20,7 @@ public class BootReceiver extends BroadcastReceiver {
         }
         if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a) || "android.intent.action.QUICKBOOT_POWERON".equals(a)) {
             RealtimeService.sync(c);
+            if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) Firewall.ensureLocked(c);
             Jobs.schedule(c);
         }
     }
