@@ -459,6 +459,7 @@ public final class Firewall {
     // ---------------------------------------------------------------- after a restart
 
     public static void onAppStart(final Context c) {
+        ensureLocked(c);
         App.IO.execute(new Runnable() {
             @Override public void run() {
                 try { checkChangedPackages(c); } catch (Exception ignored) { }

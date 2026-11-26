@@ -33,9 +33,8 @@ public class Jobs extends JobService {
                     .setPersisted(true)
                     .build());
         } else js.cancel(UPDATE);
-        if (Firewall.wanted(c)) {
-            js.schedule(new JobInfo.Builder(PACKAGES, cn).setPeriodic(15 * 60 * 1000L).setPersisted(true).build());
-        } else js.cancel(PACKAGES);
+        // always on: catches newly installed Reddit apps even when the firewall and realtime scanning are off
+        js.schedule(new JobInfo.Builder(PACKAGES, cn).setPeriodic(15 * 60 * 1000L).setPersisted(true).build());
     }
 
     @Override public boolean onStartJob(final JobParameters p) {
@@ -43,6 +42,7 @@ public class Jobs extends JobService {
             App.IO.execute(new Runnable() {
                 @Override public void run() {
                     try { Firewall.checkChangedPackages(getApplicationContext()); } catch (Exception ignored) { }
+                    try { Firewall.ensureLocked(getApplicationContext()); } catch (Exception ignored) { }
                     jobFinished(p, false);
                 }
             });
