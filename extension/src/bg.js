@@ -414,8 +414,9 @@ api.tabs.onRemoved.addListener(id => counts.delete(id));
 api.runtime.onMessage.addListener((m, sender, reply) => {
   if (m && m.adultPage && sender && sender.tab && sender.frameId === 0) { // the page labels itself 18+ (RTA / rating: adult)
     const h = hostOf(sender.url || '');
-    if (h) { log('page', sender.url, '', 'blocked', '18+ page label'); visit(sender.url, true, '18+ page label');
-      api.tabs.update(sender.tab.id, { url: blockUrl('adult', h, '18+ page label', m.adultPage) }); }
+    const why = typeof m.reason === 'string' ? m.reason.slice(0, 80) : '18+ page label';
+    if (h) { log('page', sender.url, '', 'blocked', why); visit(sender.url, true, why);
+      api.tabs.update(sender.tab.id, { url: blockUrl('adult', h, why, m.adultPage) }); }
     return false;
   }
   if (m && (m.cos !== undefined || m.survey)) { cosmetic(m, sender); return false; } // from cosmetic.js in a page
