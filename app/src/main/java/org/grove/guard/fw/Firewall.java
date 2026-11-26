@@ -72,7 +72,39 @@ public final class Firewall {
 
     // ---------------------------------------------------------------- state
 
-    public static boolean wanted(Context c) { return Prefs.on(c, Prefs.FW_ENABLED, false); }
+    /** The firewall must run: you turned it on, or a Reddit app is installed (always blocked, see {@link #lockedInstalled}). */
+    public static boolean wanted(Context c) { return Prefs.on(c, Prefs.FW_ENABLED, false) || !Prefs.set(c, "fw_locked").isEmpty(); }
+
+    // ---------------------------------------------------------------- always blocked: Reddit and its forks/clients
+
+    /** Reddit's app and known third-party Reddit apps; anything else with "reddit" in its package or name is caught too. */
+    private static final java.util.Set<String> REDDIT = new java.util.HashSet<>(java.util.Arrays.asList(
+            "com.reddit.frontpage", "org.quantumbadger.redreader", "o.o.joey", "free.reddit.news", "reddit.news",
+            "com.andrewshu.android.reddit", "com.andrewshu.android.redditdonation", "com.rubenmayayo.reddit",
+            "com.laurencedawson.reddit_sync", "com.laurencedawson.reddit_sync.pro", "com.laurencedawson.reddit_sync.dev",
+            "ml.docilealligator.infinityforreddit", "ml.ino6962.postinfinityforreddit", "me.ccrama.redditslide", "me.edgan.redditslide",
+            "com.onelouder.baconreader", "com.onelouder.baconreader.premium", "com.phyora.apps.reddit_now", "com.cygery.continuum",
+            "com.dbrady.redditnewslibrary", "com.dawson.reddit", "eu.toldi.infinityforreddit", "com.instantreddit", "com.narwhal.reddit"));
+
+    public static boolean isReddit(Context c, String pkg) {
+        if (pkg == null || pkg.equals(c.getPackageName())) return false;
+        String low = pkg.toLowerCase(java.util.Locale.ROOT);
+        if (REDDIT.contains(pkg) || low.contains("reddit")) return true;
+        try {
+            CharSequence l = c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(pkg, 0));
+            return l != null && l.toString().toLowerCase(java.util.Locale.ROOT).contains("reddit");
+        } catch (Exception e) { return false; }
+    }
+
+    /** Installed Reddit apps, always blocked from the internet, whatever the firewall switch says. Also remembered for {@link #wanted}. */
+    public static Set<String> lockedInstalled(Context c) {
+        Set<String> out = new HashSet<>();
+        for (ApplicationInfo ai : candidates(c, true)) if (isReddit(c, ai.packageName)) out.add(ai.packageName);
+        Prefs.set(c, "fw_locked", out);
+        return out;
+    }
+
+    public static boolean locked(Context c, String pkg) { return Prefs.set(c, "fw_locked").contains(pkg) || isReddit(c, pkg); }
 
     private static int bootCount(Context c) { return Settings.Global.getInt(c.getContentResolver(), Settings.Global.BOOT_COUNT, -1); }
 
@@ -108,7 +140,8 @@ public final class Firewall {
 
     /** What should be blocked under the current settings. */
     static Set<String> targets(Context c) {
-        Set<String> sel = selected(c), out = new HashSet<>();
+        Set<String> sel = selected(c), out = new HashSet<>(lockedInstalled(c));
+        if (!Prefs.on(c, Prefs.FW_ENABLED, false)) return out; // switched off: only the always-blocked apps
         if (MODE_ALLOW.equals(mode(c))) {
             for (ApplicationInfo ai : candidates(c, true)) if (!sel.contains(ai.packageName) && !ai.packageName.equals(Shizuku.MANAGER)) out.add(ai.packageName);
         } else {
@@ -126,7 +159,7 @@ public final class Firewall {
     /** Apps whose mobile data is blocked (block mode, "Mobile data" choice). */
     static Set<String> meteredTargets(Context c) {
         Set<String> out = new HashSet<>();
-        if (MODE_ALLOW.equals(mode(c)) || !mobileSupported()) return out;
+        if (MODE_ALLOW.equals(mode(c)) || !mobileSupported() || !Prefs.on(c, Prefs.FW_ENABLED, false)) return out;
         PackageManager pm = c.getPackageManager();
         for (String p : selected(c)) {
             if (!NET_MOBILE.equals(netMode(c, p))) continue;
@@ -215,7 +248,13 @@ public final class Firewall {
         final Context c = ctx.getApplicationContext();
         App.IO.execute(new Runnable() {
             @Override public void run() {
-                String[] r = on ? applyNow(c) : disableNow(c);
+                String[] r;
+                if (on) r = applyNow(c);
+                else if (!lockedInstalled(c).isEmpty()) { // Reddit apps stay blocked: re-apply with only them
+                    Prefs.set(c, Prefs.FW_ENABLED, false);
+                    r = applyNow(c);
+                    if (r[0] == null) r[1] = "Reddit apps stay blocked";
+                } else r = disableNow(c);
                 boolean ok = r[0] == null;
                 if (ok || !on) Prefs.set(c, Prefs.FW_ENABLED, on);
                 if (ok) Events.add(Events.FW, on ? "Firewall on" : "Firewall off", r[1] + (why == null ? "" : " · " + why));
@@ -369,7 +408,19 @@ public final class Firewall {
             if (pi.applicationInfo.uid < Process.FIRST_APPLICATION_UID) return;
             if (pi.requestedPermissions != null) for (String p : pi.requestedPermissions) if (Manifest.permission.INTERNET.equals(p)) hasNet = true;
         } catch (PackageManager.NameNotFoundException e) { return; }
-        if (!hasNet || !wanted(c)) return;
+        if (hasNet && isReddit(c, pkg)) {
+            App.IO.execute(new Runnable() {
+                @Override public void run() {
+                    String[] r = applyNow(c); // lockedInstalled() inside picks the new app up
+                    Events.add(r[0] == null ? Events.FW : Events.ERROR, "Reddit app blocked: " + Detect.appName(c, pkg),
+                            r[0] == null ? "Reddit apps never get internet access · use Reddit in the browser" : r[0]);
+                    if (r[0] != null) NotificationManagerHolder.needsBackend(c);
+                    changed(c);
+                }
+            });
+            return;
+        }
+        if (!hasNet || !Prefs.on(c, Prefs.FW_ENABLED, false)) return;
         final boolean allowMode = MODE_ALLOW.equals(mode(c));
         if (!allowMode && !Prefs.on(c, Prefs.FW_NEW_APPS, false)) return;
         if (!allowMode) {
@@ -418,12 +469,13 @@ public final class Firewall {
     }
 
     public static void onBoot(final Context c) {
+        lockedInstalled(c);
         if (!wanted(c)) return;
         if (!Prefs.on(c, Prefs.FW_REAPPLY, true)) {
             Prefs.set(c, Prefs.FW_ENABLED, false);
             clearApplied(c);
             changed(c);
-            return;
+            if (Prefs.set(c, "fw_locked").isEmpty()) return; // otherwise Reddit apps are blocked again below
         }
         Prefs.sp(c).edit().putBoolean("fw_pending_reapply", true).apply();
         App.IO.execute(new Runnable() {
@@ -440,7 +492,7 @@ public final class Firewall {
     /** Shizuku just connected (or permission was granted): finish a pending re-apply. */
     public static void onBackendReady(final Context c) {
         if (!wanted(c) || active(c)) { App.MAIN.post(new Runnable() { @Override public void run() { changed(c); } }); return; }
-        if (!Prefs.on(c, Prefs.FW_REAPPLY, true)) return;
+        if (!Prefs.on(c, Prefs.FW_REAPPLY, true) && Prefs.set(c, "fw_locked").isEmpty()) return;
         App.IO.execute(new Runnable() { @Override public void run() { reapply(c, "re-applied when Shizuku started"); } });
     }
 
