@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Groveguard",
-  "version": "1.8.4",
+  "version": "1.8.5",
   "description": "Blocks ads, trackers, 18+ and dangerous sites with uBlock Origin and EasyList filter lists you choose: network blocking, element hiding and scriptlets. Lists update daily; nothing you browse is sent anywhere.",
   "icons": {
     "48": "icon48.png",
@@ -40,7 +40,12 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "web-protection@groveguard.org",
-      "strict_min_version": "113.0"
+      "strict_min_version": "113.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
     },
     "gecko_android": {
       "strict_min_version": "113.0"

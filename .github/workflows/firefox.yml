@@ -1,0 +1,29 @@
+name: firefox
+# Checks the Firefox extension with Mozilla's own validator and, when the AMO API key is set as repository secrets
+# (AMO_JWT_ISSUER, AMO_JWT_SECRET), gets it signed by Mozilla as a self-distributed (unlisted) add-on.
+# The signed .xpi is published to the "signed" branch.
+on: { workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Unpack
+        run: mkdir ext && cd ext && unzip -q ../extension/groveguard-firefox.xpi
+      - name: Mozilla validator
+        run: npx --yes web-ext@8 lint --source-dir ext --self-hosted 2>&1 | tee lint.txt
+      - name: Sign with Mozilla
+        if: ${{ env.KEY != '' }}
+        env:
+          KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: npx --yes web-ext@8 sign --source-dir ext --channel unlisted --api-key "$KEY" --api-secret "$SECRET" --artifacts-dir signed --approval-timeout 900000 2>&1 | tee sign.txt
+      - name: Publish
+        if: always()
+        run: |
+          mkdir /tmp/out; cp lint.txt sign.txt /tmp/out/ 2>/dev/null; cp signed/*.xpi /tmp/out/groveguard-firefox-signed.xpi 2>/dev/null || true
+          cd /tmp/out && git init -q -b signed && git add -A && git -c user.name=ci -c user.email=ci@local commit -qm signed
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" signed
