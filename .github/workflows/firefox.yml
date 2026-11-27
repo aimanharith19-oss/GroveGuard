@@ -24,6 +24,6 @@ jobs:
       - name: Publish
         if: always()
         run: |
-          mkdir /tmp/out; cp lint.txt sign.txt /tmp/out/ 2>/dev/null; cp signed/*.xpi /tmp/out/groveguard-firefox-signed.xpi 2>/dev/null || true
+          mkdir /tmp/out; cp lint.txt /tmp/out/ || true; cp sign.txt /tmp/out/ 2>/dev/null || true; cp signed/*.xpi /tmp/out/groveguard-firefox-signed.xpi 2>/dev/null || true
           cd /tmp/out && git init -q -b signed && git add -A && git -c user.name=ci -c user.email=ci@local commit -qm signed
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" signed
