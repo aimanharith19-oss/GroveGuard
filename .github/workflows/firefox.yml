@@ -7,6 +7,9 @@ permissions: { contents: write }
 jobs:
   sign:
     runs-on: ubuntu-latest
+    env:
+      KEY: ${{ secrets.AMO_JWT_ISSUER }}
+      SECRET: ${{ secrets.AMO_JWT_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,10 +19,7 @@ jobs:
       - name: Mozilla validator
         run: npx --yes web-ext@8 lint --source-dir ext --self-hosted 2>&1 | tee lint.txt
       - name: Sign with Mozilla
-        if: ${{ env.KEY != '' }}
-        env:
-          KEY: ${{ secrets.AMO_JWT_ISSUER }}
-          SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        if: env.KEY != ''
         run: npx --yes web-ext@8 sign --source-dir ext --channel unlisted --api-key "$KEY" --api-secret "$SECRET" --artifacts-dir signed --approval-timeout 900000 2>&1 | tee sign.txt
       - name: Publish
         if: always()
