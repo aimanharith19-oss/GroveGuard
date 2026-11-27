@@ -55,7 +55,7 @@ function draw() {
     d.append(b1, b2, b3);
     box.appendChild(d);
   }
-  if (!n) box.innerHTML = '<p class="dim">' + (data.history.length ? 'No visits match.' : 'Nothing yet. Every website you open shows up here, blocked or not.') + '</p>';
+  if (!n) { const e = document.createElement('p'); e.className = 'dim'; e.textContent = data.history.length ? 'No visits match.' : 'Nothing yet. Every website you open shows up here, blocked or not.'; box.replaceChildren(e); }
   $('more').hidden = !more;
   $('st').textContent = data.history.length.toLocaleString() + ' visits · ' + blocked.toLocaleString() + ' blocked · kept only in this browser';
 }
