@@ -264,6 +264,7 @@ public final class Dns {
             }
             instance = this;
             stop = false;
+            android.util.Log.i("GroveDNS", "tunnel up");
             reader = new Thread(new Runnable() { @Override public void run() { loop(); } }, "dns-filter");
             reader.start();
         }
@@ -295,6 +296,7 @@ public final class Dns {
                 int n;
                 try { n = in.read(buf); } catch (Exception e) { break; }
                 if (n <= 0) continue;
+                if (queries < 3) android.util.Log.d("GroveDNS", "packet " + n + " bytes, v" + ((buf[0] >> 4) & 0xF));
                 final byte[] pkt = java.util.Arrays.copyOf(buf, n);
                 try { pool.execute(new Runnable() { @Override public void run() { handle(pkt, out); } }); } catch (Exception ignored) { }
             }
