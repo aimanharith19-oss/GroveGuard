@@ -187,6 +187,7 @@ public final class Sigs {
             }
             md5 = nMd5; md5x = nMd5x; sha1 = nSha1; sha256 = nSha256; domains = nDom;
             count = n;
+            Bazaar.load(c);
             if (bad) Events.add(Events.ERROR, "A database failed its signature check",
                     "It was not used. Update the database, or check the signing key in Settings.");
             if (loaded() && !selfTest()) Events.add(Events.ERROR, "Database self-test failed", "The loaded database doesn't contain the test signatures.");
@@ -260,6 +261,8 @@ public final class Sigs {
                 boolean changedAny = false;
                 try {
                     changedAny = doUpdate(ac, userAsked, p);
+                    say(p, "Checking MalwareBazaar…");
+                    Bazaar.update(ac);
                 } catch (Exception e) {
                     say(p, "Update failed: " + e.getMessage());
                     Events.add(Events.ERROR, "Database update failed", String.valueOf(e.getMessage()));

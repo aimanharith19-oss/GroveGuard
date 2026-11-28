@@ -386,6 +386,28 @@ public final class WebFilter {
         return new Verdict(false, "", "");
     }
 
+    /** For Groveguard's DNS filter: should this host name be answered "doesn't exist"? Same lists as the web filter, by name only. */
+    public static Verdict decideDns(Context c, String host) {
+        host = host.toLowerCase(Locale.ROOT);
+        if (host.endsWith(".")) host = host.substring(0, host.length() - 1);
+        if (rules == null) ensureLoaded(c);
+        if (!adultLoaded) loadAdult(c);
+        {
+            List<DomainSet> sets = adultSets; List<String> names = adultNames;
+            for (int i = 0; i < sets.size() && i < names.size(); i++) {
+                String m = sets.get(i).match(host);
+                if (m != null) return new Verdict(true, "adult", "18+ list: " + names.get(i));
+            }
+        }
+        if (inList(Prefs.set(c, MY_ALLOW), host)) return new Verdict(false, "you", "your allow list");
+        if (inList(Prefs.set(c, MY_BLOCK), host)) return new Verdict(true, "you", "your block list");
+        WebCheck.Hit hit = Sigs.domainsLoaded() ? WebCheck.check(c, host) : null;
+        if (hit != null) return new Verdict(true, "danger", "dangerous-site list");
+        AdRules r = rules;
+        if (enabled(c) && r != null && r.shouldBlockUrl(host, "/", null, "https://" + host + "/")) return new Verdict(true, "filter", "ads & trackers");
+        return new Verdict(false, "", "");
+    }
+
     /** CSS hiding known ads on this site (for the launcher's browser), or null. */
     public static String css(Context c, String pageHost) {
         AdRules r = rules;

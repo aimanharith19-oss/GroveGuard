@@ -45,6 +45,22 @@ public class SettingsPage {
         col.addView(MainActivity.pageHeader(a, "Settings", "Back returns to where you were"));
 
         // ---------------- theme: light, dark, or follow the phone (Windows "Choose your mode")
+        // web protection (lists, your rules) moved here from its own tab; its log is in Activity
+        col.addView(Ui.section(a, "Security"));
+        LinearLayout secCard = Ui.card(a);
+        secCard.addView(Ui.item(a, R.drawable.ic_globe, "Web protection", "Block lists, your own rules, browser extension", null, new View.OnClickListener() {
+            @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(8); }
+        }));
+        secCard.addView(Ui.item(a, R.drawable.ic_link, "DNS protection", "Check every app's lookups, block ads and scams phone-wide", null, new View.OnClickListener() {
+            @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(12); }
+        }));
+        secCard.addView(Ui.item(a, R.drawable.ic_shield_check, "Security checkup", "Update age, screen lock, apps with powerful access", null, new View.OnClickListener() {
+            @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(9); }
+        }));
+        secCard.addView(Ui.item(a, R.drawable.ic_wall, "Lockdown", "Block APKs from chats, protect SMS codes and more", null, new View.OnClickListener() {
+            @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(10); }
+        }));
+        col.addView(secCard);
         col.addView(Ui.section(a, "Theme"));
         LinearLayout modes = Ui.row(a);
         modes.setPadding(Ui.dp(a, 16), 0, Ui.dp(a, 16), 0);

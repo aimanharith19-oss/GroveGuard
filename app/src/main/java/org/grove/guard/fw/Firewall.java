@@ -427,6 +427,9 @@ public final class Firewall {
     public static void onAppInstalled(final Context ctx, final String pkg, final boolean reportedByOtherApp) {
         final Context c = ctx.getApplicationContext();
         if (!validPkg(pkg) || pkg.equals(c.getPackageName())) return;
+        // behaviour check (warns about risky apps) and Lockdown for the new app, whatever the firewall does
+        App.IO.execute(new Runnable() { @Override public void run() { try { org.grove.guard.scan.Checkup.onNewApp(c, pkg); } catch (Exception ignored) { } } });
+        Lockdown.onNewApp(c, pkg);
         boolean hasNet = false;
         try {
             PackageInfo pi = c.getPackageManager().getPackageInfo(pkg, PackageManager.GET_PERMISSIONS);
@@ -539,6 +542,7 @@ public final class Firewall {
 
     public static void onBackendReady(final Context c) {
         ensureLocked(c);
+        App.IO.execute(new Runnable() { @Override public void run() { Lockdown.reapplyAll(c); } });
         if (!wanted(c) || active(c)) { App.MAIN.post(new Runnable() { @Override public void run() { changed(c); } }); return; }
         if (!Prefs.on(c, Prefs.FW_REAPPLY, true) && Prefs.set(c, "fw_locked").isEmpty()) return;
         App.IO.execute(new Runnable() { @Override public void run() { reapply(c, "re-applied when Shizuku started"); } });

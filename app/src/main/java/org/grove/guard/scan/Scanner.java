@@ -196,7 +196,7 @@ public final class Scanner {
             }
         }
         if (Prefs.on(c, Prefs.SCAN_STORAGE, true)) s.add(Environment.getExternalStorageDirectory());
-        if (Prefs.on(c, Prefs.SCAN_SD, false)) {
+        if (Prefs.on(c, Prefs.SCAN_SD, true)) { // on by default: SD cards are where downloaded APKs often end up
             File[] vols = new File("/storage").listFiles();
             if (vols != null) for (File v : vols) if (!"emulated".equals(v.getName()) && !"self".equals(v.getName())) s.add(v);
         }
@@ -261,6 +261,7 @@ public final class Scanner {
         if (Sigs.matchSha256(h.sha256)) return "SHA-256";
         if (Sigs.matchSha1(h.sha1)) return "SHA-1";
         if (Sigs.matchMd5(h.md5)) return "MD5";
+        if (Bazaar.match(h.sha256)) return "MalwareBazaar";
         return null;
     }
 

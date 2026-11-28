@@ -73,6 +73,9 @@ public final class Watcher {
             @Override public void run() {
                 Sigs.loadNow(app);
                 watchTree(Environment.getExternalStorageDirectory());
+                // SD cards and USB drives too: new files there are checked as they arrive
+                File[] vols = new File("/storage").listFiles();
+                if (vols != null) for (File v : vols) if (!"emulated".equals(v.getName()) && !"self".equals(v.getName()) && v.canRead()) watchTree(v);
             }
         });
         pkgReceiver = new BroadcastReceiver() {
