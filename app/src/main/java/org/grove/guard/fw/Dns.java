@@ -296,7 +296,6 @@ public final class Dns {
                 int n;
                 try { n = in.read(buf); } catch (Exception e) { break; }
                 if (n <= 0) continue;
-                if (queries < 3) android.util.Log.d("GroveDNS", "packet " + n + " bytes, v" + ((buf[0] >> 4) & 0xF));
                 final byte[] pkt = java.util.Arrays.copyOf(buf, n);
                 try { pool.execute(new Runnable() { @Override public void run() { handle(pkt, out); } }); } catch (Exception ignored) { }
             }
@@ -323,7 +322,6 @@ public final class Dns {
                 if (v.block) { blockedTotal++; answer = blockedAnswer(q); }
                 else answer = forward(q);
                 add(this, new Entry(System.currentTimeMillis(), host, type, app, v.block, v.block ? v.why : ""));
-                android.util.Log.d("GroveDNS", (v.block ? "blocked " : "allowed ") + host + " " + type + " app=" + app + (answer == null ? " (no answer)" : ""));
                 if (answer == null) return;
                 byte[] reply = ver == 4 ? wrap4(p, ipHdr, answer) : wrap6(p, answer);
                 synchronized (out) { out.write(reply); }
