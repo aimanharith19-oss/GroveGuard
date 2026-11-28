@@ -227,6 +227,14 @@ public final class DnsLists {
 
     public interface Done { void done(String err); }
 
+    /** "Filter more in apps": the first time the filter runs with no lists, add the recommended ones. */
+    public static void addDefaults(Context c) {
+        if (Prefs.on(c, "dnsl_defaults_done", false)) return;
+        Prefs.set(c, "dnsl_defaults_done", true);
+        if (!added(c).isEmpty()) return;
+        for (String id : new String[]{"hz-multi", "hz-tif-mini", "hz-popupads-r"}) { L l = find(c, id); if (l != null) add(c, l, null); }
+    }
+
     public static void add(final Context ctx, final L l, final Done done) {
         final Context c = ctx.getApplicationContext();
         Set<String> a = added(c); a.add(l.id); Prefs.set(c, ADDED, a);

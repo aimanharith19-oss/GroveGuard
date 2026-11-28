@@ -192,6 +192,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             pendingDnsMode = -1;
             return;
         }
+        if (req == REQ_ADMIN) { if (Admin.on(this)) Ui.toast(this, "Uninstall protection on"); show(); return; }
         if (req == PICK_APK) { // "Install an app": the file goes through the malware check, then the installer
             if (res == RESULT_OK && data != null) {
                 Intent i = new Intent(this, InstallActivity.class).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -557,6 +558,31 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         final int fwn = org.grove.guard.fw.Firewall.blockedCount(this);
         int ld = org.grove.guard.fw.Lockdown.count(this);
         final boolean rt = Prefs.on(this, Prefs.REALTIME, false);
+        // connection: which DNS the phone uses, and where lookups and apps go
+        {
+            String[] ds = org.grove.guard.fw.NetStatus.dns(this);
+            boolean run = dnsOn && org.grove.guard.fw.Dns.running();
+            String other = org.grove.guard.fw.PrivateDns.HOST.equals(org.grove.guard.fw.PrivateDns.mode(this)) ? org.grove.guard.fw.PrivateDns.host(this) : org.grove.guard.fw.NetStatus.networkDns(this);
+            if (other == null || other.isEmpty()) other = "your network's DNS";
+            int nb = org.grove.guard.fw.Dns.bypass(this).size();
+            col.addView(Ui.section(this, "Connection"));
+            LinearLayout cc = Ui.card(this);
+            TextView l1 = Ui.text(this, "Your phone uses", 12, p.sub); l1.setPadding(0, Ui.dp(this, 12), 0, 0); cc.addView(l1);
+            cc.addView(Ui.text(this, ds[0], 18, p.text));
+            TextView l2 = Ui.text(this, ds[1], 12, p.sub); l2.setPadding(0, 0, 0, Ui.dp(this, 10)); cc.addView(l2);
+            cc.addView(Ui.text(this, "Name lookups (DNS)", 12, p.sub));
+            cc.addView(new org.grove.guard.ui.FlowView(this, "Phone", "Internet",
+                    new org.grove.guard.ui.FlowView.Lane("With DNS filter", "Groveguard → " + org.grove.guard.fw.NetStatus.upstream(this), run),
+                    new org.grove.guard.ui.FlowView.Lane("Without filter", "Straight to " + other, !run)));
+            cc.addView(Ui.text(this, "Apps (VPN)", 12, p.sub));
+            cc.addView(new org.grove.guard.ui.FlowView(this, "Apps", "Internet",
+                    new org.grove.guard.ui.FlowView.Lane("Through Groveguard VPN", run ? "All apps" + (nb > 0 ? " except " + nb : "") + " · lookups checked" : "VPN is off", run),
+                    new org.grove.guard.ui.FlowView.Lane(run ? "Bypass VPN" : "No VPN", run ? (nb == 0 ? "No apps bypass" : nb + (nb == 1 ? " app" : " apps") + " skip the filter") : "All apps go direct", !run || nb > 0)));
+            TextView l3 = Ui.text(this, "Only lookups pass through the VPN; the rest of your traffic goes straight to the internet.", 11, p.sub);
+            l3.setPadding(0, 0, 0, Ui.dp(this, 12)); cc.addView(l3);
+            cc.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openTab(1); } });
+            col.addView(cc);
+        }
         col.addView(Ui.section(this, "Quick switches"));
         LinearLayout g = Ui.col(this);
         g.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
@@ -639,6 +665,23 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                     }
                 }));
         col.addView(c);
+        // HTTPS filtering (like AdGuard): browsers' HTTPS is opened with Groveguard's own certificate so each address can be checked
+        final boolean hf = org.grove.guard.web.HttpsProxy.enabled(this);
+        col.addView(Ui.section(this, "HTTPS filtering"));
+        LinearLayout hc = Ui.card(this);
+        int[] hn = org.grove.guard.web.HttpsProxy.counts();
+        hc.addView(Ui.item(this, R.drawable.ic_lock, "Filter HTTPS in browsers", !hf ? "Off — block ads inside pages, not just whole sites (needs the DNS filter and Groveguard's certificate)"
+                        : !filter ? "Waiting for the DNS filter" : org.grove.guard.web.HttpsProxy.running() ? "On · " + hn[1] + " requests blocked since start" : "Starting…",
+                hf, new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        Prefs.set(MainActivity.this, org.grove.guard.web.HttpsProxy.PREF, !hf);
+                        if (!hf && !filter) setDnsMode(org.grove.guard.fw.Dns.FILTER); else org.grove.guard.fw.Dns.restart(MainActivity.this);
+                        if (!hf) installCert(); else show();
+                    }
+                }));
+        hc.addView(Ui.item(this, R.drawable.ic_shield_check, "Install Groveguard's certificate", "Needed once so browsers accept filtered HTTPS. Made on this phone; its key never leaves it.", null,
+                new View.OnClickListener() { @Override public void onClick(View v) { installCert(); } }));
+        col.addView(hc);
         LinearLayout l = Ui.card(this);
         int nl = org.grove.guard.fw.DnsLists.added(this).size(), nb = org.grove.guard.fw.Dns.bypass(this).size(), fwn = org.grove.guard.fw.Firewall.blockedCount(this);
         l.addView(navItem(R.drawable.ic_settings, "Provider", org.grove.guard.fw.Dns.providerName(this), TAB_PDNS));
@@ -649,6 +692,30 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         l.addView(navItem(R.drawable.ic_link, "Browser protection", "Extension for Grove Browser, Firefox, Vivaldi", TAB_WEB));
         l.addView(navItem(R.drawable.ic_refresh, "More DNS options", "Always on, filter details", TAB_DNS));
         col.addView(l);
+    }
+
+    /** Saves the certificate to Downloads and walks through installing it (Android 11+ only allows it from Settings). */
+    private void installCert() {
+        App.IO.execute(new Runnable() {
+            @Override public void run() {
+                String where; try { where = org.grove.guard.web.Certs.export(MainActivity.this); } catch (Exception e) { where = null; }
+                final String w = where;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        show();
+                        if (w == null) { Ui.toast(MainActivity.this, "Couldn't save the certificate"); return; }
+                        Ui.confirm(MainActivity.this, "Install the certificate",
+                                "Saved to " + w + ".\n\n1. Open Settings → Security → More security settings → Encryption & credentials → Install a certificate → CA certificate.\n2. Tap Install anyway and pick Groveguard-HTTPS.crt from Downloads.\n\nWorks in Chrome, Edge, Brave, Samsung Internet and Vivaldi. Firefox: Settings → About Firefox → tap the logo 5× → Secret settings → Use third party CA certificates. Apps (not browsers) aren't filtered this way — Android doesn't let apps trust it without root.",
+                                "Open Settings", new Runnable() {
+                                    @Override public void run() {
+                                        try { startActivity(new Intent("android.settings.SECURITY_SETTINGS")); }
+                                        catch (Exception e) { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); }
+                                    }
+                                });
+                    }
+                });
+            }
+        });
     }
 
     private View navItem(int icon, String title, String sub, final int target) {
@@ -683,6 +750,9 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             g.addView(Ui.item(this, R.drawable.ic_apps, "Installer", "Install mode, options, uninstalling", null, new View.OnClickListener() { @Override public void onClick(View v) { openInstaller(); } }));
             g.addView(navItem(R.drawable.ic_shield_check, "Lockdown", "APKs from chats, SMS codes, screen control", TAB_LOCKDOWN));
             g.addView(navItem(R.drawable.ic_shield, "Security checkup", "What to fix on this phone", TAB_CHECKUP));
+            final boolean prot = Admin.on(this);
+            g.addView(Ui.item(this, R.drawable.ic_lock, "Uninstall protection", prot ? "On · Groveguard can't be uninstalled until you switch this off" : "Off · stop Groveguard being uninstalled by accident or by another app", prot,
+                    new View.OnClickListener() { @Override public void onClick(View v) { toggleAdmin(); } }));
             col.addView(g);
             return;
         }
@@ -705,6 +775,17 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         if (res.getChildCount() == 0) res.addView(Ui.text(this, "Nothing matches “" + settingsQuery + "”.", 14, p.sub));
         col.addView(Ui.section(this, "Results"));
         col.addView(res);
+    }
+
+    static final int REQ_ADMIN = 63;
+
+    /** Uninstall protection (device admin): on asks Android (or uses Shizuku); off is immediate. */
+    private void toggleAdmin() {
+        if (Admin.on(this)) {
+            Ui.confirm(this, "Turn off uninstall protection?", "Groveguard can then be uninstalled like any app.", "Turn off", new Runnable() {
+                @Override public void run() { Admin.turnOff(MainActivity.this); getWindow().getDecorView().postDelayed(new Runnable() { @Override public void run() { show(); } }, 400); }
+            });
+        } else Admin.turnOn(this, REQ_ADMIN, new Runnable() { @Override public void run() { Ui.toast(MainActivity.this, "Uninstall protection on"); show(); } });
     }
 
     private android.widget.EditText findSearch(View v) {
@@ -733,6 +814,8 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 {"Install an app", "Installer", "apk apks xapk install file", "pick"},
                 {"Installer settings", "Installer", "shizuku root dhizuku downgrade grant permissions all users uninstall default installer", "installer"},
                 {"Lockdown", "Safety", "sms accessibility overlay installs chats", TAB_LOCKDOWN},
+                {"HTTPS filtering", "Network", "https ssl certificate mitm adguard browser ads inside pages ca", 1},
+                {"Uninstall protection", "Settings", "device admin uninstall protect remove administrator", "look"},
                 {"Security checkup", "Safety", "score risky apps patch screen lock", TAB_CHECKUP},
                 {"VirusTotal key", "Settings", "virustotal api key engines kaspersky malwarebytes", "look"},
                 {"Malware database", "Settings", "signatures update malwarebazaar database", "look"},

@@ -304,7 +304,7 @@ public final class Checkup {
         List<String> admins = new ArrayList<>();
         DevicePolicyManager dpm = c.getSystemService(DevicePolicyManager.class);
         List<ComponentName> act = dpm == null ? null : dpm.getActiveAdmins();
-        if (act != null) for (ComponentName cn : act) admins.add(cn.getPackageName());
+        if (act != null) for (ComponentName cn : act) if (!cn.getPackageName().equals(c.getPackageName())) admins.add(cn.getPackageName()); // our own uninstall protection is fine
         rep.items.add(access(c, "admin", R.drawable.ic_shield_check, "Device admins", admins, new Intent(Settings.ACTION_SECURITY_SETTINGS)));
         List<String> sms = new ArrayList<>(), installers = new ArrayList<>(), overlay = new ArrayList<>();
         AppOpsManager ops = c.getSystemService(AppOpsManager.class);

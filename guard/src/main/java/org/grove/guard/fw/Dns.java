@@ -400,6 +400,10 @@ public final class Dns {
                     try { b.addDisallowedApplication(p); } catch (Exception ignored) { } // not installed
                 }
                 if (Build.VERSION.SDK_INT >= 29) b.setMetered(false);
+                if (Build.VERSION.SDK_INT >= 29 && org.grove.guard.web.HttpsProxy.enabled(this)) { // HTTPS filtering: browsers send web requests through Groveguard's local proxy
+                    int port = org.grove.guard.web.HttpsProxy.start(getApplicationContext());
+                    if (port > 0) b.setHttpProxy(android.net.ProxyInfo.buildDirectProxy("127.0.0.1", port));
+                }
                 tun = b.establish();
                 if (tun == null) { Events.add(Events.ERROR, "DNS filter couldn't start", "Allow Groveguard's VPN connection and try again."); stopSelf(); return; }
             } catch (Exception e) {
@@ -413,7 +417,7 @@ public final class Dns {
             reader = new Thread(new Runnable() { @Override public void run() { loop(); } }, "dns-filter");
             reader.start();
             final Context ac = getApplicationContext();
-            App.IO.execute(new Runnable() { @Override public void run() { adoptPrivateDns(ac); DnsLists.load(ac); DnsLists.updateAll(ac, false); } });
+            App.IO.execute(new Runnable() { @Override public void run() { adoptPrivateDns(ac); DnsLists.load(ac); DnsLists.addDefaults(ac); DnsLists.updateAll(ac, false); } });
             // Android's Private DNS switched on while the filter runs (Settings, a tile, another app)? Take it over.
             pdnsWatch = new android.database.ContentObserver(new android.os.Handler(android.os.Looper.getMainLooper())) {
                 @Override public void onChange(boolean self) { App.IO.execute(new Runnable() { @Override public void run() { adoptPrivateDns(ac); } }); }
@@ -436,6 +440,7 @@ public final class Dns {
         @Override public void onDestroy() { shutdown(); super.onDestroy(); }
 
         private void shutdown() {
+            org.grove.guard.web.HttpsProxy.stop();
             try { if (pdnsWatch != null) getContentResolver().unregisterContentObserver(pdnsWatch); } catch (Exception ignored) { }
             pdnsWatch = null;
             stop = true;
