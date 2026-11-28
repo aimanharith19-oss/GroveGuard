@@ -477,7 +477,16 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         else if (tab == TAB_NEXTDNS) { if (nextDnsPage == null) nextDnsPage = new org.grove.guard.ui.NextDnsPage(this); nextDnsPage.build(col); }
         else if (tab == TAB_BYPASS) { if (bypassPage == null) bypassPage = new org.grove.guard.ui.BypassPage(this); bypassPage.build(col); }
         else if (tab == TAB_DNSLISTS) { if (dnsListsPage == null) dnsListsPage = new org.grove.guard.ui.DnsListsPage(this); dnsListsPage.build(col); }
-        else { buildSettingsSearch(col); if (settingsQuery.isEmpty()) { if (settingsPage == null) settingsPage = new SettingsPage(this); settingsPage.build(col); } }
+        else {
+            if (settingsPage == null) settingsPage = new SettingsPage(this);
+            if (settingsQuery.isEmpty()) {
+                settingsPage.build(col);
+                LinearLayout tmp = Ui.col(this);
+                buildSettingsSearch(tmp); // the search box and shortcuts go right under the page title
+                int at = Math.min(1, col.getChildCount());
+                while (tmp.getChildCount() > 0) { View v = tmp.getChildAt(0); tmp.removeViewAt(0); col.addView(v, at++); }
+            } else { col.addView(pageHeader(this, "Settings", "")); buildSettingsSearch(col); }
+        }
         content.removeAllViews();
         content.addView(sv);
         enter(sv, col);
