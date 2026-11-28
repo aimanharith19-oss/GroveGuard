@@ -1,4 +1,0 @@
--keep class org.grove.guard.** { *; }
--keep class org.bouncycastle.** { *; }
--dontwarn org.bouncycastle.**
--dontwarn javax.naming.**
