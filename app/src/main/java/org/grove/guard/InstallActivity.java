@@ -506,23 +506,26 @@ public class InstallActivity extends Activity {
     private void addOptions() {
         LinearLayout c = card();
         c.addView(Ui.title(this, "Options", 16));
+        TextView keep = Ui.text(this, "Your choices are remembered for the next apps too.", 12, p.sub);
+        keep.setPadding(0, Ui.dp(this, 2), 0, Ui.dp(this, 4));
+        c.addView(keep);
         boolean sh = Shell.backend(this) != null && !Prefs.on(this, "inst_system", false);
         if (sh) {
-            opt(c, "Allow older version", "Install even if it's older than the one you have", oDowngrade, new Flag() { @Override public void set(boolean v) { oDowngrade = v; } });
-            opt(c, "Grant all permissions", "Give it every permission it asks for", oGrant, new Flag() { @Override public void set(boolean v) { oGrant = v; } });
-            opt(c, "All users", "Install for every user / work profile on the phone", oAllUsers, new Flag() { @Override public void set(boolean v) { oAllUsers = v; } });
-            opt(c, "Allow old apps", "Install apps made for very old Android versions", oLowSdk, new Flag() { @Override public void set(boolean v) { oLowSdk = v; } });
-            opt(c, "Allow test builds", "Apps marked as test-only by their developer", oTest, new Flag() { @Override public void set(boolean v) { oTest = v; } });
-            opt(c, "Don't close the app", "Update it without stopping it, when possible", oDontKill, new Flag() { @Override public void set(boolean v) { oDontKill = v; } });
-            opt(c, "Show as from Play Store", "Some apps only work when installed by Google Play", oPlay, new Flag() { @Override public void set(boolean v) { oPlay = v; } });
-            opt(c, "Optimise after installing", "Compiles it fully so it starts faster (takes a moment)", oDexopt, new Flag() { @Override public void set(boolean v) { oDexopt = v; } });
+            opt(c, "Allow older version", "Install even if it's older than the one you have", oDowngrade, new Flag() { @Override public void set(boolean v) { oDowngrade = v; Prefs.set(InstallActivity.this, "inst_downgrade", v); } });
+            opt(c, "Grant all permissions", "Give it every permission it asks for", oGrant, new Flag() { @Override public void set(boolean v) { oGrant = v; Prefs.set(InstallActivity.this, "inst_grant", v); } });
+            opt(c, "All users", "Install for every user / work profile on the phone", oAllUsers, new Flag() { @Override public void set(boolean v) { oAllUsers = v; Prefs.set(InstallActivity.this, "inst_allusers", v); } });
+            opt(c, "Allow old apps", "Install apps made for very old Android versions", oLowSdk, new Flag() { @Override public void set(boolean v) { oLowSdk = v; Prefs.set(InstallActivity.this, "inst_lowsdk", v); } });
+            opt(c, "Allow test builds", "Apps marked as test-only by their developer", oTest, new Flag() { @Override public void set(boolean v) { oTest = v; Prefs.set(InstallActivity.this, "inst_test", v); } });
+            opt(c, "Don't close the app", "Update it without stopping it, when possible", oDontKill, new Flag() { @Override public void set(boolean v) { oDontKill = v; Prefs.set(InstallActivity.this, "inst_dontkill", v); } });
+            opt(c, "Show as from Play Store", "Some apps only work when installed by Google Play", oPlay, new Flag() { @Override public void set(boolean v) { oPlay = v; Prefs.set(InstallActivity.this, "inst_play", v); } });
+            opt(c, "Optimise after installing", "Compiles it fully so it starts faster (takes a moment)", oDexopt, new Flag() { @Override public void set(boolean v) { oDexopt = v; Prefs.set(InstallActivity.this, "inst_dexopt", v); } });
         } else {
             TextView t = Ui.text(this, "Start Shizuku for more options (older versions, all permissions, all users, Play Store source…).", 13, p.sub);
             t.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
             c.addView(t);
         }
-        opt(c, "Delete the file after installing", sourceName, oDelete, new Flag() { @Override public void set(boolean v) { oDelete = v; } });
-        opt(c, "Close when done", null, oClose, new Flag() { @Override public void set(boolean v) { oClose = v; } });
+        opt(c, "Delete the APK file after installing", "Only the downloaded file (" + sourceName + ") — the app stays installed", oDelete, new Flag() { @Override public void set(boolean v) { oDelete = v; Prefs.set(InstallActivity.this, "inst_delete", v); } });
+        opt(c, "Close when done", null, oClose, new Flag() { @Override public void set(boolean v) { oClose = v; Prefs.set(InstallActivity.this, "inst_close", v); } });
         col.addView(c);
     }
 
@@ -696,15 +699,60 @@ public class InstallActivity extends Activity {
             } catch (Exception e) { Events.add(Events.ERROR, "Couldn't copy the game data of " + label(), String.valueOf(e.getMessage())); }
         }
         if (oDexopt) Shell.run(this, "cmd package compile -m speed -f " + Shell.q(pkg) + "\n");
-        if (oDelete && current != null) {
-            boolean ok = false;
-            try {
-                if ("file".equals(current.getScheme())) ok = new File(current.getPath()).delete();
-                else ok = android.provider.DocumentsContract.deleteDocument(getContentResolver(), current);
-            } catch (Exception ignored) { }
-            if (!ok) try { ok = getContentResolver().delete(current, null, null) > 0; } catch (Exception ignored) { }
-            if (!ok) Events.add(Events.INFO, "Couldn't delete " + sourceName, "The app that shared it doesn't allow it");
+        if (oDelete && current != null) deleteApk();
+    }
+
+    /** Deletes the downloaded APK / bundle file you opened (never the installed app). Tries every way Android allows. */
+    private void deleteApk() {
+        long size = -1;
+        try (android.database.Cursor cu = getContentResolver().query(current, new String[]{OpenableColumns.SIZE}, null, null, null)) {
+            if (cu != null && cu.moveToFirst() && !cu.isNull(0)) size = cu.getLong(0);
+        } catch (Exception ignored) { }
+        File f = realFile(current, size);
+        if (f != null) { // never touch installed apps or the system — only a downloaded file in your storage
+            String ap = f.getAbsolutePath();
+            if (ap.startsWith("/data/") || ap.startsWith("/system") || ap.startsWith("/product") || ap.startsWith("/vendor") || ap.startsWith("/apex")) f = null;
         }
+        boolean ok = false;
+        if (f != null) {
+            ok = f.delete() || !f.exists();
+            if (!ok && Shell.backend(this) != null) { Shell.run(this, "rm -f " + Shell.q(f.getAbsolutePath()) + "\n"); ok = !f.exists(); }
+            if (ok) try { android.media.MediaScannerConnection.scanFile(this, new String[]{f.getAbsolutePath()}, null, null); } catch (Exception ignored) { }
+        }
+        if (!ok) try { ok = android.provider.DocumentsContract.deleteDocument(getContentResolver(), current); } catch (Exception ignored) { }
+        if (!ok) try { ok = getContentResolver().delete(current, null, null) > 0; } catch (Exception ignored) { }
+        Events.add(ok ? Events.INFO : Events.ERROR, ok ? "Deleted the APK file: " + sourceName : "Couldn't delete the APK file " + sourceName,
+                ok ? "After installing " + label() : "Allow Groveguard \u201CAll files access\u201D in Settings, or delete it yourself");
+    }
+
+    /** Finds the file on storage behind a content:// address (file managers, Downloads, chat apps). */
+    private File realFile(Uri u, long size) {
+        if ("file".equals(u.getScheme()) && u.getPath() != null) return new File(u.getPath());
+        List<String> cand = new ArrayList<>();
+        try (android.database.Cursor cu = getContentResolver().query(u, new String[]{"_data"}, null, null, null)) {
+            if (cu != null && cu.moveToFirst() && !cu.isNull(0)) cand.add(cu.getString(0));
+        } catch (Exception ignored) { }
+        try {
+            String id = android.provider.DocumentsContract.getDocumentId(u);
+            if (id.startsWith("raw:")) cand.add(id.substring(4));
+            else if (id.startsWith("primary:")) cand.add(android.os.Environment.getExternalStorageDirectory() + "/" + id.substring(8));
+            else if (id.contains(":")) cand.add("/storage/" + id.replace(":", "/"));
+        } catch (Exception ignored) { }
+        String path = Uri.decode(u.getEncodedPath() == null ? "" : u.getEncodedPath());
+        int k = path.indexOf("/storage/");
+        if (k < 0) k = path.indexOf("/sdcard/");
+        if (k >= 0) cand.add(path.substring(k));
+        for (String cp : cand) { File f = new File(cp); if (f.isFile() && (size < 0 || f.length() == size)) return f; }
+        // last resort: a file with the same name and size in the usual download folders
+        if (sourceName == null || sourceName.isEmpty()) return null;
+        File root = android.os.Environment.getExternalStorageDirectory();
+        String[] dirs = {"Download", "Downloads", "Download/Telegram", "Telegram/Telegram Documents", "Android/media/org.telegram.messenger/Telegram/Telegram Documents",
+                "Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Documents", "Documents", "Download/Browser", "Download/Nearby Share", "Bluetooth"};
+        for (String d : dirs) {
+            File f = new File(new File(root, d), sourceName);
+            if (f.isFile() && (size < 0 || f.length() == size)) return f;
+        }
+        return null;
     }
 
     private static void deleteTree(File f) {
