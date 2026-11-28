@@ -130,6 +130,10 @@ public class AppsPage extends AppListPage {
             try { a.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + r.pkg))); } catch (Exception ignored) { }
             return;
         }
+        if (Apps.UNINSTALL.equals(action) && !r.system) { // the uninstaller: keep data, all users, archive
+            a.startActivity(new Intent(a, org.grove.guard.UninstallActivity.class).putExtra("pkg", r.pkg));
+            return;
+        }
         if (Shell.backend(a) == null) { Ui.toast(a, "Connect Shizuku first"); return; }
         String title = null, msg = null, yes = null;
         if (Apps.DISABLE.equals(action)) {
