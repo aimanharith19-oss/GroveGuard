@@ -80,16 +80,7 @@ public class InstallActivity extends Activity {
         super.onCreate(b);
         Ui.apply(this);
         p = Ui.pal(this);
-        ScrollView sv = new ScrollView(this);
-        sv.setBackground(Ui.tintBackground(this, 0.38f));
-        sv.setFillViewport(true);
-        col = Ui.col(this);
-        col.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 24));
-        sv.addView(col);
-        sv.setFilterTouchesWhenObscured(true); // no tapjacking the Install button
-        setContentView(sv);
-        getWindow().setStatusBarColor(Ui.mix(Ui.accent(this), Ui.MICA, 1f - 0.38f * 0.35f));
-        getWindow().setNavigationBarColor(Ui.MICA);
+        col = Ui.sheet(this, new Runnable() { @Override public void run() { if (!installing) finish(); } });
         live = this;
         Intent in = getIntent();
         if (in.getData() != null) queue.add(in.getData());

@@ -42,14 +42,7 @@ public class UninstallActivity extends Activity {
         super.onCreate(b);
         Ui.apply(this);
         p = Ui.pal(this);
-        ScrollView sv = new ScrollView(this);
-        sv.setBackground(Ui.tintBackground(this, 0.38f));
-        sv.setFillViewport(true);
-        col = Ui.col(this);
-        col.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 24));
-        sv.addView(col);
-        sv.setFilterTouchesWhenObscured(true);
-        setContentView(sv);
+        col = Ui.sheet(this, new Runnable() { @Override public void run() { finish(); } });
         Uri u = getIntent().getData();
         pkg = u == null ? getIntent().getStringExtra("pkg") : u.getSchemeSpecificPart();
         if (pkg == null || pkg.isEmpty()) { finish(); return; }

@@ -547,4 +547,56 @@ public final class Ui {
     }
 
     public static void toast(Context c, String s) { Toast.makeText(c, s, Toast.LENGTH_SHORT).show(); }
+
+    /**
+     * Turns an activity into a pop-up: a Fluent sheet that slides up from the bottom over the dimmed screen
+     * (call after apply(), use the Dialogish theme). Returns the column to fill. Tapping outside runs onOutside.
+     */
+    public static LinearLayout sheet(final android.app.Activity a, final Runnable onOutside) {
+        android.view.Window w = a.getWindow();
+        w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+        w.setWindowAnimations(0);
+        w.setStatusBarColor(0);
+        w.setNavigationBarColor(MICA);
+        final FrameLayout root = new FrameLayout(a);
+        root.setBackgroundColor(0x66000000);
+        root.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (onOutside != null) onOutside.run(); } });
+        final LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        float r = dp(a, 14);
+        bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        bg.setColor(MICA);
+        bg.setStroke(dp(a, 1), CTRL_STROKE);
+        box.setBackground(bg);
+        box.setClickable(true); // taps on the sheet don't close it
+        box.setElevation(dp(a, 16));
+        View handle = new View(a);
+        handle.setBackground(round(DIM & 0x66FFFFFF, dp(a, 2)));
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(dp(a, 36), dp(a, 4));
+        hl.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+        hl.topMargin = dp(a, 8);
+        box.addView(handle, hl);
+        final int maxH = (int) (a.getResources().getDisplayMetrics().heightPixels * 0.88f);
+        android.widget.ScrollView sv = new android.widget.ScrollView(a) {
+            @Override protected void onMeasure(int wm, int hm) { super.onMeasure(wm, View.MeasureSpec.makeMeasureSpec(maxH, View.MeasureSpec.AT_MOST)); }
+        };
+        sv.setFilterTouchesWhenObscured(true); // no tapjacking the buttons
+        LinearLayout col = col(a);
+        col.setPadding(0, dp(a, 4), 0, dp(a, 16));
+        android.animation.LayoutTransition lt = new android.animation.LayoutTransition();
+        lt.enableTransitionType(android.animation.LayoutTransition.CHANGING);
+        lt.setInterpolator(android.animation.LayoutTransition.CHANGING, FLUENT);
+        box.setLayoutTransition(lt);
+        sv.addView(col);
+        box.addView(sv);
+        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.BOTTOM);
+        root.addView(box, bl);
+        a.setContentView(root);
+        root.setAlpha(0f);
+        root.animate().alpha(1f).setDuration(167).start();
+        box.setTranslationY(a.getResources().getDisplayMetrics().heightPixels * 0.5f);
+        box.animate().translationY(0).setDuration(333).setInterpolator(FLUENT).start();
+        return col;
+    }
 }

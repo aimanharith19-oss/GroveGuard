@@ -91,7 +91,7 @@
             android:label="Install with Groveguard"
             android:excludeFromRecents="true"
             android:taskAffinity="org.grove.guard.install"
-            android:theme="@style/App">
+            android:theme="@style/Dialogish">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <action android:name="android.intent.action.INSTALL_PACKAGE" />
@@ -121,7 +121,7 @@
             android:label="Uninstall with Groveguard"
             android:excludeFromRecents="true"
             android:taskAffinity="org.grove.guard.install"
-            android:theme="@style/App">
+            android:theme="@style/Dialogish">
             <intent-filter>
                 <action android:name="android.intent.action.DELETE" />
                 <action android:name="android.intent.action.UNINSTALL_PACKAGE" />
