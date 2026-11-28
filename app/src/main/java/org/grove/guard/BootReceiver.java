@@ -19,6 +19,7 @@ public class BootReceiver extends BroadcastReceiver {
             Firewall.onBoot(c.getApplicationContext());
             org.grove.guard.fw.Dns.onBoot(c.getApplicationContext());
         }
+        if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) org.grove.guard.fw.Dns.ensure(c.getApplicationContext());
         if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a) || "android.intent.action.QUICKBOOT_POWERON".equals(a)) {
             RealtimeService.sync(c);
             if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) Firewall.ensureLocked(c);

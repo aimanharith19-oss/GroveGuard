@@ -43,6 +43,7 @@ public class Jobs extends JobService {
                 @Override public void run() {
                     try { Firewall.checkChangedPackages(getApplicationContext()); } catch (Exception ignored) { }
                     try { Firewall.ensureLocked(getApplicationContext()); } catch (Exception ignored) { }
+                    try { org.grove.guard.fw.Dns.ensure(getApplicationContext()); } catch (Exception ignored) { } // DNS filter watchdog
                     jobFinished(p, false);
                 }
             });
@@ -52,6 +53,8 @@ public class Jobs extends JobService {
             if (Sigs.updating()) return false;
             Sigs.update(this, false, null);
             org.grove.guard.web.WebFilter.update(this, false); // web filter lists, daily
+            final android.content.Context jc = getApplicationContext();
+            App.IO.execute(new Runnable() { @Override public void run() { org.grove.guard.fw.DnsLists.updateAll(jc, false); } });
             // the update runs on its own; give it time, then finish the job
             App.MAIN.postDelayed(new Runnable() {
                 int waited;

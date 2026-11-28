@@ -54,6 +54,9 @@ public class SettingsPage {
         secCard.addView(Ui.item(a, R.drawable.ic_link, "DNS protection", "Check every app's lookups, block ads and scams phone-wide", null, new View.OnClickListener() {
             @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(12); }
         }));
+        secCard.addView(Ui.item(a, R.drawable.ic_shield_check, "DNS block lists", org.grove.guard.fw.DnsLists.added(a).isEmpty() ? "Pick what the DNS filter blocks: " + org.grove.guard.fw.DnsLists.CATALOG.length + " lists" : org.grove.guard.fw.DnsLists.added(a).size() + " added", null, new View.OnClickListener() {
+            @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(org.grove.guard.MainActivity.TAB_DNSLISTS); }
+        }));
         secCard.addView(Ui.item(a, R.drawable.ic_shield_check, "Security checkup", "Update age, screen lock, apps with powerful access", null, new View.OnClickListener() {
             @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(9); }
         }));

@@ -161,10 +161,56 @@ public final class Dns {
     }
 
     /** After a restart: start the filter again if it was on (consent is remembered by Android). */
-    public static void onBoot(Context c) {
-        if (mode(c) == FILTER && VpnService.prepare(c) == null) {
-            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(new Intent(c, Service.class)); else c.startService(new Intent(c, Service.class));
-        }
+    public static void onBoot(Context c) { ensure(c); }
+
+    /**
+     * Keeps the filter running whenever it's switched on: called at app start, after restarts and updates, on
+     * network changes and every 15 minutes. If another VPN took Android's VPN slot, a notification asks you to
+     * switch Groveguard's back on (Android needs a tap for that).
+     */
+    public static void ensure(Context ctx) {
+        Context c = ctx.getApplicationContext();
+        if (mode(c) != FILTER || running()) return;
+        try {
+            if (VpnService.prepare(c) == null) {
+                if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(new Intent(c, Service.class)); else c.startService(new Intent(c, Service.class));
+            } else notifyOff(c);
+        } catch (Exception ignored) { }
+    }
+
+    private static void notifyOff(Context c) {
+        long last = Prefs.sp(c).getLong("dns_off_notified", 0);
+        if (System.currentTimeMillis() - last < 3 * 3600 * 1000L) return;
+        Prefs.sp(c).edit().putLong("dns_off_notified", System.currentTimeMillis()).apply();
+        Notification n = new Notification.Builder(c, App.CH_FIREWALL)
+                .setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle("DNS filter is off")
+                .setContentText("Another VPN is using Android's VPN slot. Tap to turn Groveguard's filter back on.")
+                .setAutoCancel(true)
+                .setContentIntent(PendingIntent.getActivity(c, 10, new Intent(c, MainActivity.class).putExtra("tab", 12).putExtra("dns_mode", FILTER),
+                        PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
+                .build();
+        c.getSystemService(android.app.NotificationManager.class).notify(0x3D6, n);
+    }
+
+    /** Android's own "Always-on VPN" for Groveguard: Android starts the filter at boot and restarts it if it stops. */
+    public static boolean alwaysOn(Context c) {
+        return c.getPackageName().equals(Settings.Secure.getString(c.getContentResolver(), "always_on_vpn_app"));
+    }
+
+    /** Turns Android's Always-on VPN for Groveguard on or off (needs the Private DNS permission, or Shizuku). Blocking. */
+    public static String setAlwaysOn(Context c, boolean on) {
+        String v = on ? c.getPackageName() : null;
+        try {
+            if (PrivateDns.canWrite(c)) {
+                Settings.Secure.putString(c.getContentResolver(), "always_on_vpn_app", v);
+                Settings.Secure.putString(c.getContentResolver(), "always_on_vpn_lockdown", "0");
+                return null;
+            }
+        } catch (Exception ignored) { }
+        Shell.Result r = Shell.run(c, on ? "settings put secure always_on_vpn_app " + c.getPackageName() + "\nsettings put secure always_on_vpn_lockdown 0\n"
+                : "settings delete secure always_on_vpn_app\n");
+        return r == null ? "Needs Shizuku, or the permission from Private DNS → Permission. You can also switch it on yourself in Android's VPN settings (gear next to Groveguard)." : null;
     }
 
     // ---------------------------------------------------------------- the log
@@ -252,6 +298,8 @@ public final class Dns {
         private static final String V4_ADDR = "10.111.222.1", V4_DNS = "10.111.222.2", V6_ADDR = "fd66:6767::1", V6_DNS = "fd66:6767::2";
 
         @Override public int onStartCommand(Intent i, int flags, int id) {
+            if (i != null && SERVICE_INTERFACE.equals(i.getAction())) Prefs.sp(this).edit().putInt(MODE, FILTER).apply(); // started by Android (Always-on VPN)
+            if (mode(this) != FILTER) { stopSelf(); return START_NOT_STICKY; }
             Notification n = new Notification.Builder(this, App.CH_BACKGROUND)
                     .setSmallIcon(R.drawable.ic_stat)
                     .setContentTitle("DNS filter on")
@@ -289,11 +337,13 @@ public final class Dns {
             android.util.Log.i("GroveDNS", "tunnel up");
             reader = new Thread(new Runnable() { @Override public void run() { loop(); } }, "dns-filter");
             reader.start();
+            final Context ac = getApplicationContext();
+            App.IO.execute(new Runnable() { @Override public void run() { DnsLists.load(ac); DnsLists.updateAll(ac, false); } });
         }
 
         @Override public void onRevoke() {
-            Events.add(Events.FW, "DNS filter stopped", "Another VPN took over, or it was turned off in Android's settings");
-            Prefs.sp(this).edit().putInt(MODE, OFF).apply();
+            // stays switched on in Groveguard: the watchdog brings it back when Android allows it
+            Events.add(Events.FW, "DNS filter paused", "Another VPN took Android's VPN slot, or it was stopped in Android's settings");
             shutdown();
             super.onRevoke();
         }
