@@ -118,6 +118,35 @@ public final class Dns {
     // ---------------------------------------------------------------- switching
 
     /** Applies the chosen mode. For FILTER the caller must have VPN consent (VpnService.prepare == null). Returns an error or null. Blocking. */
+    // ---------------------------------------------------------------- apps that skip the filter
+
+    public static final String BYPASS = "dns_bypass";
+    /** Apps known to break behind a VPN; skipped from the start (you can change it). */
+    public static final String[] BYPASS_DEFAULT = {"com.google.android.projection.gearhead"};
+
+    public static java.util.Set<String> bypass(Context c) {
+        if (!Prefs.sp(c).contains(BYPASS)) return new java.util.HashSet<>(java.util.Arrays.asList(BYPASS_DEFAULT));
+        return Prefs.set(c, BYPASS);
+    }
+
+    private static Runnable pendingRestart;
+
+    /** Saves the list and restarts the filter (a second later, so several taps restart it once). */
+    public static void setBypass(Context ctx, java.util.Set<String> pkgs) {
+        final Context c = ctx.getApplicationContext();
+        Prefs.set(c, BYPASS, pkgs);
+        if (pendingRestart != null) App.MAIN.removeCallbacks(pendingRestart);
+        pendingRestart = new Runnable() { @Override public void run() { pendingRestart = null; restart(c); } };
+        App.MAIN.postDelayed(pendingRestart, 1200);
+    }
+
+    /** Rebuilds the VPN so a changed app list takes effect. */
+    public static void restart(final Context c) {
+        if (mode(c) != FILTER || !running()) return;
+        c.stopService(new Intent(c, Service.class));
+        App.MAIN.postDelayed(new Runnable() { @Override public void run() { ensure(c); } }, 700);
+    }
+
     public static String apply(Context ctx, int mode) {
         Context c = ctx.getApplicationContext();
         Prefs.sp(c).edit().putInt(MODE, mode).apply();
@@ -327,6 +356,9 @@ public final class Dns {
                 b.setBlocking(true);
                 b.setMtu(1500);
                 try { b.addDisallowedApplication(getPackageName()); } catch (PackageManager.NameNotFoundException ignored) { }
+                for (String p : bypass(this)) { // apps that skip the filter (e.g. Android Auto), chosen in Settings
+                    try { b.addDisallowedApplication(p); } catch (Exception ignored) { } // not installed
+                }
                 if (Build.VERSION.SDK_INT >= 29) b.setMetered(false);
                 tun = b.establish();
                 if (tun == null) { Events.add(Events.ERROR, "DNS filter couldn't start", "Allow Groveguard's VPN connection and try again."); stopSelf(); return; }

@@ -57,6 +57,10 @@ public class SettingsPage {
         secCard.addView(Ui.item(a, R.drawable.ic_shield_check, "DNS block lists", org.grove.guard.fw.DnsLists.added(a).isEmpty() ? "Pick what the DNS filter blocks: " + org.grove.guard.fw.DnsLists.CATALOG.length + " lists" : org.grove.guard.fw.DnsLists.added(a).size() + " added", null, new View.OnClickListener() {
             @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(org.grove.guard.MainActivity.TAB_DNSLISTS); }
         }));
+        int nb = org.grove.guard.fw.Dns.bypass(a).size();
+        secCard.addView(Ui.item(a, R.drawable.ic_apps, "Apps that skip the VPN", nb + " app" + (nb == 1 ? "" : "s") + " · e.g. Android Auto", null, new View.OnClickListener() {
+            @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(org.grove.guard.MainActivity.TAB_BYPASS); }
+        }));
         secCard.addView(Ui.item(a, R.drawable.ic_shield_check, "Security checkup", "Update age, screen lock, apps with powerful access", null, new View.OnClickListener() {
             @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(9); }
         }));
