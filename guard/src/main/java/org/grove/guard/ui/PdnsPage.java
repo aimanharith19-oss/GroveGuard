@@ -73,8 +73,7 @@ public class PdnsPage {
             c.addView(t);
         }
         if (Dns.mode(a) == Dns.FILTER) {
-            TextView t = Ui.text(a, "Works together with Groveguard's DNS filter: every lookup is checked on your phone first (block lists, 18+, dangerous sites), then sent encrypted to "
-                    + Dns.providerName(a) + ". Android's own Private DNS switch stays off meanwhile, so no app can skip the filter.", 13, p.primary);
+            TextView t = Ui.text(a, "Works together with Groveguard's DNS filter: every lookup goes encrypted to " + Dns.providerName(a) + " first (its own blocking applies), then Groveguard's filter checks the answer (block lists, 18+, dangerous sites, trackers hidden behind other names). Android's own Private DNS switch stays off meanwhile, so no app can skip the filter.", 13, p.primary);
             t.setPadding(0, Ui.dp(a, 8), 0, 0);
             c.addView(t);
         }

@@ -104,7 +104,7 @@ public final class PrivateDns {
         if (Dns.mode(c) == Dns.FILTER) {
             // Both at once: the filter checks every lookup on the phone, then sends it encrypted (DNS-over-HTTPS) to
             // this provider. Android's own Private DNS stays off meanwhile, otherwise apps' lookups would skip the filter.
-            Events.add(Events.FW, HOST.equals(mode) ? "Private DNS on with the filter: " + Dns.providerName(c) : "Private DNS off", "Checked by Groveguard, then sent encrypted to the provider");
+            Events.add(Events.FW, HOST.equals(mode) ? "Private DNS on with the filter: " + Dns.providerName(c) : "Private DNS off", "Sent encrypted to the provider, then checked by Groveguard");
             Dns.restart(c);
             App.MAIN.post(new Runnable() { @Override public void run() { Tile.refresh(App.ctx()); } });
             return null;

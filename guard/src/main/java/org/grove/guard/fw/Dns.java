@@ -150,7 +150,7 @@ public final class Dns {
                     .setContentIntent(PendingIntent.getActivity(c, 11, new Intent(Settings.ACTION_WIRELESS_SETTINGS), PendingIntent.FLAG_IMMUTABLE))
                     .build();
             c.getSystemService(android.app.NotificationManager.class).notify(0x3D7, n);
-        } else Events.add(Events.FW, "Private DNS moved into the filter: " + providerName(c), "Checked by Groveguard, then sent encrypted");
+        } else Events.add(Events.FW, "Private DNS moved into the filter: " + providerName(c), "Sent encrypted to the provider, then checked by Groveguard");
     }
 
     // ---------------------------------------------------------------- switching
@@ -475,13 +475,26 @@ public final class Dns {
                 if (qq == null) return;
                 String host = qq[0], type = qq[1];
                 String app = appFor(p, ver, ipHdr);
-                WebFilter.Verdict v = WebFilter.decideDns(this, host);
+                // 1. ask your DNS provider first (its own blocking applies), 2. then Groveguard's filter checks the
+                //    name and every name the answer points to (trackers hidden behind a CNAME)
+                byte[] up = forward(q);
                 queries++;
-                byte[] answer;
-                org.grove.guard.Stats.dns(this, v.block, v.block ? org.grove.guard.Stats.source(v.kind, v.why) : null);
-                if (v.block) { blockedTotal++; answer = blockedAnswer(q); }
-                else answer = forward(q);
-                add(this, new Entry(System.currentTimeMillis(), host, type, app, v.block, v.block ? v.why : ""));
+                WebFilter.Verdict v = WebFilter.decideDns(this, host);
+                boolean byProvider = false;
+                if (up != null) {
+                    Answer an = parse(up);
+                    if (!v.block) for (String cn : an.cnames) {
+                        WebFilter.Verdict cv = WebFilter.decideDns(this, cn);
+                        if (cv.block) { v = new WebFilter.Verdict(true, cv.kind, cv.why + " · hidden as " + cn); break; }
+                    }
+                    byProvider = !v.block && an.sinkholed;
+                }
+                boolean blocked = v.block || byProvider;
+                String why = v.block ? v.why : byProvider ? "blocked by " + providerName(this) : "";
+                org.grove.guard.Stats.dns(this, blocked, v.block ? org.grove.guard.Stats.source(v.kind, v.why) : byProvider ? providerName(this) : null);
+                byte[] answer = v.block ? blockedAnswer(q) : up; // the provider's own block answer passes through
+                if (blocked) blockedTotal++;
+                add(this, new Entry(System.currentTimeMillis(), host, type, app, blocked, why));
                 if (answer == null) return;
                 byte[] reply = ver == 4 ? wrap4(p, ipHdr, answer) : wrap6(p, answer);
                 synchronized (out) { out.write(reply); }
@@ -509,6 +522,53 @@ public final class Dns {
         }
 
         /** "This name doesn't exist" (NXDOMAIN), echoing the question. */
+        static final class Answer { boolean sinkholed; final java.util.List<String> cnames = new java.util.ArrayList<>(); }
+
+        /** Reads an answer: CNAME targets, and whether the provider "sinkholed" it (0.0.0.0 / :: = blocked by them). */
+        static Answer parse(byte[] m) {
+            Answer a = new Answer();
+            try {
+                int qd = ((m[4] & 0xFF) << 8) | (m[5] & 0xFF), an = ((m[6] & 0xFF) << 8) | (m[7] & 0xFF);
+                int i = 12;
+                for (int k = 0; k < qd; k++) { i = skipName(m, i) + 4; }
+                for (int k = 0; k < an && i < m.length; k++) {
+                    i = skipName(m, i);
+                    int type = ((m[i] & 0xFF) << 8) | (m[i + 1] & 0xFF);
+                    int len = ((m[i + 8] & 0xFF) << 8) | (m[i + 9] & 0xFF);
+                    int d = i + 10;
+                    if (type == 5) a.cnames.add(readName(m, d).toLowerCase(Locale.ROOT));
+                    else if (type == 1 && len == 4 && m[d] == 0 && m[d + 1] == 0 && m[d + 2] == 0 && m[d + 3] == 0) a.sinkholed = true;
+                    else if (type == 28 && len == 16) { boolean z = true; for (int j = 0; j < 16; j++) if (m[d + j] != 0) z = false; if (z) a.sinkholed = true; }
+                    i = d + len;
+                }
+            } catch (Exception ignored) { }
+            return a;
+        }
+
+        private static int skipName(byte[] m, int i) {
+            while (i < m.length) {
+                int l = m[i] & 0xFF;
+                if (l == 0) return i + 1;
+                if ((l & 0xC0) == 0xC0) return i + 2;
+                i += 1 + l;
+            }
+            return i;
+        }
+
+        private static String readName(byte[] m, int i) {
+            StringBuilder sb = new StringBuilder();
+            int jumps = 0;
+            while (i < m.length && jumps < 20) {
+                int l = m[i] & 0xFF;
+                if (l == 0) break;
+                if ((l & 0xC0) == 0xC0) { i = ((l & 0x3F) << 8) | (m[i + 1] & 0xFF); jumps++; continue; }
+                if (sb.length() > 0) sb.append('.');
+                sb.append(new String(m, i + 1, l, StandardCharsets.US_ASCII));
+                i += 1 + l;
+            }
+            return sb.toString();
+        }
+
         private static byte[] blockedAnswer(byte[] q) {
             byte[] r = q.clone();
             r[2] = (byte) (0x80 | (q[2] & 0x79)); // QR=1, keep opcode + RD

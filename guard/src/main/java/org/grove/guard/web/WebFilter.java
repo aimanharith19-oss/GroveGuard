@@ -343,7 +343,7 @@ public final class WebFilter {
         public boolean block;
         public String kind = "", why = ""; // kind: you, danger, adult, filter
 
-        Verdict(boolean block, String kind, String why) { this.block = block; this.kind = kind; this.why = why; }
+        public Verdict(boolean block, String kind, String why) { this.block = block; this.kind = kind; this.why = why; }
     }
 
     /** Checks a request (main = the page itself). pageHost may be null. Logs it. */
