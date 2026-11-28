@@ -115,7 +115,7 @@ public class SettingsPage {
                     @Override public void onClick(View v) {
                         if (org.grove.guard.fw.Shizuku.running() && !org.grove.guard.fw.Shizuku.granted())
                             org.grove.guard.fw.Shizuku.requestPermission(new Runnable() { @Override public void run() { } });
-                        else ((MainActivity) a).openTab(1);
+                        else ((MainActivity) a).openSub(MainActivity.TAB_FIREWALL);
                     }
                 }));
         if (backend != null) sz.addView(Ui.item(a, 0, "Set up Groveguard with " + backend, "Grants file access, alerts and battery exemption in one go", null,

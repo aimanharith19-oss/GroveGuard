@@ -40,10 +40,10 @@ import java.util.List;
 /** The app: Protect, Firewall, Activity and Settings tabs. */
 public class MainActivity extends Activity implements Sigs.Listener, Scanner.Listener, Events.Listener, Firewall.Listener, Shizuku.Listener,
         org.grove.guard.web.WebFilter.Listener {
-    private static final String[] TABS = {"Protect", "Firewall", "Apps", "Activity"};
-    private static final int[] TAB_ICONS = {R.drawable.ic_shield, R.drawable.ic_wall, R.drawable.ic_apps, R.drawable.ic_history};
+    private static final String[] TABS = {"Home", "Network", "Apps", "Activity"};
+    private static final int[] TAB_ICONS = {R.drawable.ic_shield, R.drawable.ic_globe, R.drawable.ic_apps, R.drawable.ic_history};
     static final int TAB_SETTINGS = 7, TAB_WEB = 8, TAB_CHECKUP = 9, TAB_LOCKDOWN = 10, TAB_RISK = 11, TAB_DNS = 12;
-    public static final int TAB_PDNS = 13, TAB_NEXTDNS = 14, TAB_INSTALLER = 15, TAB_DNSLISTS = 16, TAB_BYPASS = 17;
+    public static final int TAB_PDNS = 13, TAB_NEXTDNS = 14, TAB_INSTALLER = 15, TAB_DNSLISTS = 16, TAB_BYPASS = 17, TAB_FIREWALL = 18, TAB_SCANNING = 19;
     private int subParent = 0, appsSub = 0; // where a sub-page goes back to; Apps tab: 0 installed, 1 background
     private String riskPkg;
     private org.grove.guard.ui.HistoryPage historyPage;
@@ -125,6 +125,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         getWindow().setNavigationBarColor(Ui.MICA);
         tab = b != null ? b.getInt("tab", 0) : getIntent().getIntExtra("tab", 0);
         if (tab >= 4 && tab <= 6) tab = 0; // tabs from older versions (Background, Web, History) moved
+        if (tab == 1 && b == null && getIntent().hasExtra("tab")) { subParent = 1; tab = TAB_FIREWALL; } // "tab 1" used to be the firewall
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 && !Prefs.on(this, "asked_notif", false)) {
             Prefs.set(this, "asked_notif", true);
@@ -191,6 +192,19 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             pendingDnsMode = -1;
             return;
         }
+        if (req == PICK_APK) { // "Install an app": the file goes through the malware check, then the installer
+            if (res == RESULT_OK && data != null) {
+                Intent i = new Intent(this, InstallActivity.class).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                if (data.getClipData() != null && data.getClipData().getItemCount() > 1) {
+                    java.util.ArrayList<android.net.Uri> l = new java.util.ArrayList<>();
+                    for (int k = 0; k < data.getClipData().getItemCount(); k++) l.add(data.getClipData().getItemAt(k).getUri());
+                    i.setAction(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, l).setType("*/*");
+                    i.setClipData(data.getClipData());
+                } else i.setAction(Intent.ACTION_VIEW).setDataAndType(data.getData() != null ? data.getData() : data.getClipData().getItemAt(0).getUri(), "application/vnd.android.package-archive");
+                startActivity(i);
+            }
+            return;
+        }
         if (!org.grove.guard.ui.Lock.onResult(req, res)) super.onActivityResult(req, res, data);
     }
 
@@ -218,10 +232,10 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
 
     @Override public void onWebChanged() { if (tab == 5 || tab == 6) show(); }
 
-    @Override public void onFirewallChanged() { if (tab == 1 && firewallPage != null) firewallPage.refreshHeader(); }
+    @Override public void onFirewallChanged() { if (tab == TAB_FIREWALL && firewallPage != null) firewallPage.refreshHeader(); else if (tab == 1) show(); }
 
     @Override public void onShizukuChanged() {
-        if (tab == 1 && firewallPage != null) firewallPage.refreshHeader();
+        if (tab == TAB_FIREWALL && firewallPage != null) firewallPage.refreshHeader();
         else if (tab == 2 && backgroundPage != null) backgroundPage.reload();
         else if (tab == 3 && appsPage != null) appsPage.refreshHeader();
         else if (tab == 0 || tab == TAB_SETTINGS) show();
@@ -406,7 +420,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     void show() {
         buildNav();
         scanBar = null;
-        if (tab == 1) {
+        if (tab == TAB_FIREWALL) {
             if (firewallPage == null) firewallPage = new FirewallPage(this);
             if (firewallPage.view().getParent() != content) { content.removeAllViews(); content.addView(firewallPage.view()); }
             enter(firewallPage.view(), null);
@@ -451,6 +465,8 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 && content.getChildAt(0).getTag().equals(tab)) keepScroll = content.getChildAt(0).getScrollY();
         sv.setTag(tab);
         if (tab == 0) buildProtect(col);
+        else if (tab == 1) buildNetwork(col);
+        else if (tab == TAB_SCANNING) buildScanning(col);
         else if (tab == 3) { if (activityPage == null) activityPage = new org.grove.guard.ui.ActivityPage(this); activityPage.build(col); }
         else if (tab == TAB_WEB) { if (webPage == null) webPage = new org.grove.guard.ui.WebPage(this); webPage.build(col); }
         else if (tab == TAB_CHECKUP) buildCheckup(col);
@@ -461,7 +477,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         else if (tab == TAB_NEXTDNS) { if (nextDnsPage == null) nextDnsPage = new org.grove.guard.ui.NextDnsPage(this); nextDnsPage.build(col); }
         else if (tab == TAB_BYPASS) { if (bypassPage == null) bypassPage = new org.grove.guard.ui.BypassPage(this); bypassPage.build(col); }
         else if (tab == TAB_DNSLISTS) { if (dnsListsPage == null) dnsListsPage = new org.grove.guard.ui.DnsListsPage(this); dnsListsPage.build(col); }
-        else { if (settingsPage == null) settingsPage = new SettingsPage(this); settingsPage.build(col); }
+        else { buildSettingsSearch(col); if (settingsQuery.isEmpty()) { if (settingsPage == null) settingsPage = new SettingsPage(this); settingsPage.build(col); } }
         content.removeAllViews();
         content.addView(sv);
         enter(sv, col);
@@ -526,6 +542,197 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     }
 
     /** Small Fluent stat tile: label, value (accent when good), tap to open. */
+    /** Home: quick switches, today's blocks, shortcuts. */
+    private void homeTiles(LinearLayout col, final org.grove.guard.scan.Checkup.Report cr) {
+        final boolean dnsOn = org.grove.guard.fw.Dns.mode(this) == org.grove.guard.fw.Dns.FILTER;
+        final int fwn = org.grove.guard.fw.Firewall.blockedCount(this);
+        int ld = org.grove.guard.fw.Lockdown.count(this);
+        final boolean rt = Prefs.on(this, Prefs.REALTIME, false);
+        col.addView(Ui.section(this, "Quick switches"));
+        LinearLayout g = Ui.col(this);
+        g.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
+        LinearLayout r1 = Ui.row(this), r2 = Ui.row(this);
+        r1.addView(tile("DNS filter", dnsOn ? (org.grove.guard.fw.Dns.running() ? "On" : "Starting…") : "Off", dnsOn, new Runnable() { @Override public void run() { setDnsMode(dnsOn ? org.grove.guard.fw.Dns.OFF : org.grove.guard.fw.Dns.FILTER); } }));
+        r1.addView(tile("Firewall", fwn + (fwn == 1 ? " app cut off" : " apps cut off"), fwn > 0, new Runnable() { @Override public void run() { openSub(TAB_FIREWALL); } }));
+        r2.addView(tile("Lockdown", ld == 0 ? "Off" : ld + " of 4 on", ld > 0, new Runnable() { @Override public void run() { openSub(TAB_LOCKDOWN); } }));
+        r2.addView(tile("Realtime scan", rt ? "On" : "Off", rt, new Runnable() {
+            @Override public void run() {
+                boolean on = !Prefs.on(MainActivity.this, Prefs.REALTIME, false);
+                Prefs.set(MainActivity.this, Prefs.REALTIME, on);
+                if (on && !App.hasFileAccess(MainActivity.this)) askFileAccess();
+                RealtimeService.sync(MainActivity.this);
+                show();
+            }
+        }));
+        g.addView(r1);
+        g.addView(r2);
+        col.addView(g);
+        // today
+        long[] d = Stats.dnsCounts(this);
+        col.addView(Ui.section(this, "Today"));
+        LinearLayout tc = Ui.card(this);
+        LinearLayout nums = Ui.row(this);
+        nums.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 6));
+        nums.addView(stat(NumberFormat.getInstance().format(d[1]), "lookups blocked"), Ui.lpW(1));
+        nums.addView(stat(NumberFormat.getInstance().format(d[0]), "lookups checked"), Ui.lpW(1));
+        nums.addView(stat(String.valueOf(fwn), "apps cut off"), Ui.lpW(1));
+        tc.addView(nums);
+        StringBuilder top = new StringBuilder();
+        for (Object[] t : Stats.top(this, 4)) { if (top.length() > 0) top.append(" · "); top.append(t[0]).append(' ').append(NumberFormat.getInstance().format(t[1])); }
+        String foot = top.length() > 0 ? "Most blocked by: " + top : !dnsOn ? "Turn on the DNS filter to block ads, trackers and dangerous sites in every app." : "";
+        if (!foot.isEmpty()) { TextView tt = Ui.text(this, foot, 12, p.sub); tt.setPadding(0, 0, 0, Ui.dp(this, 10)); tc.addView(tt); }
+        col.addView(tc);
+        // shortcuts
+        col.addView(Ui.section(this, "Shortcuts"));
+        LinearLayout s = Ui.card(this);
+        s.addView(Ui.item(this, R.drawable.ic_shield_check, "Security checkup", cr == null ? "Checking…" : "Score " + cr.score + " of 100", null, new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_CHECKUP); } }));
+        s.addView(Ui.item(this, R.drawable.ic_apps, "Install an app", "Pick an APK: Groveguard checks it first", null, new View.OnClickListener() { @Override public void onClick(View v) { pickApk(); } }));
+        s.addView(Ui.item(this, R.drawable.ic_settings, "Installer settings", "Install mode, options, uninstalling", null, new View.OnClickListener() { @Override public void onClick(View v) { openInstaller(); } }));
+        s.addView(Ui.item(this, R.drawable.ic_link, "Check a link", "Is this site safe?", null, new View.OnClickListener() { @Override public void onClick(View v) { checkLinkPrompt(); } }));
+        col.addView(s);
+    }
+
+    private View stat(String big, String small) {
+        LinearLayout c = Ui.col(this);
+        TextView b = Ui.text(this, big, 22, p.text);
+        b.setTypeface(Ui.semibold());
+        c.addView(b);
+        c.addView(Ui.text(this, small, 12, p.sub));
+        return c;
+    }
+
+    static final int PICK_APK = 61;
+
+    private void pickApk() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        try { startActivityForResult(i, PICK_APK); } catch (Exception e) { Ui.toast(this, "No file picker on this phone"); }
+    }
+
+    // ---------------------------------------------------------------- Network: everything about the internet on one page
+
+    private void buildNetwork(LinearLayout col) {
+        final int dm = org.grove.guard.fw.Dns.mode(this);
+        final boolean filter = dm == org.grove.guard.fw.Dns.FILTER;
+        final boolean pd = org.grove.guard.fw.PrivateDns.on(this);
+        col.addView(pageHeader(this, "Network", "Ads, trackers, dangerous sites, and which apps may use the internet"));
+        LinearLayout c = Ui.card(this);
+        c.addView(Ui.item(this, R.drawable.ic_shield_check, "DNS filter", filter ? (org.grove.guard.fw.Dns.running() ? "Checking every lookup in every app" : "Starting…") : "Off — blocks ads, trackers and dangerous sites in all apps",
+                filter, new View.OnClickListener() { @Override public void onClick(View v) { setDnsMode(filter ? org.grove.guard.fw.Dns.OFF : org.grove.guard.fw.Dns.FILTER); } }));
+        c.addView(Ui.item(this, R.drawable.ic_link, "Private DNS", pd ? org.grove.guard.fw.PrivateDns.label(this) : "Off — encrypted lookups with " + org.grove.guard.fw.Dns.providerName(this),
+                pd, new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        App.IO.execute(new Runnable() {
+                            @Override public void run() {
+                                final String err = org.grove.guard.fw.PrivateDns.choose(MainActivity.this, pd ? org.grove.guard.fw.PrivateDns.OFF : org.grove.guard.fw.PrivateDns.HOST);
+                                runOnUiThread(new Runnable() { @Override public void run() { if (err != null) Ui.toast(MainActivity.this, err); show(); } });
+                            }
+                        });
+                    }
+                }));
+        col.addView(c);
+        LinearLayout l = Ui.card(this);
+        int nl = org.grove.guard.fw.DnsLists.added(this).size(), nb = org.grove.guard.fw.Dns.bypass(this).size(), fwn = org.grove.guard.fw.Firewall.blockedCount(this);
+        l.addView(navItem(R.drawable.ic_settings, "Provider", org.grove.guard.fw.Dns.providerName(this), TAB_PDNS));
+        l.addView(navItem(R.drawable.ic_shield, "Block lists", nl == 0 ? "None added yet — pick what the filter blocks" : nl + " added", TAB_DNSLISTS));
+        l.addView(navItem(R.drawable.ic_wall, "Firewall", fwn + (fwn == 1 ? " app" : " apps") + " cut off from the internet", TAB_FIREWALL));
+        l.addView(navItem(R.drawable.ic_apps, "Apps that skip the VPN", nb == 0 ? "None" : nb + (nb == 1 ? " app" : " apps") + " (e.g. Android Auto)", TAB_BYPASS));
+        l.addView(navItem(R.drawable.ic_globe, "Wi-Fi rules, NextDNS, quick tile", "Private DNS options", TAB_PDNS));
+        l.addView(navItem(R.drawable.ic_link, "Browser protection", "Extension for Grove Browser, Firefox, Vivaldi", TAB_WEB));
+        l.addView(navItem(R.drawable.ic_refresh, "More DNS options", "Always on, filter details", TAB_DNS));
+        col.addView(l);
+    }
+
+    private View navItem(int icon, String title, String sub, final int target) {
+        return Ui.item(this, icon, title, sub, null, new View.OnClickListener() { @Override public void onClick(View v) { if (target < TAB_SETTINGS) openTab(target); else openSub(target); } });
+    }
+
+    // ---------------------------------------------------------------- Settings search: every setting from one box
+
+    private String settingsQuery = "";
+
+    private void buildSettingsSearch(LinearLayout col) {
+        LinearLayout top = Ui.card(this);
+        final android.widget.EditText q = Ui.field(this, "Search every setting", settingsQuery);
+        q.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence x, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence x, int a, int b, int c) { }
+            @Override public void afterTextChanged(android.text.Editable e) {
+                String n = e.toString().trim();
+                if (n.equals(settingsQuery)) return;
+                settingsQuery = n;
+                show();
+                android.widget.EditText ne = findSearch(content);
+                if (ne != null) { ne.requestFocus(); ne.setSelection(ne.getText().length()); }
+            }
+        });
+        top.addView(q);
+        col.addView(top);
+        if (settingsQuery.isEmpty()) {
+            LinearLayout g = Ui.card(this);
+            g.addView(navItem(R.drawable.ic_globe, "Network", "DNS filter, Private DNS, block lists, firewall", 1));
+            g.addView(navItem(R.drawable.ic_search, "Scanning", "Realtime, browser extension, what Scan now checks", TAB_SCANNING));
+            g.addView(Ui.item(this, R.drawable.ic_apps, "Installer", "Install mode, options, uninstalling", null, new View.OnClickListener() { @Override public void onClick(View v) { openInstaller(); } }));
+            g.addView(navItem(R.drawable.ic_shield_check, "Lockdown", "APKs from chats, SMS codes, screen control", TAB_LOCKDOWN));
+            g.addView(navItem(R.drawable.ic_shield, "Security checkup", "What to fix on this phone", TAB_CHECKUP));
+            col.addView(g);
+            return;
+        }
+        String ql = settingsQuery.toLowerCase(java.util.Locale.ROOT);
+        LinearLayout res = Ui.card(this);
+        for (final Object[] e : settingsIndex()) {
+            if (!(e[0] + " " + e[1] + " " + e[2]).toLowerCase(java.util.Locale.ROOT).contains(ql)) continue;
+            res.addView(Ui.item(this, 0, (String) e[0], (String) e[1], null, new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    settingsQuery = "";
+                    Object t = e[3];
+                    if (t instanceof Integer) { int x = (Integer) t; if (x < TAB_SETTINGS) openTab(x); else openSub(x); }
+                    else if ("installer".equals(t)) openInstaller();
+                    else if ("pick".equals(t)) pickApk();
+                    else if ("link".equals(t)) checkLinkPrompt();
+                    else show(); // these are on the Settings page itself
+                }
+            }));
+        }
+        if (res.getChildCount() == 0) res.addView(Ui.text(this, "Nothing matches “" + settingsQuery + "”.", 14, p.sub));
+        col.addView(Ui.section(this, "Results"));
+        col.addView(res);
+    }
+
+    private android.widget.EditText findSearch(View v) {
+        if (v instanceof android.widget.EditText) return (android.widget.EditText) v;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { android.widget.EditText e = findSearch(((ViewGroup) v).getChildAt(i)); if (e != null) return e; }
+        return null;
+    }
+
+    /** {title, where, keywords, target}: target is a tab id, or "installer" / "pick" / "link" / "look". */
+    private Object[][] settingsIndex() {
+        return new Object[][]{
+                {"DNS filter", "Network", "vpn ads trackers block filter on off", 1},
+                {"Private DNS", "Network", "encrypted dot doh provider adguard cloudflare nextdns", TAB_PDNS},
+                {"DNS provider", "Network › Provider", "adguard cloudflare quad9 google mullvad nextdns custom", TAB_PDNS},
+                {"Block lists", "Network", "hagezi oisd adguard stevenblack lists ads malware gambling social", TAB_DNSLISTS},
+                {"Firewall", "Network", "internet block app cut off reddit manga", TAB_FIREWALL},
+                {"Apps that skip the VPN", "Network", "bypass android auto exclude vpn", TAB_BYPASS},
+                {"Wi-Fi rules", "Network › Private DNS", "wifi ssid home network rule", TAB_PDNS},
+                {"NextDNS account", "Network › Private DNS", "nextdns api key profile stats", TAB_NEXTDNS},
+                {"Quick settings tile", "Network › Private DNS", "tile notification shade", TAB_PDNS},
+                {"Always on", "Network › More DNS options", "always-on vpn restart boot", TAB_DNS},
+                {"Browser protection", "Network", "extension firefox vivaldi chrome grove browser ad blocker web", TAB_WEB},
+                {"Realtime scanning", "Scanning", "realtime background new files apps", TAB_SCANNING},
+                {"What Scan now checks", "Scanning", "sd card usb storage system apps app data", TAB_SCANNING},
+                {"Check a link", "Scanning", "url site safe", "link"},
+                {"Install an app", "Installer", "apk apks xapk install file", "pick"},
+                {"Installer settings", "Installer", "shizuku root dhizuku downgrade grant permissions all users uninstall default installer", "installer"},
+                {"Lockdown", "Safety", "sms accessibility overlay installs chats", TAB_LOCKDOWN},
+                {"Security checkup", "Safety", "score risky apps patch screen lock", TAB_CHECKUP},
+                {"VirusTotal key", "Settings", "virustotal api key engines kaspersky malwarebytes", "look"},
+                {"Malware database", "Settings", "signatures update malwarebazaar database", "look"},
+                {"Theme", "Settings › Look", "dark light system theme", "look"},
+                {"Accent colour", "Settings › Look", "accent colour color green", "look"},
+                {"Activity", "Activity", "logs history clear", 3},
+        };
+    }
+
     private View tile(String label, String value, boolean good, final Runnable open) {
         LinearLayout t = Ui.col(this);
         t.setBackground(Ui.layer(this, Ui.LAYER));
@@ -904,34 +1111,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             }
             if (na.getChildCount() > 0) { col.addView(Ui.section(this, "Needs attention")); col.addView(na); }
         }
-        LinearLayout tiles = new LinearLayout(this);
-        tiles.setOrientation(LinearLayout.VERTICAL);
-        tiles.setPadding(Ui.dp(this, 16), Ui.dp(this, 4), Ui.dp(this, 16), 0);
-        LinearLayout tr1 = Ui.row(this), tr2 = Ui.row(this);
-        int ld = org.grove.guard.fw.Lockdown.count(this);
-        tr1.addView(tile("Security checkup", cr == null ? "Checking…" : cr.score + " of 100", cr != null && cr.score >= 80, new Runnable() { @Override public void run() { openSub(TAB_CHECKUP); } }), Ui.lpW(1));
-        tr1.addView(tile("Lockdown", ld + " of 4 on", ld > 0, new Runnable() { @Override public void run() { openSub(TAB_LOCKDOWN); } }), Ui.lpW(1));
-        tr2.addView(tile("VirusTotal", org.grove.guard.scan.VirusTotal.configured(this) ? "70 engines" : "Add a key", org.grove.guard.scan.VirusTotal.configured(this),
-                new Runnable() { @Override public void run() { openTab(TAB_SETTINGS); } }), Ui.lpW(1));
-        int fwn = org.grove.guard.fw.Firewall.blockedCount(this);
-        tr2.addView(tile("Firewall", fwn + (fwn == 1 ? " app blocked" : " apps blocked"), fwn > 0, new Runnable() { @Override public void run() { openTab(1); } }), Ui.lpW(1));
-        LinearLayout tr3 = Ui.row(this);
-        int dm = org.grove.guard.fw.Dns.mode(this);
-        tr3.addView(tile("DNS protection", dm == 1 ? (org.grove.guard.fw.Dns.running() ? "Filter on" : "Not running") : dm == 2 ? "Private DNS" : "Off", dm != 0,
-                new Runnable() { @Override public void run() { openSub(TAB_DNS); } }), Ui.lpW(1));
-        tr3.addView(tile("Activity", "Every log", false, new Runnable() { @Override public void run() { openTab(3); } }), Ui.lpW(1));
-        tiles.addView(tr1);
-        tiles.addView(tr2);
-        tiles.addView(tr3);
-        LinearLayout tr4 = Ui.row(this);
-        boolean pdOn = org.grove.guard.fw.PrivateDns.on(this);
-        tr4.addView(tile("Private DNS", org.grove.guard.fw.PrivateDns.label(this), pdOn,
-                new Runnable() { @Override public void run() { openSub(TAB_PDNS); } }), Ui.lpW(1));
-        tr4.addView(tile("App installer", "Scan, then install", true,
-                new Runnable() { @Override public void run() { openInstaller(); } }), Ui.lpW(1));
-        tiles.addView(tr4);
-        col.addView(Ui.section(this, "Protection"));
-        col.addView(tiles);
+        homeTiles(col, cr);
 
         // threats
         if (!threats.isEmpty()) {
@@ -972,6 +1152,12 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             col.addView(pc);
         }
 
+    }
+
+    /** Scanning settings: realtime, browser extension, link check, what "Scan now" checks. */
+    private void buildScanning(LinearLayout col) {
+        col.addView(pageHeader(this, "Scanning", ""));
+        boolean rt = Prefs.on(this, Prefs.REALTIME, false);
         // protection switches
         col.addView(Ui.section(this, "Scanning"));
         LinearLayout pc = Ui.card(this);

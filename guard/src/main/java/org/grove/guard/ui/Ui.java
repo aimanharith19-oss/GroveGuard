@@ -599,4 +599,48 @@ public final class Ui {
         box.animate().translationY(0).setDuration(333).setInterpolator(FLUENT).start();
         return col;
     }
+
+    /**
+     * A Fluent ContentDialog over the dimmed screen (same look as the installer's pop-up): centred, 8dp corners,
+     * layer colour, hairline stroke, deep shadow; it scales in. Returns the column to fill.
+     */
+    public static LinearLayout popup(final android.app.Activity a, final Runnable onOutside) {
+        android.view.Window w = a.getWindow();
+        w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+        w.setWindowAnimations(0);
+        w.setStatusBarColor(0);
+        w.setNavigationBarColor(0);
+        final FrameLayout root = new FrameLayout(a);
+        root.setBackgroundColor(0x80000000);
+        root.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (onOutside != null) onOutside.run(); } });
+        final LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = round(LAYER, dp(a, 8));
+        bg.setStroke(dp(a, 1), CTRL_STROKE);
+        box.setBackground(bg);
+        box.setClipToOutline(true);
+        box.setClickable(true);
+        box.setElevation(dp(a, 24));
+        final int maxH = (int) (a.getResources().getDisplayMetrics().heightPixels * 0.86f);
+        android.widget.ScrollView sv = new android.widget.ScrollView(a) {
+            @Override protected void onMeasure(int wm, int hm) { super.onMeasure(wm, View.MeasureSpec.makeMeasureSpec(maxH, View.MeasureSpec.AT_MOST)); }
+        };
+        sv.setFilterTouchesWhenObscured(true);
+        LinearLayout col = col(a);
+        col.setPadding(0, dp(a, 8), 0, dp(a, 8));
+        android.animation.LayoutTransition lt = new android.animation.LayoutTransition();
+        lt.enableTransitionType(android.animation.LayoutTransition.CHANGING);
+        lt.setInterpolator(android.animation.LayoutTransition.CHANGING, FLUENT);
+        box.setLayoutTransition(lt);
+        sv.addView(col);
+        box.addView(sv);
+        int wpx = Math.min(a.getResources().getDisplayMetrics().widthPixels - dp(a, 32), dp(a, 460));
+        root.addView(box, new FrameLayout.LayoutParams(wpx, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER));
+        a.setContentView(root);
+        root.setAlpha(0f);
+        root.animate().alpha(1f).setDuration(167).start();
+        box.setScaleX(1.05f); box.setScaleY(1.05f); box.setAlpha(0f);
+        box.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(250).setInterpolator(FLUENT).start();
+        return col;
+    }
 }

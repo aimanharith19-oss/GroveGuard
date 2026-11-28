@@ -74,7 +74,7 @@ public class InstallActivity extends Activity {
         super.onCreate(b);
         Ui.apply(this);
         p = Ui.pal(this);
-        col = Ui.sheet(this, new Runnable() { @Override public void run() { finish(); } });
+        col = Ui.popup(this, new Runnable() { @Override public void run() { finish(); } });
         Intent in = getIntent();
         if (in.getData() != null) queue.add(in.getData());
         if (Intent.ACTION_SEND_MULTIPLE.equals(in.getAction())) {
@@ -238,11 +238,23 @@ public class InstallActivity extends Activity {
     private void status(String s) {
         col.removeAllViews();
         LinearLayout c = card();
+        LinearLayout r = Ui.row(this);
+        r.addView(Ui.badge(this, R.drawable.ic_shield_check, p.primary, 0, 40));
+        LinearLayout tt = Ui.col(this);
+        tt.setPadding(Ui.dp(this, 14), 0, 0, 0);
+        TextView h = Ui.text(this, "Groveguard", 12, p.sub);
+        tt.addView(h);
+        TextView t = Ui.text(this, s, 18, p.text);
+        t.setTypeface(Ui.semibold());
+        tt.addView(t);
+        r.addView(tt, Ui.lpW(1));
+        c.addView(r);
         ProgressBar pb = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         pb.setIndeterminate(true);
         pb.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(p.primary));
-        c.addView(Ui.title(this, s, 18));
-        c.addView(pb, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 10)));
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 6));
+        pl.topMargin = Ui.dp(this, 14);
+        c.addView(pb, pl);
         col.addView(c);
     }
 
@@ -258,17 +270,15 @@ public class InstallActivity extends Activity {
     }
 
     private LinearLayout card() {
-        LinearLayout c = Ui.col(this);
-        c.setBackground(Ui.layer(this, Ui.LAYER));
-        c.setPadding(Ui.dp(this, 20), Ui.dp(this, 20), Ui.dp(this, 20), Ui.dp(this, 20));
-        c.setLayoutParams(Ui.margins(this, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 16, 8, 16, 8));
+        LinearLayout c = Ui.col(this); // a section of the dialog
+        c.setPadding(Ui.dp(this, 24), Ui.dp(this, 12), Ui.dp(this, 24), Ui.dp(this, 12));
         return c;
     }
 
     private void showResult() {
         col.removeAllViews();
-        TextView cap = Ui.text(this, "Checked by Groveguard", 12, p.sub);
-        cap.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), 0, 0);
+        TextView cap = Ui.text(this, "Checked by Groveguard before installing", 12, p.sub);
+        cap.setPadding(Ui.dp(this, 24), Ui.dp(this, 12), 0, 0);
         col.addView(cap);
         // app header
         LinearLayout head = card();

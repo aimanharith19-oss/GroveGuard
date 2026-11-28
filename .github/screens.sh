@@ -1,21 +1,18 @@
 #!/bin/bash
 adb install -r apk/Groveguard-*.apk
 adb shell pm grant org.grove.guard android.permission.POST_NOTIFICATIONS || true
-adb shell pm grant org.grove.guard android.permission.WRITE_SECURE_SETTINGS || true
-adb shell appops set org.grove.guard ACTIVATE_VPN allow || true
+adb shell appops set org.grove.guard MANAGE_EXTERNAL_STORAGE allow || true
 shot() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$1.png"; }
 adb logcat -c
-adb shell am start -n org.grove.guard/.MainActivity --ei tab 12 --ei dns_mode 1; sleep 10
-echo "vpn: $(adb shell dumpsys activity services org.grove.guard | grep -c 'Dns\$Service')" > lists.txt
-echo "ping filter only: $(adb shell ping -c 1 -W 5 example.com 2>&1 | head -1)" >> lists.txt
-adb shell settings put global private_dns_specifier dns.adguard-dns.com
-adb shell settings put global private_dns_mode hostname; sleep 6
-echo "mode after: $(adb shell settings get global private_dns_mode)" >> lists.txt
-sleep 15
-echo "ping both: $(adb shell ping -c 1 -W 5 example.com 2>&1 | head -1)" >> lists.txt
-echo "ping both 2: $(adb shell ping -c 1 -W 5 google.com 2>&1 | head -1)" >> lists.txt
-adb shell am force-stop org.grove.guard; adb shell settings put global private_dns_mode opportunistic; sleep 5
-echo "ping no vpn: $(adb shell ping -c 1 -W 5 example.com 2>&1 | head -1)" >> lists.txt
-adb shell am start -n org.grove.guard/.MainActivity --ei tab 13; sleep 5; shot pd
-adb shell am start -n org.grove.guard/.MainActivity --ei tab 3; sleep 5; shot act
+adb shell am start -n org.grove.guard/.MainActivity --ei tab 0; sleep 9; shot h1
+adb shell input swipe 500 1600 500 500; sleep 2; shot h2
+adb shell am start -n org.grove.guard/.MainActivity --ei tab 7; sleep 4; shot s1
+adb shell input tap 540 330; sleep 1; adb shell input text dns; sleep 3; shot s2
+adb shell input keyevent 4; adb shell input keyevent 4; sleep 1
+adb shell am start -n org.grove.guard/.MainActivity --ei tab 0; sleep 3
+adb shell input swipe 900 1200 100 1200; sleep 4; shot n1
+adb shell input keyevent 3; sleep 1
+adb push apk/Groveguard-*.apk /sdcard/Download/test.apk
+adb shell am start -a android.intent.action.VIEW -t application/vnd.android.package-archive -d file:///sdcard/Download/test.apk -n org.grove.guard/.InstallActivity; sleep 1; shot i0; sleep 12; shot i1
 adb logcat -d | grep -iE "AndroidRuntime|FATAL" -A14 | tail -60 > log.txt || true
+touch lists.txt

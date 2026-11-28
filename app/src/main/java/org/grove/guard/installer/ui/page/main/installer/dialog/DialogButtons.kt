@@ -36,21 +36,21 @@ import kotlinx.coroutines.delay
 fun dialogButtons(id: String, content: (@Composable () -> List<DialogButton>)) = DialogInnerParams(id) {
     val buttons = content.invoke()
     Column(
-        modifier = Modifier.clip(RoundedCornerShape(12.dp)),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.clip(RoundedCornerShape(4.dp)),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val single = if (buttons.size > 2) buttons.size % 2 else buttons.size
 
         // Render single buttons (top section)
         for (i in 0 until single) {
-            InnerButton(buttons[i])
+            InnerButton(buttons[i], primary = i == 0)
         }
 
         // Render paired buttons (bottom section)
         for (i in single until buttons.size step 2) {
             Box {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     // Force the Row to be as tall as its tallest child
                     modifier = Modifier.height(IntrinsicSize.Max),
                 ) {
@@ -77,7 +77,7 @@ fun dialogButtons(id: String, content: (@Composable () -> List<DialogButton>)) =
 }
 
 @Composable
-private fun InnerButton(button: DialogButton, modifier: Modifier = Modifier) {
+private fun InnerButton(button: DialogButton, modifier: Modifier = Modifier, primary: Boolean = false) {
     // Track the press interaction state for the button
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -109,12 +109,14 @@ private fun InnerButton(button: DialogButton, modifier: Modifier = Modifier) {
             hasLongPressed = false
         },
         modifier = modifier.fillMaxWidth(),
+        // Groveguard: Fluent buttons — the main action in the accent colour, the rest "standard" with a hairline stroke
         shape = RoundedCornerShape(4.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            containerColor = if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
         ),
-        contentPadding = PaddingValues(16.dp),
+        border = if (primary) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 11.dp),
         interactionSource = interactionSource, // Bind the interaction source
     ) {
         Text(button.text)

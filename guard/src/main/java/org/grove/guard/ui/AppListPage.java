@@ -123,7 +123,7 @@ public abstract class AppListPage {
             bc.addView(Ui.item(a, R.drawable.ic_bolt, "Needs Shizuku (or root)", Shell.status(a), null, new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (Shizuku.running() && !Shizuku.granted()) Shizuku.requestPermission(new Runnable() { @Override public void run() { } });
-                    else ((MainActivity) a).openTab(1);
+                    else ((MainActivity) a).openSub(MainActivity.TAB_FIREWALL);
                 }
             }));
             head.addView(bc);
