@@ -16,7 +16,7 @@ jobs:
       - name: miuix source
         run: |
           git clone -q https://github.com/compose-miuix-ui/miuix miuix && git -C miuix checkout -q 9d4b9c85
-          sed -i '/include(":example/d' miuix/settings.gradle.kts
+          python3 .github/miuix-patch.py miuix
       - name: Build
         env:
           GITHUB_ACTOR: ${{ github.actor }}
