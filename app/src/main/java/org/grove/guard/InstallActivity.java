@@ -282,7 +282,8 @@ public class InstallActivity extends Activity {
         vtt.setTypeface(Ui.semibold());
         vt.addView(vtt);
         vt.addView(Ui.text(this, malware != null ? "It matches a known-malware fingerprint (" + malware + "). Don't install it."
-                : level == 0 ? "Checked against " + shortCount(Sigs.count() + Bazaar.count()) + " malware fingerprints and what it asks to do."
+                : level == 0 ? (Sigs.count() + Bazaar.count() > 0 ? "Checked against " + shortCount(Sigs.count() + Bazaar.count()) + " malware fingerprints and what it asks to do."
+                        : "Checked what it asks to do. Download the malware database in Groveguard to also check fingerprints.")
                 : "Read why below before you decide.", 13, p.sub));
         vr.addView(vt, Ui.lpW(1));
         v.addView(vr);

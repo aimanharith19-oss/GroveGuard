@@ -276,7 +276,8 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 float x = fs.getLeft() + pivot.getPaddingLeft() * 0 + (fs.getWidth() - indicator.getWidth()) / 2f;
                 if (indicator.getTag() == null) { indicator.setTranslationX(x); indicator.setTag(1); }
                 else indicator.animate().translationX(x).setDuration(250).setInterpolator(Ui.FLUENT).start();
-                pivotScroll.smoothScrollTo(Math.max(0, fs.getLeft() - Ui.dp(MainActivity.this, 40)), 0);
+                if (pivot.getWidth() > pivotScroll.getWidth()) pivotScroll.smoothScrollTo(Math.max(0, fs.getLeft() - Ui.dp(MainActivity.this, 40)), 0);
+                else pivotScroll.scrollTo(0, 0);
             } });
         }
         // command buttons in the title bar

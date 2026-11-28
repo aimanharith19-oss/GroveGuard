@@ -321,6 +321,7 @@ public final class Dns {
                 if (v.block) { blockedTotal++; answer = blockedAnswer(q); }
                 else answer = forward(q);
                 add(this, new Entry(System.currentTimeMillis(), host, type, app, v.block, v.block ? v.why : ""));
+                android.util.Log.d("GroveDNS", (v.block ? "blocked " : "allowed ") + host + " " + type + " app=" + app + (answer == null ? " (no answer)" : ""));
                 if (answer == null) return;
                 byte[] reply = ver == 4 ? wrap4(p, ipHdr, answer) : wrap6(p, answer);
                 synchronized (out) { out.write(reply); }
