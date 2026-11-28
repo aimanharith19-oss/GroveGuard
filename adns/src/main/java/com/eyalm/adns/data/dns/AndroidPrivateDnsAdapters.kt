@@ -15,7 +15,9 @@ class AndroidPrivateDnsSettings(
         Settings.Global.getString(resolver, SPECIFIER_KEY)
 
     override fun writeMode(value: String): Boolean =
-        Settings.Global.putString(resolver, MODE_KEY, value)
+        Settings.Global.putString(resolver, MODE_KEY, value).also { ok ->
+            if (ok) org.grove.guard.fluent.AdnsBridge.dnsChanged(value, readSpecifier())
+        }
 
     override fun writeSpecifier(value: String): Boolean =
         Settings.Global.putString(resolver, SPECIFIER_KEY, value)

@@ -497,6 +497,14 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     }
 
     /** Small Fluent stat tile: label, value (accent when good), tap to open. */
+    /** Opens the built-in Private DNS manager (ADNS) or installer (InstallerX) screen. */
+    void openExtra(String cls) {
+        try {
+            startActivity(new Intent().setClassName(this, cls));
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        } catch (Exception e) { Ui.toast(this, "Couldn't open it"); }
+    }
+
     private View tile(String label, String value, boolean good, final Runnable open) {
         LinearLayout t = Ui.col(this);
         t.setBackground(Ui.layer(this, Ui.LAYER));
@@ -860,6 +868,15 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         tiles.addView(tr1);
         tiles.addView(tr2);
         tiles.addView(tr3);
+        LinearLayout tr4 = Ui.row(this);
+        String pdm = android.provider.Settings.Global.getString(getContentResolver(), "private_dns_mode");
+        String pdh = android.provider.Settings.Global.getString(getContentResolver(), "private_dns_specifier");
+        boolean pdOn = "hostname".equals(pdm);
+        tr4.addView(tile("Private DNS", pdOn ? (pdh == null ? "On" : pdh) : "opportunistic".equals(pdm) ? "Automatic" : "Off", pdOn,
+                new Runnable() { @Override public void run() { openExtra("com.eyalm.adns.MainActivity"); } }), Ui.lpW(1));
+        tr4.addView(tile("App installer", "Scan, then install", true,
+                new Runnable() { @Override public void run() { openExtra("com.rosan.installer.ui.activity.SettingsActivity"); } }), Ui.lpW(1));
+        tiles.addView(tr4);
         col.addView(Ui.section(this, "Protection"));
         col.addView(tiles);
 

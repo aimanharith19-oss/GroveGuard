@@ -44,6 +44,7 @@ class App : org.grove.guard.App() {
         }
 
         // ADNS (Private DNS manager)
+        org.grove.guard.fluent.AdnsBridge.init(this)
         com.eyalm.adns.data.network.ApiClient.init(this)
         com.eyalm.adns.data.Locales.init(this)
         com.eyalm.adns.data.runtime.RuntimeMonitoringRepositories.getInstance(this)

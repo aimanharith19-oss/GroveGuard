@@ -84,7 +84,49 @@ public class ActivityPage {
             r.detail = (e.blocked ? "DNS blocked · " + e.why : "DNS lookup") + (e.app.isEmpty() ? "" : " · " + e.app);
             rows.add(r);
         }
+        loadAdns();
         Collections.sort(rows, new Comparator<Row>() { @Override public int compare(Row x, Row y) { return Long.compare(y.time, x.time); } });
+    }
+
+    /** ADNS history: NextDNS query log and Private DNS changes (written by the Private DNS manager). */
+    private void loadAdns() {
+        java.io.File f = new java.io.File(a.getFilesDir(), "adns-log.jsonl");
+        if (!f.exists()) return;
+        try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(f))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                if (line.isEmpty()) continue;
+                try {
+                    org.json.JSONObject o = new org.json.JSONObject(line);
+                    Row r = new Row();
+                    r.time = o.optLong("t");
+                    if ("event".equals(o.optString("kind"))) {
+                        r.kind = "adnsev"; r.title = o.optString("title"); r.detail = o.optString("detail", "Private DNS manager");
+                    } else {
+                        r.kind = "dns"; r.title = o.optString("host"); r.blocked = o.optBoolean("blocked");
+                        String why = o.optString("why"), dev = o.optString("device");
+                        r.detail = (r.blocked ? "NextDNS blocked" + (why.isEmpty() ? "" : " · " + why) : "NextDNS lookup") + (dev.isEmpty() ? "" : " · " + dev);
+                    }
+                    rows.add(r);
+                } catch (Exception ignored) { }
+            }
+        } catch (Exception ignored) { }
+    }
+
+    /** Fetches the newest NextDNS log in the background and refreshes the list if anything came in. */
+    private void syncAdns() {
+        final android.content.Context c = a.getApplicationContext();
+        org.grove.guard.App.IO.execute(new Runnable() {
+            @Override public void run() {
+                int n = 0;
+                try {
+                    n = (Integer) Class.forName("org.grove.guard.fluent.AdnsBridge").getMethod("sync", android.content.Context.class).invoke(null, c);
+                } catch (Throwable ignored) { }
+                if (n > 0) org.grove.guard.App.MAIN.post(new Runnable() {
+                    @Override public void run() { if (list != null && list.isAttachedToWindow()) { load(); fill(); } }
+                });
+            }
+        });
     }
 
     public void build(LinearLayout col) {
@@ -99,7 +141,7 @@ public class ActivityPage {
         top.addView(search);
         LinearLayout chips = new MainActivity.FlowLayout(a);
         chips.setPadding(0, Ui.dp(a, 8), 0, 0);
-        String[] ids = {"all", "blocked", "sites", "dns", "apps", "scans", "ads"}, names = {"All", "Blocked", "Websites", "DNS", "Apps", "Scans", "Ads & trackers"};
+        String[] ids = {"all", "blocked", "sites", "dns", "privdns", "apps", "scans", "ads"}, names = {"All", "Blocked", "Websites", "DNS", "Private DNS", "Apps", "Scans", "Ads & trackers"};
         for (int i = 0; i < ids.length; i++) {
             final String id = ids[i];
             chips.addView(Ui.chip(a, names[i], id.equals(filter), new View.OnClickListener() {
@@ -111,12 +153,14 @@ public class ActivityPage {
         list = Ui.col(a);
         col.addView(list);
         fill();
+        syncAdns();
     }
 
     private boolean matches(Row r) {
         switch (filter) {
             case "blocked": if (!r.blocked || "ad".equals(r.kind)) return false; break;
             case "sites": if (!"site".equals(r.kind) && !Events.WEB.equals(r.evKind)) return false; break;
+            case "privdns": if (!"adnsev".equals(r.kind) && !("dns".equals(r.kind) && r.detail.startsWith("NextDNS"))) return false; break;
             case "apps": if (!"event".equals(r.kind) || !(Events.THREAT.equals(r.evKind) || Events.FW.equals(r.evKind))) return false; break;
             case "scans": if (!"event".equals(r.kind) || !(Events.SCAN.equals(r.evKind) || Events.DB.equals(r.evKind) || Events.ERROR.equals(r.evKind))) return false; break;
             case "ads": if (!"ad".equals(r.kind)) return false; break;
@@ -185,6 +229,7 @@ public class ActivityPage {
         if ("site".equals(r.kind)) { ic = r.blocked ? R.drawable.ic_close : R.drawable.ic_globe; fg = r.blocked ? p.danger : p.text; }
         else if ("dns".equals(r.kind)) { ic = r.blocked ? R.drawable.ic_close : R.drawable.ic_link; fg = r.blocked ? p.danger : p.sub; }
         else if ("ad".equals(r.kind)) { ic = R.drawable.ic_close; fg = p.sub; }
+        else if ("adnsev".equals(r.kind)) { ic = R.drawable.ic_link; fg = p.primary; }
         else switch (r.evKind) {
             case Events.THREAT: ic = R.drawable.ic_warning; fg = p.danger; break;
             case Events.WEB: ic = R.drawable.ic_globe; fg = p.danger; break;
@@ -227,14 +272,15 @@ public class ActivityPage {
     }
 
     private void clearMenu() {
-        final String[] items = {"Clear websites older than a week", "Clear all websites", "Clear app and scan events", "Clear ads & trackers log", "Clear DNS log"};
+        final String[] items = {"Clear websites older than a week", "Clear all websites", "Clear app and scan events", "Clear ads & trackers log", "Clear DNS log", "Clear Private DNS history"};
         Ui.dialog(a).setTitle("Clear activity").setItems(items, new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface d, int w) {
                 if (w == 0) WebHistory.clear(a, 7L * 24 * 3600 * 1000);
                 else if (w == 1) WebHistory.clear(a, 0);
                 else if (w == 2) Events.clear();
                 else if (w == 3) WebFilter.clearLog();
-                else org.grove.guard.fw.Dns.clearLog(a);
+                else if (w == 4) org.grove.guard.fw.Dns.clearLog(a);
+                else new java.io.File(a.getFilesDir(), "adns-log.jsonl").delete();
                 ((MainActivity) a).recreateTab();
             }
         }).setNegativeButton(android.R.string.cancel, null).show();
