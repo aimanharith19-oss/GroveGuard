@@ -1,16 +1,16 @@
 #!/bin/bash
 adb install -r apk/Groveguard-*.apk
 adb shell pm grant org.grove.guard android.permission.POST_NOTIFICATIONS || true
-adb shell appops set org.grove.guard MANAGE_EXTERNAL_STORAGE allow || true
+adb shell pm grant org.grove.guard android.permission.WRITE_SECURE_SETTINGS || true
+adb shell appops set org.grove.guard ACTIVATE_VPN allow || true
 shot() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$1.png"; }
 adb logcat -c
-adb shell am start -n org.grove.guard/.MainActivity --ei tab 0; sleep 10; shot m0
-adb shell am start -n org.grove.guard/org.grove.guard.installer.ui.activity.SettingsActivity; sleep 8; shot ix
-adb shell input keyevent 4; sleep 1
-adb shell input keyevent 3; sleep 1
-adb push apk/Groveguard-*.apk /sdcard/Download/test.apk
-adb shell am start -a android.intent.action.VIEW -t application/vnd.android.package-archive -d file:///sdcard/Download/test.apk -n org.grove.guard/.InstallActivity; sleep 3; shot i0; sleep 10; shot i1
-adb shell am start -a android.intent.action.DELETE -d package:com.android.chrome; sleep 4; shot u1
-adb shell am start -n org.grove.guard/.MainActivity --ei tab 3; sleep 4; shot act
-adb logcat -d | grep -iE "AndroidRuntime|FATAL" -A14 | tail -80 > log.txt || true
-touch lists.txt
+adb shell am start -n org.grove.guard/.MainActivity --ei tab 12 --ei dns_mode 1; sleep 10
+echo "vpn: $(adb shell dumpsys activity services org.grove.guard | grep -c 'Dns\$Service')" > lists.txt
+adb shell settings put global private_dns_specifier dns.adguard-dns.com
+adb shell settings put global private_dns_mode hostname; sleep 6
+echo "mode after: $(adb shell settings get global private_dns_mode)" >> lists.txt
+echo "ping: $(adb shell ping -c 1 -W 5 example.com 2>&1 | head -2)" >> lists.txt
+adb shell am start -n org.grove.guard/.MainActivity --ei tab 13; sleep 5; shot pd
+adb shell am start -n org.grove.guard/.MainActivity --ei tab 3; sleep 5; shot act
+adb logcat -d | grep -iE "AndroidRuntime|FATAL" -A14 | tail -60 > log.txt || true
