@@ -394,6 +394,7 @@ public final class Dns {
                 WebFilter.Verdict v = WebFilter.decideDns(this, host);
                 queries++;
                 byte[] answer;
+                org.grove.guard.Stats.dns(this, v.block, v.block ? org.grove.guard.Stats.source(v.kind, v.why) : null);
                 if (v.block) { blockedTotal++; answer = blockedAnswer(q); }
                 else answer = forward(q);
                 add(this, new Entry(System.currentTimeMillis(), host, type, app, v.block, v.block ? v.why : ""));
