@@ -20,6 +20,6 @@ jobs:
       - name: Publish screenshots
         if: always()
         run: |
-          mkdir /tmp/out && cp *.png log.txt lists.txt /tmp/out/ 2>/dev/null; cd /tmp/out
+          mkdir /tmp/out && cp *.png log.txt /tmp/out/ 2>/dev/null; cd /tmp/out
           git init -q -b screens && git add -A && git -c user.name=ci -c user.email=ci@local commit -qm screens
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" screens

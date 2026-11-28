@@ -1,0 +1,36 @@
+name: merged
+on:
+  push: { branches: [ix] }
+  workflow_dispatch: {}
+permissions: { contents: write, packages: read }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: '25' }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build tools 37
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0" "platforms;android-37" > /dev/null || true
+      - name: miuix source
+        run: |
+          git clone -q https://github.com/compose-miuix-ui/miuix miuix && git -C miuix checkout -q 9d4b9c85
+          python3 .github/miuix-patch.py miuix
+      - name: Build
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          VC=$(cat .vc 2>/dev/null || echo 39); VN=$(cat .vn 2>/dev/null || echo 2.0.0)
+          ./gradlew :app:assembleStableRelease -PVERSION_CODE=$VC -PVERSION_NAME=$VN --no-configuration-cache --stacktrace 2>&1 | tee build.log
+      - name: Publish
+        if: always()
+        run: |
+          mkdir /tmp/out; grep -E 'e: |error:|ERROR|FAILED|What went wrong' -A3 build.log | head -300 > /tmp/out/errors.txt || true
+          tail -200 build.log > /tmp/out/tail.txt || true
+          cp app/build/outputs/apk/Stable/release/*.apk /tmp/out/ 2>/dev/null || true
+          cd /tmp/out && git init -q -b merged-build && git add -A && git -c user.name=ci -c user.email=ci@local commit -qm build
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" merged-build
