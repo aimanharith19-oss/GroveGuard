@@ -55,7 +55,7 @@ public class BypassPage {
         LinearLayout chips = new MainActivity.FlowLayout(a);
         chips.setPadding(0, Ui.dp(a, 8), 0, 0);
         chips.addView(Ui.chip(a, "Your apps", !showSystem, new View.OnClickListener() { @Override public void onClick(View v) { showSystem = false; ((MainActivity) a).recreateTab(); } }));
-        chips.addView(Ui.chip(a, "Include system apps", showSystem, new View.OnClickListener() { @Override public void onClick(View v) { showSystem = true; ((MainActivity) a).recreateTab(); } }));
+        chips.addView(Ui.chip(a, "Include hidden system parts", showSystem, new View.OnClickListener() { @Override public void onClick(View v) { showSystem = true; ((MainActivity) a).recreateTab(); } }));
         top.addView(chips);
         col.addView(top);
         list = Ui.col(a);
@@ -73,9 +73,7 @@ public class BypassPage {
                 List<Object[]> out = new ArrayList<>();
                 for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
                     if (ai.packageName.equals(a.getPackageName())) continue;
-                    if (pm.getLaunchIntentForPackage(ai.packageName) == null && !java.util.Arrays.asList(Dns.BYPASS_DEFAULT).contains(ai.packageName)
-                            && (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue; // hidden system parts
-                    boolean sys = (ai.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+                    boolean sys = pm.getLaunchIntentForPackage(ai.packageName) == null; // "your apps" = everything with an icon
                     Drawable ic = null;
                     try { ic = ai.loadIcon(pm); } catch (Exception ignored) { }
                     out.add(new Object[]{ai.packageName, ai.loadLabel(pm).toString(), sys, ic});
