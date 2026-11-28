@@ -23,9 +23,20 @@ plugins {
         substitute(module("top.yukonga.miuix.kmp:miuix-blur-android")).using(project(":miuix-blur"))
         substitute(module("top.yukonga.miuix.kmp:miuix-preference-android")).using(project(":miuix-preference"))
         substitute(module("top.yukonga.miuix.kmp:miuix-icons-android")).using(project(":miuix-icons"))
-        substitute(module("top.yukonga.miuix.kmp:miuix-navigation3-ui-android")).using(project(":miuix-nav"))
     }
 }*/
+
+
+// miuix is built from source (its snapshot packages need a GitHub login)
+if (file("miuix/settings.gradle.kts").exists()) {
+    includeBuild("miuix") {
+        dependencySubstitution {
+            listOf("core", "ui", "material", "blur", "glass", "glass-icons", "preference", "icons", "nav", "squircle", "window").forEach {
+                substitute(module("top.yukonga.miuix.kmp:miuix-$it-android")).using(project(":miuix-$it"))
+            }
+        }
+    }
+}
 
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)

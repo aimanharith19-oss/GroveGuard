@@ -13,6 +13,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build tools 37
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0" "platforms;android-37" > /dev/null || true
+      - name: miuix source
+        run: |
+          git clone -q https://github.com/compose-miuix-ui/miuix miuix && git -C miuix checkout -q 9d4b9c85
+          sed -i '/include(":example/d' miuix/settings.gradle.kts
       - name: Build
         env:
           GITHUB_ACTOR: ${{ github.actor }}
