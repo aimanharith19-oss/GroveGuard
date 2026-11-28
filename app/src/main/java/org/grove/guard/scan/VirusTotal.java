@@ -35,14 +35,20 @@ public final class VirusTotal {
         public boolean known;
         public int malicious, suspicious, total;
         public String label;
+        /** What the big names say, e.g. "Kaspersky: HEUR:Trojan-Banker.AndroidOS.Agent" (only engines that flag it). */
+        public String names;
 
         public boolean bad(Context c) { return known && malicious >= Prefs.sp(c).getInt(MIN, 3); }
 
         public String summary() {
             if (!known) return "Not known to VirusTotal";
-            return malicious + " of " + total + " engines flag it" + (label != null && !label.isEmpty() ? " (" + label + ")" : "");
+            return malicious + " of " + total + " engines flag it" + (label != null && !label.isEmpty() ? " (" + label + ")" : "")
+                    + (names != null && !names.isEmpty() ? "\n" + names : "");
         }
     }
+
+    /** Well-known engines whose verdicts are shown by name (VirusTotal includes Kaspersky, Malwarebytes and others). */
+    private static final String[] BIG = {"Kaspersky", "Malwarebytes", "ESET-NOD32", "BitDefender", "Avast", "Sophos", "Microsoft", "Google", "Avira", "TrendMicro"};
 
     private static final ExecutorService QUEUE = Executors.newSingleThreadExecutor();
     private static long lastCall;
@@ -91,6 +97,17 @@ public final class VirusTotal {
             }
             JSONObject cls = a.optJSONObject("popular_threat_classification");
             if (cls != null) r.label = cls.optString("suggested_threat_label", null);
+            JSONObject res = a.optJSONObject("last_analysis_results");
+            if (res != null) {
+                StringBuilder sb = new StringBuilder();
+                for (String eng : BIG) {
+                    JSONObject e = res.optJSONObject(eng);
+                    if (e == null || !"malicious".equals(e.optString("category"))) continue;
+                    if (sb.length() > 0) sb.append('\n');
+                    sb.append(eng.replace("-NOD32", "")).append(": ").append(e.optString("result", "malicious"));
+                }
+                r.names = sb.toString();
+            }
             return r;
         } catch (Exception e) {
             return null;
