@@ -179,13 +179,6 @@ public class InstallActivity extends Activity {
         return s == null ? "" : s;
     }
 
-    private String displayName(Uri u) {
-        try (android.database.Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            if (c != null && c.moveToFirst()) return c.getString(0);
-        } catch (Exception ignored) { }
-        String s = u.getLastPathSegment();
-        return s == null ? "" : s;
-    }
 
     // ---------------------------------------------------------------- checking
 
