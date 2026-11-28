@@ -81,6 +81,7 @@ public class InstallActivity extends Activity {
         getWindow().setStatusBarColor(Ui.mix(Ui.accent(this), Ui.MICA, 1f - 0.38f * 0.35f));
         getWindow().setNavigationBarColor(Ui.MICA);
         live = this;
+        if (Intent.ACTION_SEND_MULTIPLE.equals(getIntent().getAction())) { install(); return; } // several files: InstallerX handles the set
         final Uri uri = getIntent().getData() != null ? getIntent().getData()
                 : (Uri) getIntent().getParcelableExtra(Intent.EXTRA_STREAM);
         if (uri == null) { message("Nothing to install", "Open an APK file with Groveguard."); return; }
@@ -351,7 +352,20 @@ public class InstallActivity extends Activity {
 
     private volatile boolean installing;
 
+    /** Hands the checked file to the full installer (InstallerX), which shows its install options. */
     private void install() {
+        try {
+            Intent i = new Intent(getIntent());
+            i.setComponent(new android.content.ComponentName(this, "com.rosan.installer.ui.activity.InstallerActivity"));
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(i);
+            finish();
+            return;
+        } catch (Throwable ignored) { } // e.g. a file:// address: install it here instead
+        installInline();
+    }
+
+    private void installInline() {
         installing = true;
         status(installed == null ? "Installing…" : "Updating…");
         App.IO.execute(new Runnable() {

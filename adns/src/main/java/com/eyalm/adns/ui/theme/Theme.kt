@@ -23,20 +23,9 @@ fun AdnsTheme(content: @Composable () -> Unit) {
         AppearanceRepository.getInstance(context.applicationContext)
     }
     val preferences by repository.state.collectAsState()
-    val darkTheme = resolveDarkTheme(
-        preference = preferences.darkMode,
-        systemDark = isSystemInDarkTheme(),
-    )
-    val baseColorScheme = if (
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-        preferences.colorScheme == ColorSchemePreference.SystemDynamic
-    ) {
-        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else if (darkTheme) {
-        AdnsDarkColorScheme
-    } else {
-        AdnsLightColorScheme
-    }
+    val darkTheme = org.grove.guard.fluent.GroveFluent.isDark(context, isSystemInDarkTheme())
+    // Groveguard's Fluent colours and accent
+    val baseColorScheme = org.grove.guard.fluent.GroveFluent.scheme(context, darkTheme)
 
     val colorScheme = if (preferences.darkMode == DarkModePreference.Oled) {
         baseColorScheme.copy(
@@ -56,6 +45,7 @@ fun AdnsTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
+        shapes = org.grove.guard.fluent.GroveFluent.shapes,
         content = content,
     )
 }

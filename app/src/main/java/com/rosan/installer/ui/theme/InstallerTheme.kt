@@ -103,11 +103,8 @@ fun InstallerTheme(
         }
     }
 
-    val isDark = when (themeMode) {
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-    }
+    val groveContext = androidx.compose.ui.platform.LocalContext.current
+    val isDark = org.grove.guard.fluent.GroveFluent.isDark(groveContext, isSystemInDarkTheme())
 
     val keyColor = if (useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         colorResource(id = android.R.color.system_accent1_500)
@@ -126,7 +123,9 @@ fun InstallerTheme(
     }
 
     // Only callers that opt in use AMOLED backgrounds, and only in dark mode.
-    val colorScheme = if (useAmoled && isDark) {
+    // Groveguard: Fluent colours and accent instead of a generated palette
+    val groveScheme = remember(isDark) { org.grove.guard.fluent.GroveFluent.scheme(groveContext, isDark) }
+    val colorScheme = if (true) groveScheme else if (useAmoled && isDark) {
         baseColorScheme.copy(
             background = Color.Black,
             surface = Color.Black,
@@ -206,8 +205,9 @@ fun InstallerMaterialExpressiveTheme(
     // Applies Material 3 Expressive defaults including the expressive MotionScheme
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
-        motionScheme = MotionScheme.expressive(),
+        motionScheme = MotionScheme.standard(),
         typography = Typography,
+        shapes = org.grove.guard.fluent.GroveFluent.shapes,
         content = content,
     )
 }
