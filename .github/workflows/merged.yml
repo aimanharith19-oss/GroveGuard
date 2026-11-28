@@ -1,6 +1,6 @@
 name: merged
 on:
-  push: { branches: [ix] }
+  push: { branches: [main, ix], paths-ignore: ["apk/**", ".github/screens.sh"] }
   workflow_dispatch: {}
 permissions: { contents: write, packages: read }
 jobs:
