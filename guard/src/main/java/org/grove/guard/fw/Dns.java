@@ -185,8 +185,10 @@ public final class Dns {
         if (prev == null) return;
         String[] ps = prev.split("\\|", -1);
         String m = ps[0].isEmpty() ? PrivateDns.AUTO : ps[0];
+        String h = ps.length > 1 ? ps[1] : null;
+        if (PrivateDns.HOST.equals(Prefs.str(c, PrivateDns.WANT, null)) && privateHost(c) != null) { m = PrivateDns.HOST; h = privateHost(c); } // Private DNS was on with the filter: keep it on
         Prefs.set(c, PrivateDns.WANT, m);
-        if (PrivateDns.set(c, m, ps.length > 1 ? ps[1] : null, "DNS protection off") == null) Prefs.sp(c).edit().remove(PREV_PDNS).apply();
+        if (PrivateDns.set(c, m, h, "DNS filter off") == null) Prefs.sp(c).edit().remove(PREV_PDNS).apply();
     }
 
     /** After a restart: start the filter again if it was on (consent is remembered by Android). */

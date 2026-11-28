@@ -50,10 +50,14 @@ public final class PrivateDns {
 
     public static String host(Context c) { return Settings.Global.getString(c.getContentResolver(), "private_dns_specifier"); }
 
-    public static boolean on(Context c) { return HOST.equals(mode(c)); }
+    /** True when the filter is on and Private DNS runs inside it (checked here, then sent encrypted to the provider). */
+    public static boolean viaFilter(Context c) { return Dns.mode(c) == Dns.FILTER && HOST.equals(Prefs.str(c, WANT, null)); }
+
+    public static boolean on(Context c) { return HOST.equals(mode(c)) || viaFilter(c); }
 
     /** Short text for the current state: "dns.adguard-dns.com", "Automatic" or "Off". */
     public static String label(Context c) {
+        if (viaFilter(c)) { String h = chosenHost(c); return (h == null ? Dns.providerName(c) : h) + " · with the filter"; }
         String m = mode(c);
         if (HOST.equals(m)) { String h = host(c); return h == null || h.isEmpty() ? "On" : h; }
         return OFF.equals(m) ? "Off" : "Automatic";
@@ -97,7 +101,14 @@ public final class PrivateDns {
         String host = HOST.equals(mode) ? chosenHost(c) : null;
         if (HOST.equals(mode) && (host == null || host.isEmpty())) return "Pick a provider with a Private DNS address first";
         Prefs.set(c, WANT, mode);
-        if (HOST.equals(mode) && Dns.mode(c) == Dns.FILTER) Dns.apply(c, Dns.OFF); // the filter and Private DNS can't both run
+        if (Dns.mode(c) == Dns.FILTER) {
+            // Both at once: the filter checks every lookup on the phone, then sends it encrypted (DNS-over-HTTPS) to
+            // this provider. Android's own Private DNS stays off meanwhile, otherwise apps' lookups would skip the filter.
+            Events.add(Events.FW, HOST.equals(mode) ? "Private DNS on with the filter: " + Dns.providerName(c) : "Private DNS off", "Checked by Groveguard, then sent encrypted to the provider");
+            Dns.restart(c);
+            App.MAIN.post(new Runnable() { @Override public void run() { Tile.refresh(App.ctx()); } });
+            return null;
+        }
         if (HOST.equals(mode)) Prefs.sp(c).edit().putInt(Dns.MODE, Dns.PRIVATE).apply();
         else if (Dns.mode(c) == Dns.PRIVATE) Prefs.sp(c).edit().putInt(Dns.MODE, Dns.OFF).apply();
         String rule = activeRule(c);
@@ -167,6 +178,7 @@ public final class PrivateDns {
     /** Looks at the current network and applies the matching Wi-Fi rule, or your own choice when none matches. Blocking. */
     public static void recheck(Context ctx) {
         final Context c = ctx.getApplicationContext();
+        if (Dns.mode(c) == Dns.FILTER) return; // the filter handles DNS (with your provider); Android's setting stays off
         String ssid = rulesOn(c) ? currentSsid(c) : null;
         Rule match = null;
         if (ssid != null) for (Rule r : rules(c)) if (r.ssid.equals(ssid)) { match = r; break; }

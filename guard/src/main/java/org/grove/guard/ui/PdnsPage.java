@@ -52,7 +52,7 @@ public class PdnsPage {
     public void build(LinearLayout col) {
         col.addView(MainActivity.pageHeader(a, "Private DNS", ""));
         final boolean on = PrivateDns.on(a);
-        String mode = PrivateDns.mode(a);
+        String mode = Dns.mode(a) == Dns.FILTER ? (PrivateDns.viaFilter(a) ? PrivateDns.HOST : PrivateDns.OFF) : PrivateDns.mode(a);
 
         LinearLayout c = Ui.card(a);
         LinearLayout sw = Ui.item(a, R.drawable.ic_link, "Private DNS", PrivateDns.label(a), on, null);
@@ -73,7 +73,8 @@ public class PdnsPage {
             c.addView(t);
         }
         if (Dns.mode(a) == Dns.FILTER) {
-            TextView t = Ui.text(a, "Groveguard's DNS filter is on. Turning Private DNS on stops the filter (only one can check lookups).", 13, p.warn);
+            TextView t = Ui.text(a, "Works together with Groveguard's DNS filter: every lookup is checked on your phone first (block lists, 18+, dangerous sites), then sent encrypted to "
+                    + Dns.providerName(a) + ". Android's own Private DNS switch stays off meanwhile, so no app can skip the filter.", 13, p.primary);
             t.setPadding(0, Ui.dp(a, 8), 0, 0);
             c.addView(t);
         }
