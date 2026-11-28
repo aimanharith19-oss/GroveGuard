@@ -13,7 +13,7 @@
     <string name="other">Inne</string>
     <string name="lab">Eksperymentalne</string>
     <string name="lab_desc">Dostęp do funkcji eksperymentalnych i deweloperskich</string>
-    <string name="about_detail">O InstallerX Revived</string>
+    <string name="about_detail">O Groveguard</string>
     <string name="updating">Aktualizowanie…</string>
     <string name="get_update">Zaktualizuj</string>
     <string name="get_update_detail">Sprawdź aktualizacje oprogramowania i nowe funkcje</string>
@@ -24,8 +24,8 @@
     <string name="get_source_code_detail">Sprawdź kod źródłowy na GitHub</string>
     <string name="internet_access_enabled">Online</string>
     <string name="internet_access_disabled">Offline</string>
-    <string name="uninstall_title">Odinstaluj InstallerX Revived</string>
-    <string name="uninstall_content">Po odinstalowaniu tej aplikacji, nie będziesz mógł dłużej urzywać InstallerX Revived żeby instalować aplikacje.</string>
+    <string name="uninstall_title">Odinstaluj Groveguard</string>
+    <string name="uninstall_content">Po odinstalowaniu tej aplikacji, nie będziesz mógł dłużej urzywać Groveguard żeby instalować aplikacje.</string>
     <string name="stable">Stabilna</string>
     <string name="preview">Podgląd</string>
     <string name="unstable">Niestabilna</string>
@@ -151,7 +151,7 @@
     <string name="config_description">Opis profilu</string>
     <string name="network_access">Dostęp do sieci</string>
     <string name="allow_internet_access">Zezwól na dostęp do internetu</string>
-    <string name="allow_internet_access_desc">Zezwól InstallerX na sprawdzanie aktualizacji i pobieranie plików APK przez łącza sieciowe</string>
+    <string name="allow_internet_access_desc">Zezwól Groveguard na sprawdzanie aktualizacji i pobieranie plików APK przez łącza sieciowe</string>
     <string name="theme_settings_use_apple_floating_bar">Włącz pływający dolny pasek</string>
     <string name="theme_settings_use_apple_floating_bar_desc">Wyświetl pasek nawigacji w pływającym stylu na dole ekranu</string>
     <string name="theme_settings_use_blur">Włącz Rozmycie</string>
@@ -231,7 +231,7 @@
     <string name="backup_settings_restore_ignored_settings">Zignorowane ustawienia: %1$d</string>
     <string name="backup_settings_restore_warnings_title">Ostrzeżenia</string>
     <string name="backup_settings_validation_failed_title">Nieprawidłowa kopia zapasowa</string>
-    <string name="backup_settings_validation_invalid_file">Wybrany plik nie jest prawidłową kopią zapasową InstallerX Revived.</string>
+    <string name="backup_settings_validation_invalid_file">Wybrany plik nie jest prawidłową kopią zapasową Groveguard.</string>
     <string name="backup_settings_validation_unsupported_format">Nieobsługiwana wersja formatu kopii zapasowej %1$s. Obecna wersja obsługuje do %2$s.</string>
     <string name="backup_settings_validation_empty">Kopia zapasowa nie zawiera profili, zakresów, ustawień ani rekordów historycznych.</string>
     <string name="backup_settings_validation_invalid_profile_id">Nieprawidłowy identyfikator profilu: %1$s</string>
@@ -258,11 +258,11 @@
     <string name="ignore_battery_optimizations_desc_disabled">Już zignorowane</string>
     <string name="default_installer">Domyślny instalator</string>
     <string name="lock_default_installer">Ustaw jako domyślny instalator</string>
-    <string name="lock_default_installer_desc">Ustaw InstallerX Revived jako domyślną aplikację do instalowania plików APK</string>
+    <string name="lock_default_installer_desc">Ustaw Groveguard jako domyślną aplikację do instalowania plików APK</string>
     <string name="lock_default_installer_success">Pomyślnie ustawiono jako domyślny instalator</string>
     <string name="lock_default_installer_failed">Nie można ustawić jako domyślnego instalatora</string>
     <string name="unlock_default_installer">Usuń ustawienie domyślnego instalatora</string>
-    <string name="unlock_default_installer_desc">Przywrócono InstallerX jako domyślny instalator do instalacji plików APK</string>
+    <string name="unlock_default_installer_desc">Przywrócono Groveguard jako domyślny instalator do instalacji plików APK</string>
     <string name="unlock_default_installer_success">Pomyślnie usunięto ustawienie domyślnego instalatora</string>
     <string name="unlock_default_installer_failed">Nie można usunąć ustawienia domyślnego instalatora</string>
     <string name="locking_default_installer">Ustawianie instalatora domyślnego…</string>
@@ -353,7 +353,7 @@
     <string name="config_auto_delete_zip_desc">Oprócz usunięcia pakietu instalacyjnego należy również usunąć skompresowany plik zawierający pakiet instalacyjny.</string>
     <string name="config_network_source_mode">Obsługa źródła sieciowego</string>
     <string name="network_source_mode_warning_title">Ograniczenia weryfikacji podpisu</string>
-    <string name="network_source_mode_warning_desc">Tryby Smart i Low Storage mogą przesyłać strumieniowo pojedyncze pliki APK. Podczas przesyłania strumieniowego InstallerX Revived nie może przeprowadzić pełnej weryfikacji podpisów APK, więc ustawienie profilu blokujące aplikacje z niezgodnymi podpisami nie może zostać zastosowane. InstallerX Revived nadal odczytuje i porównuje certyfikaty podpisu: zgodne certyfikaty są dozwolone, natomiast różne certyfikaty lub zgodność, której nie można potwierdzić, podlegają ustawieniu profilu blokowania nieznanych podpisów. System Android nadal przeprowadza ostateczną weryfikację podpisów podczas instalacji.</string>
+    <string name="network_source_mode_warning_desc">Tryby Smart i Low Storage mogą przesyłać strumieniowo pojedyncze pliki APK. Podczas przesyłania strumieniowego Groveguard nie może przeprowadzić pełnej weryfikacji podpisów APK, więc ustawienie profilu blokujące aplikacje z niezgodnymi podpisami nie może zostać zastosowane. Groveguard nadal odczytuje i porównuje certyfikaty podpisu: zgodne certyfikaty są dozwolone, natomiast różne certyfikaty lub zgodność, której nie można potwierdzić, podlegają ustawieniu profilu blokowania nieznanych podpisów. System Android nadal przeprowadza ostateczną weryfikację podpisów podczas instalacji.</string>
     <string name="config_network_source_cache">Pełne pobranie</string>
     <string name="config_network_source_cache_desc">Pobierz pełne źródło przed analizą, maksymalna zgodność</string>
     <string name="config_network_source_smart">Smart</string>
@@ -517,7 +517,7 @@
     <string name="installer_installing_module">Instalowanie modułu</string>
     <string name="installer_install_failed">Instalacja nie powiodła się</string>
     <string name="installer_install_success">Instalacja zakończona sukcesem</string>
-    <string name="self_update_install_success">InstallerX Revived został pomyślnie zaktualizowany</string>
+    <string name="self_update_install_success">Groveguard został pomyślnie zaktualizowany</string>
     <string name="installer_install_complete">Instalacja ukończona</string>
     <string name="batch_install_result_message">Instalacja wsadowa: %1$d/%2$d pomyślnie zakończona</string>
     <string name="installer_move_to_background">Uruchom w tle</string>
@@ -621,7 +621,7 @@
     <string name="permission_access_mock_location">Dostęp do pozorowanej lokalizacji</string>
     <string name="permission_dhizuku">Użyj Dhizuku</string>
     <string name="permission_unknown">Nieznane uprawnienie</string>
-    <string name="installer_running">InstallerX Revived jest uruchomiony</string>
+    <string name="installer_running">Groveguard jest uruchomiony</string>
     <string name="installer_version_short">Wersja %1$s (%2$s)</string>
     <string name="version_with_prefix_format">%1$s %2$s</string>
     <string name="installer_version_name_label">Nazwa wersji:</string>
@@ -643,7 +643,7 @@
     <string name="exception_resolve_failed_strong_etag_required">Tryb niskiego przechowywania wymaga silnego znacznika HTTP ETag z serwera</string>
     <string name="exception_resolve_failed_low_storage_unsupported">Do obsługi źródeł sieciowych o ograniczonej pojemności wymagany jest system Android 9 lub nowszy.</string>
     <string name="exception_resolve_failed_streaming_probe">Tryb niskiego przechowywania nie mógł sprawdzić tego pakietu za pomocą żądań zakresu HTTP</string>
-    <string name="exception_initiator_not_visible">Odmowa dostępu z powodu ograniczeń widoczności pakietu. Aplikacja żądająca instalacji jest ukryta w InstallerX Revived. Jeśli używasz modułów takich jak „Ukryj moją listę aplikacji”, dodaj InstallerX Revived do listy dozwolonych.</string>
+    <string name="exception_initiator_not_visible">Odmowa dostępu z powodu ograniczeń widoczności pakietu. Aplikacja żądająca instalacji jest ukryta w Groveguard. Jeśli używasz modułów takich jak „Ukryj moją listę aplikacji”, dodaj Groveguard do listy dozwolonych.</string>
     <string name="exception_resolve_failed_no_internet_access">Dostęp do internetu jest wyłączony w ustawieniach aplikacji. Aby korzystać z tej funkcji, należy go włączyć w ustawieniach sieci.</string>
     <string name="exception_analyse_failed_all_files_unsupported">Plik nie jest obsługiwany</string>
     <string name="exception_analyse_failed_streaming_source_unsupported">Tego źródła nie można analizować w trybie niskiego zużycia pamięci. Wybierz opcję inteligentnego lub pełnego pobierania.</string>

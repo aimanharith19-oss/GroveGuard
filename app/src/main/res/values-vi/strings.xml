@@ -15,7 +15,7 @@
     <string name="lab">Phòng thí nghiệm</string>
     <string name="lab_desc">Truy cập các tính năng thử nghiệm và dành cho nhà phát triển</string>
     <string name="debug">Gỡ lỗi</string>
-    <string name="about_detail">Về InstallerX Revived</string>
+    <string name="about_detail">Về Groveguard</string>
     <string name="app_version_info_format">%1$s %2$s (%3$s)</string>
     <string name="updating">Đang cập nhật…</string>
     <string name="get_update">Nhận bản cập nhật</string>
@@ -31,8 +31,8 @@
     <string name="export_logs_desc">Xuất nhật ký của ứng dụng</string>
     <string name="internet_access_enabled">Trực tuyến</string>
     <string name="internet_access_disabled">Ngoại tuyến</string>
-    <string name="uninstall_title">Gỡ cài đặt InstallerX Revived</string>
-    <string name="uninstall_content">Sau khi gỡ cài đặt ứng dụng này, bạn sẽ không thể sử dụng InstallerX Revived để cài đặt ứng dụng nữa.</string>
+    <string name="uninstall_title">Gỡ cài đặt Groveguard</string>
+    <string name="uninstall_content">Sau khi gỡ cài đặt ứng dụng này, bạn sẽ không thể sử dụng Groveguard để cài đặt ứng dụng nữa.</string>
     <string name="stable">Ổn định</string>
     <string name="preview">Xem trước</string>
     <string name="unstable">Không ổn định</string>
@@ -245,11 +245,11 @@
     <string name="ignore_battery_optimizations_desc">Hữu ích trên các ROM có chính sách chạy nền nghiêm ngặt. Nếu thông báo bị kẹt, hãy thử bỏ qua tối ưu hóa pin</string>
     <string name="ignore_battery_optimizations_desc_disabled">Đã bỏ qua</string>
     <string name="lock_default_installer">Đặt làm trình cài đặt mặc định</string>
-    <string name="lock_default_installer_desc">Đặt InstallerX Revived làm ứng dụng mặc định để cài đặt các APK</string>
+    <string name="lock_default_installer_desc">Đặt Groveguard làm ứng dụng mặc định để cài đặt các APK</string>
     <string name="lock_default_installer_success">Thành công đặt làm trình cài đặt mặc định</string>
     <string name="lock_default_installer_failed">Không thể đặt làm trình cài đặt mặc định</string>
     <string name="unlock_default_installer">Bỏ đặt làm trình cài đặt mặc định</string>
-    <string name="unlock_default_installer_desc">Bỏ đặt InstallerX Revived làm trình cài đặt mặc định để cài đặt các APK</string>
+    <string name="unlock_default_installer_desc">Bỏ đặt Groveguard làm trình cài đặt mặc định để cài đặt các APK</string>
     <string name="unlock_default_installer_success">Thành công bỏ đặt làm trình cài đặt mặc định</string>
     <string name="unlock_default_installer_failed">Không thể bỏ đặt làm trình cài đặt mặc định</string>
     <string name="details">Chi tiết</string>
@@ -437,7 +437,7 @@
     <string name="permission_access_mock_location">Truy cập vị trí mô phỏng</string>
     <string name="permission_dhizuku">Sử dụng Dhizuku</string>
     <string name="permission_unknown">Không rõ quyền</string>
-    <string name="installer_running">InstallerX Revived đang chạy</string>
+    <string name="installer_running">Groveguard đang chạy</string>
     <string name="installer_version_short">Pb. %1$s (%2$s)</string>
     <string name="version_with_prefix_format">%1$s %2$s</string>
     <string name="installer_version">Phiên bản: %1$s (%2$s)</string>
@@ -485,7 +485,7 @@
     <string name="lab_module_flashing">Bật flash mô-đun</string>
     <string name="lab_module_flashing_desc">Luôn kiểm tra hai lần trước khi flash bất kỳ mô-đun nào!</string>
     <string name="lab_module_flashing_show_art">Hiển thị nghệ thuật ASCII</string>
-    <string name="lab_module_flashing_show_art_desc">Hiển thị nghệ thuật ASCII InstallerX Revived khi lần cài đặt bắt đầu</string>
+    <string name="lab_module_flashing_show_art_desc">Hiển thị nghệ thuật ASCII Groveguard khi lần cài đặt bắt đầu</string>
     <string name="lab_module_select_root_impl">Chọn triển khai root</string>
     <string name="lab_http_profile">Chính sách Bảo mật HTTP</string>
     <string name="lab_http_profile_secure">Chỉ các kết nối an toàn (HTTPS)</string>
@@ -721,7 +721,7 @@
     <string name="config_quick_open_lsposed">Nhanh chóng mở LSPosed</string>
     <string name="config_quick_open_lsposed_desc">Hiện nút \"Mở LSPosed\" sau khi cài đặt mô-đun Xposed</string>
     <string name="default_installer">Trình cài đặt Mặc định</string>
-    <string name="exception_initiator_not_visible">Quyền bị từ chối do hạn chế về khả năng hiển thị gói. Ứng dụng đang yêu cầu cài đặt bị ẩn khỏi InstallerX Revived. Nếu bạn đang sử dụng các mô-đun như \'Hide My Applist\', vui lòng cho InstallerX Revived vào danh sách cho phép</string>
+    <string name="exception_initiator_not_visible">Quyền bị từ chối do hạn chế về khả năng hiển thị gói. Ứng dụng đang yêu cầu cài đặt bị ẩn khỏi Groveguard. Nếu bạn đang sử dụng các mô-đun như \'Hide My Applist\', vui lòng cho Groveguard vào danh sách cho phép</string>
     <string name="exception_install_failed_blocked_by_profile">Cài đặt bị chặn bởi chính sách hồ sơ</string>
     <string name="config_allow_sig_mismatch">Chặn Chữ ký Không khớp</string>
     <string name="config_allow_sig_mismatch_desc">Chặn cài đặt các ứng dụng có một chữ ký khác với phiên bản đã cài đặt</string>
@@ -755,8 +755,8 @@
     <string name="config_toast_mode_background_only">Chỉ khi hộp thoại bị ẩn</string>
     <string name="config_toast_mode_always">Luôn hiện Toast</string>
     <string name="home_learn_more_title">Tìm hiểu Thêm</string>
-    <string name="home_learn_more_installerx_title">Tìm hiểu về InstallerX Revived</string>
-    <string name="home_learn_more_installerx_desc">Tìm hiểu cách để cấu hình và sử dụng InstallerX Revived</string>
+    <string name="home_learn_more_installerx_title">Tìm hiểu về Groveguard</string>
+    <string name="home_learn_more_installerx_desc">Tìm hiểu cách để cấu hình và sử dụng Groveguard</string>
     <string name="history">Lịch sử</string>
     <string name="history_empty_title">Chưa có bản ghi nào</string>
     <string name="history_empty_desc">Bản ghi về quá trình cài đặt và gỡ cài đặt sẽ hiển thị ở đây sau khi một thao tác hoàn tất.</string>
@@ -800,7 +800,7 @@
     <string name="backup_settings_restore_ignored_settings">Bỏ qua cài đặt: %1$d</string>
     <string name="backup_settings_restore_warnings_title">Cảnh báo</string>
     <string name="backup_settings_validation_failed_title">Bản sao lưu không hợp lệ</string>
-    <string name="backup_settings_validation_invalid_file">Tệp được chọn không phải là một bản sao lưu InstallerX Revived hợp lệ.</string>
+    <string name="backup_settings_validation_invalid_file">Tệp được chọn không phải là một bản sao lưu Groveguard hợp lệ.</string>
     <string name="backup_settings_validation_unsupported_format">Định dạng sao lưu phiên bản %1$s không được hỗ trợ. Phiên bản hiện tại hỗ trợ lên đến %2$s.</string>
     <string name="backup_settings_validation_empty">Bản sao lưu không chứa hồ sơ, phạm vi, cài đặt, hoặc bản ghi lịch sử.</string>
     <string name="backup_settings_validation_invalid_profile_id">ID hồ sơ không hợp lệ: %1$s</string>
@@ -876,7 +876,7 @@
     <string name="exception_uninstall_failed_used_shared_library">Gỡ cài đặt bị chặn vì ứng dụng được sử dụng như một thư viện được chia sẻ</string>
     <string name="exception_uninstall_failed_app_pinned">Gỡ cài đặt bị chặn vì ứng dụng đã được ghim</string>
     <string name="overwrite_version_prefix">Ghi đè</string>
-    <string name="self_update_install_success">InstallerX Revived đã được cập nhật thành công</string>
+    <string name="self_update_install_success">Groveguard đã được cập nhật thành công</string>
     <string name="install_comparison_display_behavior">Hành vi hiển thị so sánh dữ liệu</string>
     <string name="install_comparison_show_all">Hiện tất cả</string>
     <string name="install_comparison_show_all_desc">Luôn hiện cả giá trị cũ và mới</string>
@@ -924,13 +924,13 @@
     <string name="unarchive_error_action_required_message">Hành động bổ sung là bắt buộc trước khi ứng dụng này có thể được khôi phục</string>
     <string name="network_access">Truy cập mạng</string>
     <string name="allow_internet_access">Cho phép truy cập Internet</string>
-    <string name="allow_internet_access_desc">Cho phép InstallerX Revived kiểm tra các bản cập nhật và tải xuống APK từ liên kết mạng</string>
+    <string name="allow_internet_access_desc">Cho phép Groveguard kiểm tra các bản cập nhật và tải xuống APK từ liên kết mạng</string>
     <string name="network_settings">Cài đặt mạng</string>
     <string name="network_settings_internet_access_enabled_desc">Ứng dụng có thể truy cập internet</string>
     <string name="network_settings_internet_access_disabled_desc">Ứng dụng không thể truy cập internet</string>
     <string name="config_network_source_mode">Xử lý nguồn mạng</string>
     <string name="network_source_mode_warning_title">Những giới hạn xác minh chữ ký</string>
-    <string name="network_source_mode_warning_desc">Các chế độ lưu trữ Thông minh và Thấp có thể thực hiện truyền các tệp APK đơn lẻ. Trong khi truyền, InstallerX Revived không thể thực hiện xác minh toàn diện chữ ký APK, do đó cài đặt hồ sơ mà chặn các ứng dụng có chữ ký không khớp sẽ không có hiệu lực. Tuy nhiên, InstallerX Revived vẫn đọc và so sánh các chứng chỉ ký: các chứng chỉ khớp nhau sẽ được chấp nhận, trong khi các chứng chỉ khác biệt hoặc tính tương thích không thể xác nhận sẽ tuân theo cài đặt hồ sơ về việc chặn chữ ký không xác định. Android vẫn sẽ thực hiện bước xác minh chữ ký cuối cùng trong quá trình cài đặt.</string>
+    <string name="network_source_mode_warning_desc">Các chế độ lưu trữ Thông minh và Thấp có thể thực hiện truyền các tệp APK đơn lẻ. Trong khi truyền, Groveguard không thể thực hiện xác minh toàn diện chữ ký APK, do đó cài đặt hồ sơ mà chặn các ứng dụng có chữ ký không khớp sẽ không có hiệu lực. Tuy nhiên, Groveguard vẫn đọc và so sánh các chứng chỉ ký: các chứng chỉ khớp nhau sẽ được chấp nhận, trong khi các chứng chỉ khác biệt hoặc tính tương thích không thể xác nhận sẽ tuân theo cài đặt hồ sơ về việc chặn chữ ký không xác định. Android vẫn sẽ thực hiện bước xác minh chữ ký cuối cùng trong quá trình cài đặt.</string>
     <string name="config_network_source_cache">Tải xuống đầy đủ</string>
     <string name="config_network_source_cache_desc">Tải xuống toàn bộ nguồn trước khi phân tích, Tương thích Tối đa</string>
     <string name="config_network_source_smart">Thông minh</string>

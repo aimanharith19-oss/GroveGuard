@@ -43,6 +43,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     private static final String[] TABS = {"Protect", "Firewall", "Apps", "Activity"};
     private static final int[] TAB_ICONS = {R.drawable.ic_shield, R.drawable.ic_wall, R.drawable.ic_apps, R.drawable.ic_history};
     static final int TAB_SETTINGS = 7, TAB_WEB = 8, TAB_CHECKUP = 9, TAB_LOCKDOWN = 10, TAB_RISK = 11, TAB_DNS = 12;
+    public static final int TAB_PDNS = 13, TAB_NEXTDNS = 14, TAB_INSTALLER = 15, TAB_DNSLISTS = 16, TAB_BYPASS = 17;
     private int subParent = 0, appsSub = 0; // where a sub-page goes back to; Apps tab: 0 installed, 1 background
     private String riskPkg;
     private org.grove.guard.ui.HistoryPage historyPage;
@@ -230,6 +231,8 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
 
     @Override public void onBackPressed() {
         if (menu.getVisibility() == View.VISIBLE) { menu.setVisibility(View.GONE); return; }
+        if (tab == TAB_NEXTDNS && nextDnsPage != null && nextDnsPage.back()) return;
+        if (tab == TAB_NEXTDNS) { tab = TAB_PDNS; show(); return; }
         if (tab > TAB_SETTINGS) { tab = subParent; show(); return; }
         if (tab == TAB_SETTINGS) { tab = lastTab; show(); return; }
         super.onBackPressed();
@@ -454,6 +457,10 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         else if (tab == TAB_LOCKDOWN) buildLockdown(col);
         else if (tab == TAB_RISK) buildRisk(col);
         else if (tab == TAB_DNS) buildDns(col);
+        else if (tab == TAB_PDNS) { if (pdnsPage == null) pdnsPage = new org.grove.guard.ui.PdnsPage(this); pdnsPage.build(col); }
+        else if (tab == TAB_NEXTDNS) { if (nextDnsPage == null) nextDnsPage = new org.grove.guard.ui.NextDnsPage(this); nextDnsPage.build(col); }
+        else if (tab == TAB_BYPASS) { if (bypassPage == null) bypassPage = new org.grove.guard.ui.BypassPage(this); bypassPage.build(col); }
+        else if (tab == TAB_DNSLISTS) { if (dnsListsPage == null) dnsListsPage = new org.grove.guard.ui.DnsListsPage(this); dnsListsPage.build(col); }
         else { if (settingsPage == null) settingsPage = new SettingsPage(this); settingsPage.build(col); }
         content.removeAllViews();
         content.addView(sv);
@@ -467,6 +474,28 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     // ---------------------------------------------------------------- Protect
 
     private org.grove.guard.ui.ActivityPage activityPage;
+    private org.grove.guard.ui.PdnsPage pdnsPage;
+    private org.grove.guard.ui.DnsListsPage dnsListsPage;
+    private org.grove.guard.ui.BypassPage bypassPage;
+    private org.grove.guard.ui.NextDnsPage nextDnsPage;
+
+    /** The built-in installer's own settings (install modes, options, uninstaller). */
+    public void openInstaller() {
+        try { startActivity(new Intent().setClassName(this, "org.grove.guard.installer.ui.activity.SettingsActivity")); }
+        catch (Exception e) { Ui.toast(this, "Couldn't open the installer"); }
+    }
+
+    /** Opens Activity with a filter chosen (e.g. "privdns"). */
+    public void openActivityFilter(String f) {
+        if (activityPage == null) activityPage = new org.grove.guard.ui.ActivityPage(this);
+        activityPage.setFilter(f);
+        tab = 3; show();
+    }
+
+    @Override public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req == 51 || req == 52) show();
+    }
 
     /** Opens a sub-page (checkup, Lockdown, web protection, a risky app); Back returns to where it was opened from. */
     public void openSub(int t) { if (tab != t) { subParent = tab > TAB_SETTINGS ? subParent : tab; tab = t; show(); } }
@@ -595,6 +624,10 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         App.IO.execute(new Runnable() {
             @Override public void run() {
                 final String err = org.grove.guard.fw.Dns.apply(MainActivity.this, m);
+                // Android's Always-on VPN keeps the filter running and starts it after a restart
+                if (err == null && m == org.grove.guard.fw.Dns.FILTER && !Prefs.sp(MainActivity.this).contains("dns_always_on")) {
+                    if (org.grove.guard.fw.Dns.setAlwaysOn(MainActivity.this, true) != null) Prefs.set(MainActivity.this, "dns_always_on", false);
+                } else if (err == null && m != org.grove.guard.fw.Dns.FILTER && org.grove.guard.fw.Dns.alwaysOn(MainActivity.this)) org.grove.guard.fw.Dns.setAlwaysOn(MainActivity.this, false);
                 runOnUiThread(new Runnable() { @Override public void run() { if (err != null) Ui.toast(MainActivity.this, err); show(); } });
             }
         });
@@ -616,6 +649,36 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             c.addView(it);
         }
         col.addView(c);
+        col.addView(Ui.section(this, "Filter"));
+        LinearLayout fc = Ui.card(this);
+        int nl = org.grove.guard.fw.DnsLists.added(this).size();
+        fc.addView(Ui.item(this, R.drawable.ic_shield_check, "Block lists", nl == 0 ? "Choose what the filter blocks — ads, malware, trackers, gambling, social media…" : nl + " added · tap to add or remove", null,
+                new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_DNSLISTS); } }));
+        final boolean ao = org.grove.guard.fw.Dns.alwaysOn(this);
+        LinearLayout aoi = Ui.item(this, R.drawable.ic_refresh, "Always on", "Android starts the filter after a restart and keeps it running. Groveguard also checks every 15 minutes.", ao, null);
+        aoi.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                App.IO.execute(new Runnable() {
+                    @Override public void run() {
+                        final String err = org.grove.guard.fw.Dns.setAlwaysOn(MainActivity.this, !ao);
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                if (err != null) {
+                                    Ui.toast(MainActivity.this, err);
+                                    try { startActivity(new Intent(android.provider.Settings.ACTION_VPN_SETTINGS)); } catch (Exception ignored) { }
+                                }
+                                show();
+                            }
+                        });
+                    }
+                });
+            }
+        });
+        fc.addView(aoi);
+        int nb = org.grove.guard.fw.Dns.bypass(this).size();
+        fc.addView(Ui.item(this, R.drawable.ic_apps, "Apps that skip the filter", nb == 0 ? "For apps that don't work with a VPN on, like Android Auto" : nb + " app" + (nb == 1 ? "" : "s") + " skip it · tap to change", null,
+                new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_BYPASS); } }));
+        col.addView(fc);
         if (mode == org.grove.guard.fw.Dns.FILTER) {
             TextView st = Ui.text(this, org.grove.guard.fw.Dns.running()
                     ? String.format(java.util.Locale.getDefault(), "Running · %,d lookups checked, %,d blocked since it started", org.grove.guard.fw.Dns.queries(), org.grove.guard.fw.Dns.blocked())
@@ -860,6 +923,13 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         tiles.addView(tr1);
         tiles.addView(tr2);
         tiles.addView(tr3);
+        LinearLayout tr4 = Ui.row(this);
+        boolean pdOn = org.grove.guard.fw.PrivateDns.on(this);
+        tr4.addView(tile("Private DNS", org.grove.guard.fw.PrivateDns.label(this), pdOn,
+                new Runnable() { @Override public void run() { openSub(TAB_PDNS); } }), Ui.lpW(1));
+        tr4.addView(tile("App installer", "Scan, then install", true,
+                new Runnable() { @Override public void run() { openInstaller(); } }), Ui.lpW(1));
+        tiles.addView(tr4);
         col.addView(Ui.section(this, "Protection"));
         col.addView(tiles);
 

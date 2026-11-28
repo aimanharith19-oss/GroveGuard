@@ -240,6 +240,29 @@ public final class Scanner {
     }
 
     /** Scans every file of an installed app (APKs and native libraries). */
+    private static final java.util.Map<String, Long> afterDone = new java.util.HashMap<>();
+
+    /**
+     * Called by the built-in installer right after it installed or updated an app: scans the installed app
+     * (malware fingerprints + what it asks to do) and runs the new-app checks (risky-app alert, Lockdown, always-blocked apps).
+     */
+    public static void afterInstall(final String pkg) {
+        final Context c = org.grove.guard.App.ctx();
+        if (c == null || pkg == null) return;
+        org.grove.guard.App.IO.execute(new Runnable() {
+            @Override public void run() {
+                long t;
+                try { t = c.getPackageManager().getPackageInfo(pkg, 0).lastUpdateTime; } catch (Exception e) { return; }
+                synchronized (afterDone) { Long d = afterDone.get(pkg); if (d != null && d == t) return; afterDone.put(pkg, t); }
+                boolean fresh;
+                try { android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(pkg, 0); fresh = pi.firstInstallTime == pi.lastUpdateTime; } catch (Exception e) { fresh = false; }
+                int hits = scanApp(c, pkg, fresh ? "just installed" : "just updated");
+                if (hits == 0) org.grove.guard.Events.add(org.grove.guard.Events.SCAN, "Checked after installing: " + org.grove.guard.scan.Checkup.appName(c, pkg), "No known malware");
+                if (fresh) org.grove.guard.fw.Firewall.onAppInstalled(c, pkg, false);
+            }
+        });
+    }
+
     public static int scanApp(Context c, String pkg, String origin) {
         try {
             ApplicationInfo ai = c.getPackageManager().getApplicationInfo(pkg, 0);

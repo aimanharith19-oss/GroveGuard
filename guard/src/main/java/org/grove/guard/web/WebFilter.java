@@ -403,8 +403,10 @@ public final class WebFilter {
         if (inList(Prefs.set(c, MY_BLOCK), host)) return new Verdict(true, "you", "your block list");
         WebCheck.Hit hit = Sigs.domainsLoaded() ? WebCheck.check(c, host) : null;
         if (hit != null) return new Verdict(true, "danger", "dangerous-site list");
+        String list = org.grove.guard.fw.DnsLists.match(c, host);
+        if (list != null) return new Verdict(true, "list", list);
         AdRules r = rules;
-        if (enabled(c) && r != null && r.shouldBlockUrl(host, "/", null, "https://" + host + "/")) return new Verdict(true, "filter", "ads & trackers");
+        if (Prefs.on(c, org.grove.guard.fw.DnsLists.WEB, true) && enabled(c) && r != null && r.shouldBlockUrl(host, "/", null, "https://" + host + "/")) return new Verdict(true, "filter", "ads & trackers");
         return new Verdict(false, "", "");
     }
 

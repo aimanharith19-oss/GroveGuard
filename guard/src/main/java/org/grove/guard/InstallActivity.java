@@ -58,44 +58,63 @@ import java.util.zip.ZipFile;
  * Install button. With Shizuku it installs directly (works with Lockdown on); otherwise through Android's installer.
  */
 public class InstallActivity extends Activity {
+    /** The installer that does the actual installing (InstallerX, built in and renamed to Groveguard). */
+    static final String INSTALLER = "org.grove.guard.installer.ui.activity.InstallerActivity";
+
     private Ui.Pal p;
     private LinearLayout col;
     private File work;
     private final List<File> apks = new ArrayList<>();
     private PackageInfo info;
     private String sourceName = "";
-    private static InstallActivity live;
+    private final List<Uri> queue = new ArrayList<>(); // several files shared at once: each is checked
+    private int qi;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         Ui.apply(this);
         p = Ui.pal(this);
-        ScrollView sv = new ScrollView(this);
-        sv.setBackground(Ui.tintBackground(this, 0.38f));
-        sv.setFillViewport(true);
-        col = Ui.col(this);
-        col.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 24));
-        sv.addView(col);
-        sv.setFilterTouchesWhenObscured(true); // no tapjacking the Install button
-        setContentView(sv);
-        getWindow().setStatusBarColor(Ui.mix(Ui.accent(this), Ui.MICA, 1f - 0.38f * 0.35f));
-        getWindow().setNavigationBarColor(Ui.MICA);
-        live = this;
-        if (Intent.ACTION_SEND_MULTIPLE.equals(getIntent().getAction())) { install(); return; } // several files: InstallerX handles the set
-        final Uri uri = getIntent().getData() != null ? getIntent().getData()
-                : (Uri) getIntent().getParcelableExtra(Intent.EXTRA_STREAM);
-        if (uri == null) { message("Nothing to install", "Open an APK file with Groveguard."); return; }
-        status("Reading the app…");
+        col = Ui.sheet(this, new Runnable() { @Override public void run() { finish(); } });
+        Intent in = getIntent();
+        if (in.getData() != null) queue.add(in.getData());
+        if (Intent.ACTION_SEND_MULTIPLE.equals(in.getAction())) {
+            ArrayList<Uri> l = in.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            if (l != null) queue.addAll(l);
+        } else if (in.getParcelableExtra(Intent.EXTRA_STREAM) != null) queue.add((Uri) in.getParcelableExtra(Intent.EXTRA_STREAM));
+        if (queue.isEmpty() && in.getClipData() != null) for (int k = 0; k < in.getClipData().getItemCount(); k++) if (in.getClipData().getItemAt(k).getUri() != null) queue.add(in.getClipData().getItemAt(k).getUri());
+        if (queue.isEmpty()) { forward(); return; }
+        start(0);
+    }
+
+    private void start(int i) {
+        qi = i;
+        if (work != null) deleteTree(work);
+        work = null; info = null; installed = null; malware = null; risk = null; signerNote = null; sha256 = null;
+        apks.clear();
+        status(queue.size() > 1 ? "Checking app " + (i + 1) + " of " + queue.size() + " for malware…" : "Checking for malware…");
+        final Uri uri = queue.get(i);
         App.IO.execute(new Runnable() { @Override public void run() { prepare(uri); } });
     }
 
-    @Override protected void onDestroy() {
-        super.onDestroy();
-        if (live == this) live = null;
-        if (isFinishing() && work != null && !installing) deleteTree(work);
+    /** This file is fine (or you chose to install it anyway): check the next one, or hand everything to the installer. */
+    private void next(boolean ok) {
+        if (!ok) { finish(); return; }
+        if (qi + 1 < queue.size()) start(qi + 1); else forward();
     }
 
-    // ---------------------------------------------------------------- reading the file
+    /** Opens the installer with exactly what was shared with Groveguard. */
+    private void forward() {
+        try {
+            Intent i = new Intent(getIntent());
+            i.setComponent(new android.content.ComponentName(this, INSTALLER));
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(i);
+            overridePendingTransition(0, 0);
+        } catch (Exception e) { Ui.toast(this, "Couldn't open the installer: " + e.getMessage()); }
+        finish();
+    }
+
+    @Override protected void onDestroy() { super.onDestroy(); if (work != null) deleteTree(work); }
 
     private void prepare(Uri uri) {
         try {
@@ -147,8 +166,17 @@ public class InstallActivity extends Activity {
             runOnUiThread(new Runnable() { @Override public void run() { status("Checking it for malware…"); } });
             check();
         } catch (final Exception e) {
-            runOnUiThread(new Runnable() { @Override public void run() { message("Can't install this", String.valueOf(e.getMessage())); } });
+            // can't read it here (unusual format): let the installer try; it shows its own errors
+            runOnUiThread(new Runnable() { @Override public void run() { next(true); } });
         }
+    }
+
+    private String displayName(Uri u) {
+        try (android.database.Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) return c.getString(0);
+        } catch (Exception ignored) { }
+        String s = u.getLastPathSegment();
+        return s == null ? "" : s;
     }
 
     private String displayName(Uri u) {
@@ -186,7 +214,8 @@ public class InstallActivity extends Activity {
             signerNote = "Signed by a different developer than the " + Checkup.appName(this, info.packageName) + " you have. This can be a fake copy of it.";
         Events.add(malware != null ? Events.THREAT : Events.SCAN, (malware != null ? "Malware in an app you were installing: " : "Checked before installing: ") + label(),
                 malware != null ? "Matched a " + malware + " fingerprint" : risk != null && risk.level() > 0 ? TextUtils.join(" · ", risk.reasons) : "No known malware");
-        runOnUiThread(new Runnable() { @Override public void run() { showResult(); } });
+        final boolean safe = malware == null && signerNote == null && (risk == null || risk.level() < 2);
+        runOnUiThread(new Runnable() { @Override public void run() { if (safe) next(true); else showResult(); } });
     }
 
     private static boolean sameSigner(PackageInfo a, PackageInfo b) {
@@ -212,8 +241,6 @@ public class InstallActivity extends Activity {
         CharSequence l = ai == null ? null : getPackageManager().getApplicationLabel(ai);
         return l == null ? info.packageName : l.toString();
     }
-
-    // ---------------------------------------------------------------- the screen
 
     private void status(String s) {
         col.removeAllViews();
@@ -247,7 +274,7 @@ public class InstallActivity extends Activity {
 
     private void showResult() {
         col.removeAllViews();
-        TextView cap = Ui.text(this, "Groveguard installer", 12, p.sub);
+        TextView cap = Ui.text(this, "Checked by Groveguard", 12, p.sub);
         cap.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), 0, 0);
         col.addView(cap);
         // app header
@@ -316,14 +343,11 @@ public class InstallActivity extends Activity {
             View any = Ui.button(this, "Install anyway", 2, new View.OnClickListener() {
                 @Override public void onClick(View x) {
                     Ui.confirm(InstallActivity.this, "Install anyway?", "Groveguard thinks this app is dangerous. It could steal passwords, bank codes or money.",
-                            "Install anyway", new Runnable() { @Override public void run() { install(); } });
+                            "Install anyway", new Runnable() { @Override public void run() { next(true); } });
                 }
             });
             ((TextView) any).setTextColor(p.danger);
             bc.addView(full(any));
-        } else {
-            bc.addView(full(Ui.bigButton(this, R.drawable.ic_check, installed == null ? "Install" : "Update", 0, new View.OnClickListener() { @Override public void onClick(View x) { install(); } })));
-            bc.addView(full(Ui.button(this, "Cancel", 1, new View.OnClickListener() { @Override public void onClick(View x) { finish(); } })));
         }
         col.addView(bc);
         Ui.feather(col);
@@ -352,106 +376,6 @@ public class InstallActivity extends Activity {
 
     private volatile boolean installing;
 
-    /** Hands the checked file to the full installer (InstallerX), which shows its install options. */
-    private void install() {
-        try {
-            Intent i = new Intent(getIntent());
-            i.setComponent(new android.content.ComponentName(this, "com.rosan.installer.ui.activity.InstallerActivity"));
-            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(i);
-            finish();
-            return;
-        } catch (Throwable ignored) { } // e.g. a file:// address: install it here instead
-        installInline();
-    }
-
-    private void installInline() {
-        installing = true;
-        status(installed == null ? "Installing…" : "Updating…");
-        App.IO.execute(new Runnable() {
-            @Override public void run() {
-                String err = Shell.backend(InstallActivity.this) != null ? viaShell() : viaInstaller();
-                if (err == null && Shell.backend(InstallActivity.this) != null) done(null);
-                else if (err != null) done(err);
-                // the Android installer route reports back through Result below
-            }
-        });
-    }
-
-    /** Shizuku/root: pm install, straight away (no prompt; works with Lockdown on). Null when installed. */
-    private String viaShell() {
-        StringBuilder sh = new StringBuilder();
-        long total = 0;
-        for (File f : apks) total += f.length();
-        sh.append("S=$(pm install-create -r -i ").append(getPackageName()).append(" -S ").append(total).append(" | grep -o '[0-9]\\+')\n");
-        sh.append("[ -n \"$S\" ] || { echo FAIL create; exit 0; }\n");
-        int i = 0;
-        for (File f : apks) {
-            sh.append("pm install-write -S ").append(f.length()).append(" $S ").append(i++).append("_").append(Shell.q(f.getName())).append(' ')
-                    .append(Shell.q(f.getAbsolutePath())).append(" >/dev/null || echo FAIL write\n");
-        }
-        sh.append("pm install-commit $S\n");
-        Shell.Result r = Shell.run(this, sh.toString());
-        if (r == null) return viaInstaller(); // Shizuku went away: fall back to Android's installer
-        if (r.out.contains("Success")) return null;
-        String out = r.out.trim();
-        int k = out.indexOf("Failure");
-        return k >= 0 ? out.substring(k) : out.isEmpty() ? "Android didn't say why" : out;
-    }
-
-    /** Android's installer: Groveguard writes the app into an install session; Android asks you to confirm. */
-    private String viaInstaller() {
-        try {
-            PackageInstaller pi = getPackageManager().getPackageInstaller();
-            PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-            sp.setAppPackageName(info.packageName);
-            if (Build.VERSION.SDK_INT >= 31) sp.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
-            int id = pi.createSession(sp);
-            try (PackageInstaller.Session s = pi.openSession(id)) {
-                int i = 0;
-                for (File f : apks) {
-                    try (OutputStream os = s.openWrite((i++) + "_" + f.getName(), 0, f.length()); InputStream is = new java.io.FileInputStream(f)) {
-                        byte[] buf = new byte[1 << 16];
-                        int n;
-                        while ((n = is.read(buf)) > 0) os.write(buf, 0, n);
-                        s.fsync(os);
-                    }
-                }
-                Intent cb = new Intent(this, Result.class).putExtra("label", label());
-                int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-                s.commit(PendingIntent.getBroadcast(this, id, cb, fl).getIntentSender());
-            }
-            return null;
-        } catch (Exception e) {
-            return "Android's installer refused: " + e.getMessage() + (e instanceof SecurityException ? " — allow Groveguard to install apps in Android's settings" : "");
-        }
-    }
-
-    void done(final String err) {
-        installing = false;
-        Events.add(err == null ? Events.SCAN : Events.ERROR, err == null ? (installed == null ? "Installed: " : "Updated: ") + label() : "Couldn't install " + label(),
-                err == null ? "Checked by Groveguard first" : err);
-        runOnUiThread(new Runnable() {
-            @Override public void run() {
-                if (work != null) deleteTree(work);
-                if (err == null) {
-                    col.removeAllViews();
-                    LinearLayout c = card();
-                    c.addView(Ui.title(InstallActivity.this, installed == null ? "Installed" : "Updated", 20));
-                    TextView t = Ui.text(InstallActivity.this, label() + " is ready.", 14, p.sub);
-                    t.setPadding(0, Ui.dp(InstallActivity.this, 6), 0, Ui.dp(InstallActivity.this, 14));
-                    c.addView(t);
-                    final Intent launch = getPackageManager().getLaunchIntentForPackage(info.packageName);
-                    if (launch != null) c.addView(full(Ui.bigButton(InstallActivity.this, R.drawable.ic_play, "Open", 0, new View.OnClickListener() {
-                        @Override public void onClick(View v) { startActivity(launch); finish(); }
-                    })));
-                    c.addView(full(Ui.button(InstallActivity.this, "Done", 1, new View.OnClickListener() { @Override public void onClick(View v) { finish(); } })));
-                    col.addView(c);
-                } else message("Couldn't install", err);
-            }
-        });
-    }
-
     private static void deleteTree(File f) {
         File[] k = f.listFiles();
         if (k != null) for (File x : k) deleteTree(x);
@@ -460,19 +384,4 @@ public class InstallActivity extends Activity {
     }
 
     /** Answers from Android's installer: ask you to confirm, then success or failure. */
-    public static class Result extends BroadcastReceiver {
-        @Override public void onReceive(Context c, Intent i) {
-            int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
-            if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                Intent confirm = i.getParcelableExtra(Intent.EXTRA_INTENT);
-                if (confirm != null) { confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); try { c.startActivity(confirm); } catch (Exception ignored) { } }
-                return;
-            }
-            InstallActivity a = live;
-            String msg = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-            String err = st == PackageInstaller.STATUS_SUCCESS ? null : (msg == null || msg.isEmpty() ? "Cancelled or refused" : msg);
-            if (a != null) a.done(err);
-            else Events.add(err == null ? Events.SCAN : Events.ERROR, err == null ? "Installed: " + i.getStringExtra("label") : "Couldn't install " + i.getStringExtra("label"), err == null ? "Checked by Groveguard first" : err);
-        }
-    }
 }

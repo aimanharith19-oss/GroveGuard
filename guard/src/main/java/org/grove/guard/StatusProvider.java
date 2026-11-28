@@ -28,6 +28,9 @@ import java.util.List;
  * <pre>
  *   content://org.grove.guard.status/status   one row, see COLUMNS
  *   content://org.grove.guard.status/events   latest 20 Activity entries: time, kind, title, detail
+ *   content://org.grove.guard.status/stats    one row of block counters for a widget, see STATS_COLUMNS
+ *   content://org.grove.guard.status/top      what blocked the most (block lists): name, today, total — most first
+ *   content://org.grove.guard.status/fw_apps  apps blocked from the internet right now: pkg, name, locked (1 = always blocked)
  * </pre>
  */
 public class StatusProvider extends ContentProvider {
@@ -54,6 +57,22 @@ public class StatusProvider extends ContentProvider {
             "profile",         // active profile name or null
             "backend",         // "shizuku", "root" or null
             "summary",         // one line, e.g. "Protected · 1.7M signatures"
+    };
+
+    public static final String[] STATS_COLUMNS = {
+            "dns_on",             // 1 if the DNS filter (local VPN) is running
+            "dns_queries_today",  // lookups checked today
+            "dns_blocked_today",  // lookups blocked today
+            "dns_blocked_pct",    // blocked share today, 0..100 (one decimal)
+            "dns_queries_total",  // since counting started
+            "dns_blocked_total",
+            "fw_on",              // 1 if the firewall is active
+            "fw_apps_blocked",    // apps cut off from the internet right now
+            "fw_apps",            // their names, first four, comma-separated
+            "top1_name", "top1_today", "top1_total", // block list that blocked the most (today; all time if nothing today)
+            "top2_name", "top2_today", "top2_total",
+            "top3_name", "top3_today", "top3_total",
+            "top4_name", "top4_today", "top4_total",
     };
 
     private static volatile boolean scheduled;
@@ -161,11 +180,60 @@ public class StatusProvider extends ContentProvider {
         return out;
     }
 
+    /** Apps cut off from the internet now: {pkg, name}, always-blocked (Reddit, manga readers) first, then by name. */
+    private static List<String[]> fwApps(Context c) {
+        List<String[]> out = new java.util.ArrayList<>();
+        if (!Firewall.active(c) && Firewall.lockedInstalled(c).isEmpty()) return out;
+        java.util.Set<String> pk = new java.util.LinkedHashSet<>(Firewall.lockedInstalled(c));
+        if (Firewall.active(c)) { pk.addAll(Firewall.applied(c)); pk.addAll(Prefs.set(c, "fw_applied_met")); }
+        android.content.pm.PackageManager pm = c.getPackageManager();
+        for (String p : pk) {
+            String n = p;
+            try { n = pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString(); } catch (Exception e) { continue; } // not installed
+            out.add(new String[]{p, n});
+        }
+        return out;
+    }
+
     @Override public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
         enforce();
         Context c = getContext();
         if (c == null) return null;
-        if ("events".equals(uri.getLastPathSegment())) {
+        String seg = uri.getLastPathSegment();
+        if ("stats".equals(seg)) {
+            MatrixCursor m = new MatrixCursor(STATS_COLUMNS, 1);
+            long[] d = Stats.dnsCounts(c);
+            List<String[]> apps = fwApps(c);
+            StringBuilder names = new StringBuilder();
+            for (int i = 0; i < apps.size() && i < 4; i++) { if (names.length() > 0) names.append(", "); names.append(apps.get(i)[1]); }
+            List<Object[]> top = Stats.top(c, 4);
+            Object[] row = new Object[STATS_COLUMNS.length];
+            row[0] = org.grove.guard.fw.Dns.running() ? 1 : 0;
+            row[1] = d[0]; row[2] = d[1]; row[3] = d[0] == 0 ? 0.0 : Math.round(d[1] * 1000.0 / d[0]) / 10.0; row[4] = d[2]; row[5] = d[3];
+            row[6] = Firewall.active(c) ? 1 : 0; row[7] = apps.size(); row[8] = names.toString();
+            for (int i = 0; i < 4; i++) {
+                Object[] t = i < top.size() ? top.get(i) : null;
+                row[9 + i * 3] = t == null ? null : t[0];
+                row[10 + i * 3] = t == null ? 0L : t[1];
+                row[11 + i * 3] = t == null ? 0L : t[2];
+            }
+            m.addRow(row);
+            m.setNotificationUri(c.getContentResolver(), STATUS);
+            return m;
+        }
+        if ("top".equals(seg)) {
+            MatrixCursor m = new MatrixCursor(new String[]{"name", "today", "total"});
+            for (Object[] t : Stats.top(c, 10)) m.addRow(t);
+            m.setNotificationUri(c.getContentResolver(), STATUS);
+            return m;
+        }
+        if ("fw_apps".equals(seg)) {
+            MatrixCursor m = new MatrixCursor(new String[]{"pkg", "name", "locked"});
+            for (String[] a : fwApps(c)) m.addRow(new Object[]{a[0], a[1], Firewall.lockKind(c, a[0]) != null ? 1 : 0});
+            m.setNotificationUri(c.getContentResolver(), STATUS);
+            return m;
+        }
+        if ("events".equals(seg)) {
             MatrixCursor m = new MatrixCursor(new String[]{"time", "kind", "title", "detail"});
             int n = 0;
             for (Events.Event e : Events.all()) {

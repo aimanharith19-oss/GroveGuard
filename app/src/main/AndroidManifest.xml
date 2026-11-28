@@ -56,7 +56,7 @@
     " />
 
     <application
-        android:name="com.rosan.installer.App"
+        android:name="org.grove.guard.installer.App"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
@@ -72,7 +72,7 @@
         tools:targetApi="37">
 
         <activity
-            android:name="com.rosan.installer.ui.activity.SettingsActivity"
+            android:name="org.grove.guard.installer.ui.activity.SettingsActivity"
             android:exported="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:windowSoftInputMode="adjustResize">
@@ -83,7 +83,7 @@
         </activity>
 
         <activity
-            android:name="com.rosan.installer.ui.activity.InstallerActivity"
+            android:name="org.grove.guard.installer.ui.activity.InstallerActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:excludeFromRecents="true"
             android:exported="true"
@@ -149,7 +149,7 @@
             android:finishOnTaskLaunch="true" />
 
         <service
-            android:name="com.rosan.installer.framework.service.InstallerService"
+            android:name="org.grove.guard.installer.framework.service.InstallerService"
             android:foregroundServiceType="specialUse">
 
             <property
@@ -160,7 +160,7 @@
         <service
             android:label="@string/app_name"
             android:icon="@drawable/ic_tile_icon"
-            android:name="com.rosan.installer.framework.tile.SettingsTileService"
+            android:name="org.grove.guard.installer.framework.tile.SettingsTileService"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             android:exported="true">
             <intent-filter>

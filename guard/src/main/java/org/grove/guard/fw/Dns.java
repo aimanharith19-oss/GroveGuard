@@ -58,34 +58,59 @@ import java.util.concurrent.Executors;
 public final class Dns {
     private Dns() { }
 
-    public static final String MODE = "dns_mode", PROVIDER = "dns_provider", NEXTDNS = "dns_nextdns_id", PREV_PDNS = "dns_prev_private";
+    public static final String MODE = "dns_mode", PROVIDER = "dns_provider2", NEXTDNS = "dns_nextdns_id", PREV_PDNS = "dns_prev_private";
+    // provider index changed meaning in 1.18 (more providers): a new key so old choices don't point at the wrong one
     public static final int OFF = 0, FILTER = 1, PRIVATE = 2;
 
-    /** name, DNS-over-HTTPS address, Private DNS host name. */
+    /** name, what it blocks, DNS-over-HTTPS address (Groveguard filter), Private DNS host name (null: no DNS-over-TLS). Same set as ADNS, plus more. */
     public static final String[][] PROVIDERS = {
-            {"Cloudflare", "https://cloudflare-dns.com/dns-query", "one.one.one.one"},
-            {"Cloudflare for families (blocks malware + 18+)", "https://family.cloudflare-dns.com/dns-query", "family.cloudflare-dns.com"},
-            {"Quad9 (blocks malware)", "https://dns.quad9.net/dns-query", "dns.quad9.net"},
-            {"AdGuard (blocks ads)", "https://dns.adguard-dns.com/dns-query", "dns.adguard-dns.com"},
-            {"AdGuard Family (ads + 18+)", "https://family.adguard-dns.com/dns-query", "family.adguard-dns.com"},
-            {"Google", "https://dns.google/dns-query", "dns.google"},
-            {"NextDNS (your profile)", "https://dns.nextdns.io/", ".dns.nextdns.io"},
+            {"Cloudflare", "Fast, no blocking", "https://cloudflare-dns.com/dns-query", "one.one.one.one"},
+            {"Cloudflare · malware", "Blocks malware", "https://security.cloudflare-dns.com/dns-query", "security.cloudflare-dns.com"},
+            {"Cloudflare · family", "Blocks malware and 18+", "https://family.cloudflare-dns.com/dns-query", "family.cloudflare-dns.com"},
+            {"AdGuard", "Blocks ads and trackers", "https://dns.adguard-dns.com/dns-query", "dns.adguard-dns.com"},
+            {"AdGuard · family", "Ads, trackers, 18+, Safe Search", "https://family.adguard-dns.com/dns-query", "family.adguard-dns.com"},
+            {"AdGuard · unfiltered", "No blocking", "https://unfiltered.adguard-dns.com/dns-query", "unfiltered.adguard-dns.com"},
+            {"Quad9", "Blocks malware and phishing", "https://dns.quad9.net/dns-query", "dns.quad9.net"},
+            {"Google", "No blocking", "https://dns.google/dns-query", "dns.google"},
+            {"Mullvad", "Private, no blocking", "https://dns.mullvad.net/dns-query", "dns.mullvad.net"},
+            {"Mullvad · ad block", "Blocks ads and trackers", "https://adblock.dns.mullvad.net/dns-query", "adblock.dns.mullvad.net"},
+            {"Mullvad · family", "Ads, trackers, 18+, gambling", "https://family.dns.mullvad.net/dns-query", "family.dns.mullvad.net"},
+            {"OpenDNS", "Cisco Umbrella, no blocking (filter mode only)", "https://doh.opendns.com/dns-query", null},
+            {"OpenDNS · FamilyShield", "Blocks 18+ (filter mode only)", "https://doh.familyshield.opendns.com/dns-query", null},
+            {"dnsforge.de", "Ads, trackers, malware (Germany)", "https://dnsforge.de/dns-query", "dnsforge.de"},
+            {"NextDNS", "Your own profile and settings", "https://dns.nextdns.io/", ".dns.nextdns.io"},
+            {"Custom", "Your own server", "", ""},
     };
+    public static final int NEXT = 14, CUSTOM = 15;
+    public static final String DEVICE = "dns_device_name", CUSTOM_DOH = "dns_custom_doh", CUSTOM_DOT = "dns_custom_dot";
 
     public static int mode(Context c) { return Prefs.sp(c).getInt(MODE, OFF); }
 
-    public static int provider(Context c) { return Math.min(Prefs.sp(c).getInt(PROVIDER, 1), PROVIDERS.length - 1); }
+    public static int provider(Context c) { return Math.max(0, Math.min(Prefs.sp(c).getInt(PROVIDER, 2), PROVIDERS.length - 1)); }
+
+    public static String providerName(Context c) { return PROVIDERS[provider(c)][0]; }
+
+    private static String device(Context c) { return Prefs.str(c, DEVICE, "").trim().replaceAll("[^A-Za-z0-9-]", "-"); }
 
     static String dohUrl(Context c) {
         int p = provider(c);
-        if (p == PROVIDERS.length - 1) return PROVIDERS[p][1] + Prefs.str(c, NEXTDNS, "").trim();
-        return PROVIDERS[p][1];
+        if (p == NEXT) {
+            String d = device(c);
+            return PROVIDERS[p][2] + Prefs.str(c, NEXTDNS, "").trim() + (d.isEmpty() ? "" : "/" + d);
+        }
+        if (p == CUSTOM) return Prefs.str(c, CUSTOM_DOH, "").trim();
+        return PROVIDERS[p][2];
     }
 
-    static String privateHost(Context c) {
+    /** The Private DNS host name, or null when this provider has none. */
+    public static String privateHost(Context c) {
         int p = provider(c);
-        if (p == PROVIDERS.length - 1) return Prefs.str(c, NEXTDNS, "").trim() + PROVIDERS[p][2];
-        return PROVIDERS[p][2];
+        if (p == NEXT) {
+            String id = Prefs.str(c, NEXTDNS, "").trim(), d = device(c);
+            return id.isEmpty() ? null : (d.isEmpty() ? "" : d + "-") + id + PROVIDERS[p][3];
+        }
+        if (p == CUSTOM) { String h = Prefs.str(c, CUSTOM_DOT, "").trim(); return h.isEmpty() ? null : h; }
+        return PROVIDERS[p][3];
     }
 
     public static boolean running() { return Service.instance != null; }
@@ -93,24 +118,51 @@ public final class Dns {
     // ---------------------------------------------------------------- switching
 
     /** Applies the chosen mode. For FILTER the caller must have VPN consent (VpnService.prepare == null). Returns an error or null. Blocking. */
+    // ---------------------------------------------------------------- apps that skip the filter
+
+    public static final String BYPASS = "dns_bypass";
+    /** Apps known to break behind a VPN; skipped from the start (you can change it). */
+    public static final String[] BYPASS_DEFAULT = {"com.google.android.projection.gearhead"};
+
+    public static java.util.Set<String> bypass(Context c) {
+        if (!Prefs.sp(c).contains(BYPASS)) return new java.util.HashSet<>(java.util.Arrays.asList(BYPASS_DEFAULT));
+        return Prefs.set(c, BYPASS);
+    }
+
+    private static Runnable pendingRestart;
+
+    /** Saves the list and restarts the filter (a second later, so several taps restart it once). */
+    public static void setBypass(Context ctx, java.util.Set<String> pkgs) {
+        final Context c = ctx.getApplicationContext();
+        Prefs.set(c, BYPASS, pkgs);
+        if (pendingRestart != null) App.MAIN.removeCallbacks(pendingRestart);
+        pendingRestart = new Runnable() { @Override public void run() { pendingRestart = null; restart(c); } };
+        App.MAIN.postDelayed(pendingRestart, 1200);
+    }
+
+    /** Rebuilds the VPN so a changed app list takes effect. */
+    public static void restart(final Context c) {
+        if (mode(c) != FILTER || !running()) return;
+        c.stopService(new Intent(c, Service.class));
+        App.MAIN.postDelayed(new Runnable() { @Override public void run() { ensure(c); } }, 700);
+    }
+
     public static String apply(Context ctx, int mode) {
         Context c = ctx.getApplicationContext();
         Prefs.sp(c).edit().putInt(MODE, mode).apply();
         if (mode != FILTER) c.stopService(new Intent(c, Service.class));
         if (mode == PRIVATE) {
             String host = privateHost(c);
-            if (host.startsWith(".")) return "Enter your NextDNS profile ID first";
+            if (host == null) return provider(c) == NEXT ? "Enter your NextDNS profile ID first" : providerName(c) + " has no Private DNS address. Use the Groveguard filter with it, or pick another provider.";
             savePrivateDns(c);
-            Shell.Result r = Shell.run(c, "settings put global private_dns_mode hostname\nsettings put global private_dns_specifier " + Shell.q(host) + "\n");
-            if (r == null) return "Setting Private DNS needs Shizuku. Or set it yourself: Settings → Network → Private DNS → " + host;
-            Events.add(Events.FW, "Private DNS set", host);
-            return null;
+            Prefs.set(c, PrivateDns.WANT, PrivateDns.HOST);
+            return PrivateDns.set(c, PrivateDns.HOST, host, "DNS protection");
         }
         if (mode == FILTER) {
             // Android's Private DNS (DNS-over-TLS) would go around the filter: switch it off while the filter runs
             savePrivateDns(c);
             String pm = Settings.Global.getString(c.getContentResolver(), "private_dns_mode");
-            if ("hostname".equals(pm) && Shell.run(c, "settings put global private_dns_mode opportunistic\n") == null)
+            if ("hostname".equals(pm) && PrivateDns.set(c, PrivateDns.AUTO, null, "Groveguard DNS filter turned on") != null)
                 Events.add(Events.ERROR, "Private DNS is on", "It goes around Groveguard's DNS filter. Turn it off: Settings → Network → Private DNS → Automatic.");
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(new Intent(c, Service.class)); else c.startService(new Intent(c, Service.class));
             Events.add(Events.FW, "DNS filter on", "Every lookup is checked and logged in Activity");
@@ -132,17 +184,65 @@ public final class Dns {
         String prev = Prefs.str(c, PREV_PDNS, null);
         if (prev == null) return;
         String[] ps = prev.split("\\|", -1);
-        StringBuilder sh = new StringBuilder();
-        sh.append(ps[0].isEmpty() ? "settings delete global private_dns_mode\n" : "settings put global private_dns_mode " + Shell.q(ps[0]) + "\n");
-        if (ps.length > 1 && !ps[1].isEmpty()) sh.append("settings put global private_dns_specifier ").append(Shell.q(ps[1])).append('\n');
-        if (Shell.run(c, sh.toString()) != null) Prefs.sp(c).edit().remove(PREV_PDNS).apply();
+        String m = ps[0].isEmpty() ? PrivateDns.AUTO : ps[0];
+        Prefs.set(c, PrivateDns.WANT, m);
+        if (PrivateDns.set(c, m, ps.length > 1 ? ps[1] : null, "DNS protection off") == null) Prefs.sp(c).edit().remove(PREV_PDNS).apply();
     }
 
     /** After a restart: start the filter again if it was on (consent is remembered by Android). */
-    public static void onBoot(Context c) {
-        if (mode(c) == FILTER && VpnService.prepare(c) == null) {
-            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(new Intent(c, Service.class)); else c.startService(new Intent(c, Service.class));
-        }
+    public static void onBoot(Context c) { ensure(c); }
+
+    /**
+     * Keeps the filter running whenever it's switched on: called at app start, after restarts and updates, on
+     * network changes and every 15 minutes. If another VPN took Android's VPN slot, a notification asks you to
+     * switch Groveguard's back on (Android needs a tap for that).
+     */
+    public static void ensure(Context ctx) {
+        Context c = ctx.getApplicationContext();
+        if (mode(c) != FILTER || running()) return;
+        try {
+            if (VpnService.prepare(c) == null) {
+                if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(new Intent(c, Service.class)); else c.startService(new Intent(c, Service.class));
+            } else notifyOff(c);
+        } catch (Exception ignored) { }
+    }
+
+    private static void notifyOff(Context c) {
+        long last = Prefs.sp(c).getLong("dns_off_notified", 0);
+        if (System.currentTimeMillis() - last < 3 * 3600 * 1000L) return;
+        Prefs.sp(c).edit().putLong("dns_off_notified", System.currentTimeMillis()).apply();
+        Notification n = new Notification.Builder(c, App.CH_FIREWALL)
+                .setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle("DNS filter is off")
+                .setContentText("Another VPN is using Android's VPN slot. Tap to turn Groveguard's filter back on.")
+                .setAutoCancel(true)
+                .setContentIntent(PendingIntent.getActivity(c, 10, new Intent(c, MainActivity.class).putExtra("tab", 12).putExtra("dns_mode", FILTER),
+                        PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
+                .build();
+        c.getSystemService(android.app.NotificationManager.class).notify(0x3D6, n);
+    }
+
+    /** Android's own "Always-on VPN" for Groveguard: Android starts the filter at boot and restarts it if it stops. */
+    public static boolean alwaysOn(Context c) {
+        try { return c.getPackageName().equals(Settings.Secure.getString(c.getContentResolver(), "always_on_vpn_app")); }
+        catch (Exception e) { return Prefs.on(c, "dns_always_on", false); } // Android hides this setting from apps; go by what we set
+    }
+
+    /** Turns Android's Always-on VPN for Groveguard on or off (needs the Private DNS permission, or Shizuku). Blocking. */
+    public static String setAlwaysOn(Context c, boolean on) {
+        String v = on ? c.getPackageName() : null;
+        try {
+            if (PrivateDns.canWrite(c)) {
+                Settings.Secure.putString(c.getContentResolver(), "always_on_vpn_app", v);
+                Settings.Secure.putString(c.getContentResolver(), "always_on_vpn_lockdown", "0");
+                Prefs.set(c, "dns_always_on", on);
+                return null;
+            }
+        } catch (Exception ignored) { }
+        Shell.Result r = Shell.run(c, on ? "settings put secure always_on_vpn_app " + c.getPackageName() + "\nsettings put secure always_on_vpn_lockdown 0\n"
+                : "settings delete secure always_on_vpn_app\n");
+        if (r != null) Prefs.set(c, "dns_always_on", on);
+        return r == null ? "Needs Shizuku, or the permission from Private DNS → Permission. You can also switch it on yourself in Android's VPN settings (gear next to Groveguard)." : null;
     }
 
     // ---------------------------------------------------------------- the log
@@ -230,10 +330,12 @@ public final class Dns {
         private static final String V4_ADDR = "10.111.222.1", V4_DNS = "10.111.222.2", V6_ADDR = "fd66:6767::1", V6_DNS = "fd66:6767::2";
 
         @Override public int onStartCommand(Intent i, int flags, int id) {
+            if (i != null && SERVICE_INTERFACE.equals(i.getAction())) Prefs.sp(this).edit().putInt(MODE, FILTER).apply(); // started by Android (Always-on VPN)
+            if (mode(this) != FILTER) { stopSelf(); return START_NOT_STICKY; }
             Notification n = new Notification.Builder(this, App.CH_BACKGROUND)
                     .setSmallIcon(R.drawable.ic_stat)
                     .setContentTitle("DNS filter on")
-                    .setContentText("Checking every app's lookups · " + PROVIDERS[provider(this)][0].replaceAll(" \\(.*", ""))
+                    .setContentText("Checking every app's lookups · " + providerName(this))
                     .setOngoing(true)
                     .setContentIntent(PendingIntent.getActivity(this, 9, new Intent(this, MainActivity.class).putExtra("tab", 3), PendingIntent.FLAG_IMMUTABLE))
                     .build();
@@ -254,6 +356,9 @@ public final class Dns {
                 b.setBlocking(true);
                 b.setMtu(1500);
                 try { b.addDisallowedApplication(getPackageName()); } catch (PackageManager.NameNotFoundException ignored) { }
+                for (String p : bypass(this)) { // apps that skip the filter (e.g. Android Auto), chosen in Settings
+                    try { b.addDisallowedApplication(p); } catch (Exception ignored) { } // not installed
+                }
                 if (Build.VERSION.SDK_INT >= 29) b.setMetered(false);
                 tun = b.establish();
                 if (tun == null) { Events.add(Events.ERROR, "DNS filter couldn't start", "Allow Groveguard's VPN connection and try again."); stopSelf(); return; }
@@ -267,11 +372,13 @@ public final class Dns {
             android.util.Log.i("GroveDNS", "tunnel up");
             reader = new Thread(new Runnable() { @Override public void run() { loop(); } }, "dns-filter");
             reader.start();
+            final Context ac = getApplicationContext();
+            App.IO.execute(new Runnable() { @Override public void run() { DnsLists.load(ac); DnsLists.updateAll(ac, false); } });
         }
 
         @Override public void onRevoke() {
-            Events.add(Events.FW, "DNS filter stopped", "Another VPN took over, or it was turned off in Android's settings");
-            Prefs.sp(this).edit().putInt(MODE, OFF).apply();
+            // stays switched on in Groveguard: the watchdog brings it back when Android allows it
+            Events.add(Events.FW, "DNS filter paused", "Another VPN took Android's VPN slot, or it was stopped in Android's settings");
             shutdown();
             super.onRevoke();
         }
@@ -319,6 +426,7 @@ public final class Dns {
                 WebFilter.Verdict v = WebFilter.decideDns(this, host);
                 queries++;
                 byte[] answer;
+                org.grove.guard.Stats.dns(this, v.block, v.block ? org.grove.guard.Stats.source(v.kind, v.why) : null);
                 if (v.block) { blockedTotal++; answer = blockedAnswer(q); }
                 else answer = forward(q);
                 add(this, new Entry(System.currentTimeMillis(), host, type, app, v.block, v.block ? v.why : ""));

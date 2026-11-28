@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.rosan.app_process"
+    namespace = "org.grove.guard.app_process"
 
     buildFeatures {
         aidl = true

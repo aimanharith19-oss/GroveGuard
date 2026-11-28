@@ -11,7 +11,7 @@
     <string name="menu">Menu</string>
     <string name="about">Sobre</string>
     <string name="other">Outro</string>
-    <string name="about_detail">Sobre o InstallerX Revived</string>
+    <string name="about_detail">Sobre o Groveguard</string>
     <string name="get_update">Obter atualização</string>
     <string name="get_update_detail">Verifique se há atualizações de software e novos recursos</string>
     <string name="internet_access_enabled">Online</string>
@@ -46,7 +46,7 @@
     <string name="ignore_battery_optimizations_desc">Útil em ROMs com políticas de execução em segundo plano rigorosas. Se a notificação ficar travada, tente ignorar a otimização da bateria</string>
     <string name="ignore_battery_optimizations_desc_disabled">Já Ignorado</string>
     <string name="lock_default_installer">Definir como instalador padrão</string>
-    <string name="lock_default_installer_desc">Definir o InstallerX Revived como o app padrão para instalar APKs</string>
+    <string name="lock_default_installer_desc">Definir o Groveguard como o app padrão para instalar APKs</string>
     <string name="lock_default_installer_success">Sucesso ao definir como instalador padrão</string>
     <string name="lock_default_installer_failed">Não foi possível definir como instalador padrão</string>
     <string name="unlock_default_installer">Não é mais o instalador padrão</string>
@@ -224,7 +224,7 @@
     <string name="permission_access_mock_location">Acessar localização simulada</string>
     <string name="permission_dhizuku">Usar Dhizuku</string>
     <string name="permission_unknown">Permissão desconhecida</string>
-    <string name="installer_running">O InstallerX Revived está em execução</string>
+    <string name="installer_running">O Groveguard está em execução</string>
     <string name="installer_version_short">v. %1$s (%2$s)</string>
     <string name="installer_version">Versão: %1$s (%2$s)</string>
     <string name="installer_version2">%1$s (%2$s)</string>
@@ -421,8 +421,8 @@
     <string name="split_name_language_group_title">Partes de Idioma</string>
     <string name="split_name_density_group_title">Partes de Densidade de Tela</string>
     <string name="split_name_feature_group_title">Partes de Funções</string>
-    <string name="uninstall_title">Desinstalar InstallerX Revived</string>
-    <string name="uninstall_content">Após desinstalar este app, você não poderá mais usar o InstallerX Revived para instalar apps.</string>
+    <string name="uninstall_title">Desinstalar Groveguard</string>
+    <string name="uninstall_content">Após desinstalar este app, você não poderá mais usar o Groveguard para instalar apps.</string>
     <string name="exception_install_parse_failed_no_certificates">Certificados ausentes</string>
     <string name="config_install_authorizer_desc">Autorizador para instalar aplicativos</string>
     <string name="installer_choice_install_as_module">Instalar como Módulo</string>
@@ -569,7 +569,7 @@
     <string name="uninstall_enter_package_name">Digite o nome do pacote para desinstalar</string>
     <string name="installer_notification_tap_to_disable">Notificação de serviço em primeiro plano, toque para desativar</string>
     <string name="lab_module_flashing_show_art">Exibir arte ASCII</string>
-    <string name="lab_module_flashing_show_art_desc">O InstallerX exibe a arte ASCII “Revived” assim que a instalação é iniciada</string>
+    <string name="lab_module_flashing_show_art_desc">O Groveguard exibe a arte ASCII “Revived” assim que a instalação é iniciada</string>
     <string name="installer_settings_require_biometric_auth">Exigir Autenticação Biométrica para Instalar</string>
     <string name="installer_settings_require_biometric_auth_desc">Exigir autenticação biométrica ao instalar pacotes</string>
     <string name="uninstaller_settings_require_biometric_auth">Exigir Autenticação Biométrica para Desinstalar</string>
@@ -724,7 +724,7 @@
     <string name="dhizuku_not_authorized">Por favor, conceda permissão para acessar o Dhizuku</string>
     <string name="dhizuku_not_available">Por favor, ative o Dhizuku</string>
     <string name="default_installer">Instalador Padrão</string>
-    <string name="exception_initiator_not_visible">Permissão negada devido a restrições de visibilidade do pacote. O app que está solicitando a instalação está oculto do InstallerX Revived. Se você estiver usando módulos como o “Hide My Applist”, por favor, inclua o InstallerX Revived na lista de permissões</string>
+    <string name="exception_initiator_not_visible">Permissão negada devido a restrições de visibilidade do pacote. O app que está solicitando a instalação está oculto do Groveguard. Se você estiver usando módulos como o “Hide My Applist”, por favor, inclua o Groveguard na lista de permissões</string>
     <string name="priv_page_what_is_this_title">O que é isso?</string>
     <string name="priv_page_what_is_this_desc">Esta seção identifica todos os métodos de autorização disponíveis para este app e permite que você escolha o método padrão a ser usado para operações privilegiadas. Ela verifica a disponibilidade apenas aqui; qualquer permissão necessária será solicitada quando o app realmente precisar utilizá-la.</string>
     <string name="priv_page_notice_title">Diferença dos perfis de instalação</string>
@@ -755,8 +755,8 @@
     <string name="long_click_background_install">Pressionar para instalar em segundo plano</string>
     <string name="long_click_background_install_desc">O que acontece ao pressionar o botão de instalação</string>
     <string name="home_learn_more_title">Saiba Mais</string>
-    <string name="home_learn_more_installerx_title">Saiba mais sobre o InstallerX Revived</string>
-    <string name="home_learn_more_installerx_desc">Saiba como configurar e usar o InstallerX Revived</string>
+    <string name="home_learn_more_installerx_title">Saiba mais sobre o Groveguard</string>
+    <string name="home_learn_more_installerx_desc">Saiba como configurar e usar o Groveguard</string>
     <string name="history">Histórico</string>
     <string name="history_empty_title">Sem registros ainda</string>
     <string name="history_empty_desc">Os registros de instalações e desinstalações aparecerão aqui assim que alguma operação for concluída.</string>
@@ -800,7 +800,7 @@
     <string name="backup_settings_restore_ignored_settings">Configurações ignoradas: %1$d</string>
     <string name="backup_settings_restore_warnings_title">Avisos</string>
     <string name="backup_settings_validation_failed_title">Backup inválido</string>
-    <string name="backup_settings_validation_invalid_file">O arquivo selecionado não é um backup válido do InstallerX Revived.</string>
+    <string name="backup_settings_validation_invalid_file">O arquivo selecionado não é um backup válido do Groveguard.</string>
     <string name="backup_settings_validation_unsupported_format">A versão %1$s do formato de backup não é compatível. A versão atual suporta até %2$s.</string>
     <string name="backup_settings_validation_empty">O backup não contém perfis, escopos, configurações nem histórico.</string>
     <string name="backup_settings_validation_invalid_profile_id">ID de perfil inválido: %1$s</string>
@@ -920,17 +920,17 @@
     <string name="install_comparison_show_differences_only_desc">Exibir dados idênticos como um único valor</string>
     <string name="expand_temporary_settings_by_default">Expandir o painel por padrão</string>
     <string name="expand_temporary_settings_by_default_desc">Expandir as configurações temporárias ao abrir a caixa de diálogo de instalação</string>
-    <string name="self_update_install_success">O InstallerX Revived foi atualizado com sucesso</string>
+    <string name="self_update_install_success">O Groveguard foi atualizado com sucesso</string>
     <string name="installer_writing">Gravando…</string>
     <string name="network_access">Acesso à rede</string>
     <string name="allow_internet_access">Permitir acesso à internet</string>
-    <string name="allow_internet_access_desc">Permitir que o InstallerX Revived verifique se há atualizações e baixe APKs a partir de links da internet</string>
+    <string name="allow_internet_access_desc">Permitir que o Groveguard verifique se há atualizações e baixe APKs a partir de links da internet</string>
     <string name="network_settings">Configurações de rede</string>
     <string name="network_settings_internet_access_enabled_desc">O app pode acessar a internet</string>
     <string name="network_settings_internet_access_disabled_desc">O app não pode acessar a internet</string>
     <string name="config_network_source_mode">Tratamento de fontes de rede</string>
     <string name="network_source_mode_warning_title">Limitações da verificação de assinatura</string>
-    <string name="network_source_mode_warning_desc">Os modos “Automático” e “Somente Transmissão” podem transmitir APKs e arquivos com pacotes divididos. Para APKs individuais transmitidos, o InstallerX Revived não consegue realizar a verificação completa da assinatura do APK; portanto, a configuração do perfil que bloqueia aplicativos com assinaturas incompatíveis não pode ser aplicada. O InstallerX Revived ainda lê e compara os certificados de assinatura: certificados compatíveis são permitidos, enquanto certificados diferentes ou cuja compatibilidade não possa ser confirmada seguem a configuração do perfil para bloquear assinaturas desconhecidas. Arquivos APKS, APKM e XAPK transmitidos leem apenas as informações básicas de assinatura do APK quando acessíveis, sem verificar completamente cada APK nem baixar o arquivo para análise de assinatura. Arquivos locais ou totalmente baixados seguem a configuração de verificação de assinatura. O Android ainda realiza a verificação final da assinatura durante a instalação.</string>
+    <string name="network_source_mode_warning_desc">Os modos “Automático” e “Somente Transmissão” podem transmitir APKs e arquivos com pacotes divididos. Para APKs individuais transmitidos, o Groveguard não consegue realizar a verificação completa da assinatura do APK; portanto, a configuração do perfil que bloqueia aplicativos com assinaturas incompatíveis não pode ser aplicada. O Groveguard ainda lê e compara os certificados de assinatura: certificados compatíveis são permitidos, enquanto certificados diferentes ou cuja compatibilidade não possa ser confirmada seguem a configuração do perfil para bloquear assinaturas desconhecidas. Arquivos APKS, APKM e XAPK transmitidos leem apenas as informações básicas de assinatura do APK quando acessíveis, sem verificar completamente cada APK nem baixar o arquivo para análise de assinatura. Arquivos locais ou totalmente baixados seguem a configuração de verificação de assinatura. O Android ainda realiza a verificação final da assinatura durante a instalação.</string>
     <string name="config_network_source_cache">Download completo</string>
     <string name="history_recording">Histórico</string>
     <string name="history_enable">Ativar histórico</string>

@@ -1,0 +1,139 @@
+/*
+ * Groveguard — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Groveguard contributors.
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+package org.grove.guard;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONObject;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Block counters for Grove Launcher's widget (and Groveguard itself): DNS lookups and blocks today and all time,
+ * and which block list (source) stopped the most. Kept on the phone; counted in memory and saved every few seconds.
+ */
+public final class Stats {
+    private Stats() { }
+
+    private static final String FILE = "stats";
+    private static boolean loaded;
+    private static String day = "";
+    private static long queriesToday, blockedToday, queriesTotal, blockedTotal;
+    private static final Map<String, Long> srcToday = new HashMap<>(), srcTotal = new HashMap<>();
+    private static boolean flushPending;
+
+    private static String today() { return new SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(new Date()); }
+
+    private static SharedPreferences sp(Context c) { return c.getApplicationContext().getSharedPreferences(FILE, Context.MODE_PRIVATE); }
+
+    private static void load(Context c) {
+        if (loaded) return;
+        loaded = true;
+        SharedPreferences s = sp(c);
+        day = s.getString("day", today());
+        queriesToday = s.getLong("q_today", 0); blockedToday = s.getLong("b_today", 0);
+        queriesTotal = s.getLong("q_total", 0); blockedTotal = s.getLong("b_total", 0);
+        read(s.getString("src_today", "{}"), srcToday);
+        read(s.getString("src_total", "{}"), srcTotal);
+        roll();
+    }
+
+    private static void read(String json, Map<String, Long> into) {
+        into.clear();
+        try { JSONObject o = new JSONObject(json); Iterator<String> it = o.keys(); while (it.hasNext()) { String k = it.next(); into.put(k, o.getLong(k)); } } catch (Exception ignored) { }
+    }
+
+    private static void roll() {
+        String t = today();
+        if (!t.equals(day)) { day = t; queriesToday = 0; blockedToday = 0; srcToday.clear(); }
+    }
+
+    /** A short name for what blocked a lookup: the list's name, or "18+ list", "Dangerous sites", "Your block list", "Web filter lists". */
+    public static String source(String kind, String why) {
+        if ("list".equals(kind)) return why;
+        if ("adult".equals(kind)) return "18+ list";
+        if ("danger".equals(kind)) return "Dangerous sites";
+        if ("you".equals(kind)) return "Your block list";
+        if ("filter".equals(kind)) return "Web filter lists";
+        return why == null || why.isEmpty() ? "Other" : why;
+    }
+
+    /** One DNS lookup went through the filter. */
+    public static synchronized void dns(Context c, boolean blocked, String source) {
+        load(c);
+        roll();
+        queriesToday++; queriesTotal++;
+        if (blocked) {
+            blockedToday++; blockedTotal++;
+            if (source != null) { inc(srcToday, source); inc(srcTotal, source); }
+        }
+        scheduleFlush(c);
+    }
+
+    private static void inc(Map<String, Long> m, String k) { Long v = m.get(k); m.put(k, v == null ? 1 : v + 1); }
+
+    private static void scheduleFlush(final Context c) {
+        if (flushPending) return;
+        flushPending = true;
+        App.MAIN.postDelayed(new Runnable() {
+            @Override public void run() {
+                synchronized (Stats.class) { flushPending = false; save(c); }
+                StatusProvider.changed(c);
+            }
+        }, 5000);
+    }
+
+    private static void save(Context c) {
+        sp(c).edit().putString("day", day).putLong("q_today", queriesToday).putLong("b_today", blockedToday)
+                .putLong("q_total", queriesTotal).putLong("b_total", blockedTotal)
+                .putString("src_today", new JSONObject(new HashMap<String, Object>(srcToday)).toString())
+                .putString("src_total", new JSONObject(new HashMap<String, Object>(srcTotal)).toString()).apply();
+    }
+
+    public static synchronized long[] dnsCounts(Context c) {
+        load(c); roll();
+        return new long[]{queriesToday, blockedToday, queriesTotal, blockedTotal};
+    }
+
+    /** Sources sorted by blocks (today, else all time): name, today, total. */
+    public static synchronized List<Object[]> top(Context c, int n) {
+        load(c); roll();
+        final boolean useToday = !srcToday.isEmpty();
+        List<String> keys = new ArrayList<>(srcTotal.keySet());
+        for (String k : srcToday.keySet()) if (!keys.contains(k)) keys.add(k);
+        final Map<String, Long> a = srcToday, b = srcTotal;
+        Collections.sort(keys, new Comparator<String>() {
+            @Override public int compare(String x, String y) {
+                long vx = useToday ? val(a, x) : val(b, x), vy = useToday ? val(a, y) : val(b, y);
+                if (vx != vy) return Long.compare(vy, vx);
+                return Long.compare(val(b, y), val(b, x));
+            }
+        });
+        List<Object[]> out = new ArrayList<>();
+        for (int i = 0; i < keys.size() && i < n; i++) out.add(new Object[]{keys.get(i), val(a, keys.get(i)), val(b, keys.get(i))});
+        return out;
+    }
+
+    private static long val(Map<String, Long> m, String k) { Long v = m.get(k); return v == null ? 0 : v; }
+
+    public static synchronized void reset(Context c) {
+        load(c);
+        queriesToday = blockedToday = queriesTotal = blockedTotal = 0;
+        srcToday.clear(); srcTotal.clear();
+        save(c);
+        StatusProvider.changed(c);
+    }
+}

@@ -12,7 +12,7 @@ plugins {
 }
 
 android {
-    namespace = "com.rosan.installer"
+    namespace = "org.grove.guard.installer"
 
     val properties = Properties()
     val keystorePropertiesFile = rootProject.file("keystore.properties")
@@ -200,7 +200,6 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     implementation(files(apksignerJar))
     implementation(project(":guard"))
-    implementation(project(":adns"))
     compileOnly(project(":hidden-api"))
     implementation(libs.androidx.core)
     implementation(libs.androidx.biometric)

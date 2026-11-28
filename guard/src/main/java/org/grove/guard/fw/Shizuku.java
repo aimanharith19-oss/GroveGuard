@@ -46,7 +46,7 @@ public final class Shizuku {
     private static volatile Runnable pending;
     private static volatile boolean viaRikka;
 
-    /** Shizuku's binder now comes from the rikka library (shared with the installer and Private DNS screens). */
+    /** Shizuku's binder comes from the Shizuku library (shared with the built-in installer). */
     public static void initRikka(final Context c) {
         viaRikka = true;
         rikka.shizuku.Shizuku.addBinderReceivedListenerSticky(new rikka.shizuku.Shizuku.OnBinderReceivedListener() {

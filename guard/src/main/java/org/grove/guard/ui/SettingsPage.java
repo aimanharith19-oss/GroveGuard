@@ -54,11 +54,12 @@ public class SettingsPage {
         secCard.addView(Ui.item(a, R.drawable.ic_link, "DNS protection", "Check every app's lookups, block ads and scams phone-wide", null, new View.OnClickListener() {
             @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(12); }
         }));
-        secCard.addView(Ui.item(a, R.drawable.ic_link, "Private DNS manager", "Providers, Wi-Fi rules, quick toggle (ADNS)", null, new View.OnClickListener() {
-            @Override public void onClick(View v) { open("com.eyalm.adns.MainActivity"); }
+        secCard.addView(Ui.item(a, R.drawable.ic_shield_check, "DNS block lists", org.grove.guard.fw.DnsLists.added(a).isEmpty() ? "Pick what the DNS filter blocks: " + org.grove.guard.fw.DnsLists.CATALOG.length + " lists" : org.grove.guard.fw.DnsLists.added(a).size() + " added", null, new View.OnClickListener() {
+            @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(org.grove.guard.MainActivity.TAB_DNSLISTS); }
         }));
-        secCard.addView(Ui.item(a, R.drawable.ic_apps, "App installer", "Install modes, split APKs, uninstaller (InstallerX)", null, new View.OnClickListener() {
-            @Override public void onClick(View v) { open("com.rosan.installer.ui.activity.SettingsActivity"); }
+        int nb = org.grove.guard.fw.Dns.bypass(a).size();
+        secCard.addView(Ui.item(a, R.drawable.ic_apps, "Apps that skip the VPN", nb + " app" + (nb == 1 ? "" : "s") + " · e.g. Android Auto", null, new View.OnClickListener() {
+            @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(org.grove.guard.MainActivity.TAB_BYPASS); }
         }));
         secCard.addView(Ui.item(a, R.drawable.ic_shield_check, "Security checkup", "Update age, screen lock, apps with powerful access", null, new View.OnClickListener() {
             @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(9); }
@@ -475,12 +476,5 @@ public class SettingsPage {
         ScrollView sv = new ScrollView(a);
         sv.addView(tv);
         Ui.dialog(a).setTitle("Licences & credits").setView(sv).setPositiveButton(android.R.string.ok, null).show();
-    }
-
-    private void open(String cls) {
-        try {
-            a.startActivity(new android.content.Intent().setClassName(a, cls));
-            a.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-        } catch (Exception e) { Ui.toast(a, "Couldn't open it"); }
     }
 }

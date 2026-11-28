@@ -54,6 +54,8 @@ public class ActivityPage {
         Events.Event event;
     }
 
+    public void setFilter(String f) { filter = f; limit = 250; }
+
     public ActivityPage(Activity a) { this.a = a; this.p = Ui.pal(a); }
 
     private void load() {
@@ -84,7 +86,45 @@ public class ActivityPage {
             r.detail = (e.blocked ? "DNS blocked · " + e.why : "DNS lookup") + (e.app.isEmpty() ? "" : " · " + e.app);
             rows.add(r);
         }
+        loadNext();
         Collections.sort(rows, new Comparator<Row>() { @Override public int compare(Row x, Row y) { return Long.compare(y.time, x.time); } });
+    }
+
+    /** The NextDNS query log (Private DNS → NextDNS account), kept on the phone. */
+    private void loadNext() {
+        java.io.File f = org.grove.guard.fw.NextDns.logFile(a);
+        if (!f.exists()) return;
+        try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(f))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                if (line.isEmpty()) continue;
+                try {
+                    org.json.JSONObject o = new org.json.JSONObject(line);
+                    Row r = new Row();
+                    r.time = o.optLong("t"); r.kind = "next"; r.title = o.optString("host"); r.blocked = o.optBoolean("blocked");
+                    String why = o.optString("why"), dev = o.optString("device");
+                    r.detail = (r.blocked ? "NextDNS blocked" + (why.isEmpty() ? "" : " · " + why) : "NextDNS lookup") + (dev.isEmpty() ? "" : " · " + dev);
+                    rows.add(r);
+                } catch (Exception ignored) { }
+            }
+        } catch (Exception ignored) { }
+    }
+
+    /** Brings in the newest NextDNS log in the background and refreshes if anything came in. */
+    private void syncNext() {
+        if (!org.grove.guard.fw.NextDns.linked(a)) return;
+        final android.content.Context c = a.getApplicationContext();
+        org.grove.guard.App.IO.execute(new Runnable() {
+            @Override public void run() {
+                if (org.grove.guard.fw.NextDns.syncLog(c) > 0) org.grove.guard.App.MAIN.post(new Runnable() {
+                    @Override public void run() { if (list != null && list.isAttachedToWindow()) { load(); fill(); } }
+                });
+            }
+        });
+    }
+
+    private static boolean pdnsEvent(Row r) {
+        return "event".equals(r.kind) && ((r.title != null && r.title.contains("Private DNS")) || (r.title != null && r.title.contains("NextDNS")));
     }
 
     public void build(LinearLayout col) {
@@ -99,7 +139,7 @@ public class ActivityPage {
         top.addView(search);
         LinearLayout chips = new MainActivity.FlowLayout(a);
         chips.setPadding(0, Ui.dp(a, 8), 0, 0);
-        String[] ids = {"all", "blocked", "sites", "dns", "apps", "scans", "ads"}, names = {"All", "Blocked", "Websites", "DNS", "Apps", "Scans", "Ads & trackers"};
+        String[] ids = {"all", "blocked", "sites", "dns", "privdns", "apps", "scans", "ads"}, names = {"All", "Blocked", "Websites", "DNS", "Private DNS", "Apps", "Scans", "Ads & trackers"};
         for (int i = 0; i < ids.length; i++) {
             final String id = ids[i];
             chips.addView(Ui.chip(a, names[i], id.equals(filter), new View.OnClickListener() {
@@ -111,6 +151,7 @@ public class ActivityPage {
         list = Ui.col(a);
         col.addView(list);
         fill();
+        syncNext();
     }
 
     private boolean matches(Row r) {
@@ -120,8 +161,9 @@ public class ActivityPage {
             case "apps": if (!"event".equals(r.kind) || !(Events.THREAT.equals(r.evKind) || Events.FW.equals(r.evKind))) return false; break;
             case "scans": if (!"event".equals(r.kind) || !(Events.SCAN.equals(r.evKind) || Events.DB.equals(r.evKind) || Events.ERROR.equals(r.evKind))) return false; break;
             case "ads": if (!"ad".equals(r.kind)) return false; break;
-            case "dns": if (!"dns".equals(r.kind)) return false; break;
-            default: if ("ad".equals(r.kind) || ("dns".equals(r.kind) && !r.blocked)) return false; // allowed lookups and ads have their own filters
+            case "dns": if (!"dns".equals(r.kind) && !"next".equals(r.kind)) return false; break;
+            case "privdns": if (!"next".equals(r.kind) && !pdnsEvent(r)) return false; break;
+            default: if ("ad".equals(r.kind) || (("dns".equals(r.kind) || "next".equals(r.kind)) && !r.blocked)) return false; // allowed lookups and ads have their own filters
         }
         if (query.isEmpty()) return true;
         return (r.title + " " + r.detail).toLowerCase(Locale.ROOT).contains(query);
@@ -183,7 +225,7 @@ public class ActivityPage {
     private View row(final Row r) {
         int ic, fg = p.text;
         if ("site".equals(r.kind)) { ic = r.blocked ? R.drawable.ic_close : R.drawable.ic_globe; fg = r.blocked ? p.danger : p.text; }
-        else if ("dns".equals(r.kind)) { ic = r.blocked ? R.drawable.ic_close : R.drawable.ic_link; fg = r.blocked ? p.danger : p.sub; }
+        else if ("dns".equals(r.kind) || "next".equals(r.kind)) { ic = r.blocked ? R.drawable.ic_close : R.drawable.ic_link; fg = r.blocked ? p.danger : p.sub; }
         else if ("ad".equals(r.kind)) { ic = R.drawable.ic_close; fg = p.sub; }
         else switch (r.evKind) {
             case Events.THREAT: ic = R.drawable.ic_warning; fg = p.danger; break;
@@ -195,7 +237,7 @@ public class ActivityPage {
             default: ic = R.drawable.ic_check; fg = p.primary;
         }
         String when = DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(r.time));
-        LinearLayout it = Ui.item(a, 0, r.title, r.detail, null, "site".equals(r.kind) || "ad".equals(r.kind) || "dns".equals(r.kind) ? new View.OnClickListener() {
+        LinearLayout it = Ui.item(a, 0, r.title, r.detail, null, "site".equals(r.kind) || "ad".equals(r.kind) || "dns".equals(r.kind) || "next".equals(r.kind) ? new View.OnClickListener() {
             @Override public void onClick(View v) { siteMenu(r); }
         } : null);
         it.addView(Ui.badge(a, ic, fg, 0, 32), 0);
@@ -227,14 +269,15 @@ public class ActivityPage {
     }
 
     private void clearMenu() {
-        final String[] items = {"Clear websites older than a week", "Clear all websites", "Clear app and scan events", "Clear ads & trackers log", "Clear DNS log"};
+        final String[] items = {"Clear websites older than a week", "Clear all websites", "Clear app and scan events", "Clear ads & trackers log", "Clear DNS log", "Clear NextDNS log (on this phone)"};
         Ui.dialog(a).setTitle("Clear activity").setItems(items, new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface d, int w) {
                 if (w == 0) WebHistory.clear(a, 7L * 24 * 3600 * 1000);
                 else if (w == 1) WebHistory.clear(a, 0);
                 else if (w == 2) Events.clear();
                 else if (w == 3) WebFilter.clearLog();
-                else org.grove.guard.fw.Dns.clearLog(a);
+                else if (w == 4) org.grove.guard.fw.Dns.clearLog(a);
+                else org.grove.guard.fw.NextDns.logFile(a).delete();
                 ((MainActivity) a).recreateTab();
             }
         }).setNegativeButton(android.R.string.cancel, null).show();

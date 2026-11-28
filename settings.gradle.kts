@@ -91,4 +91,4 @@ include(
     ":app-process",
     ":hidden-api",
 )
-include(":guard", ":adns")
+include(":guard")

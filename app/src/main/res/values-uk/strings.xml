@@ -10,7 +10,7 @@
     <string name="menu">Меню</string>
     <string name="about">Про застосунок</string>
     <string name="other">Інше</string>
-    <string name="about_detail">Про InstallerX Revived</string>
+    <string name="about_detail">Про Groveguard</string>
     <string name="get_update">Отримати оновлення</string>
     <string name="get_update_detail">Перевірка наявності оновлень програмного забезпечення та нових функцій</string>
     <string name="internet_access_enabled">Онлайн</string>
@@ -36,11 +36,11 @@
     <string name="ignore_battery_optimizations_desc">Корисно для ROMs із суворою фоновою політикою. Якщо сповіщення зависає, спробуйте проігнорувати оптимізацію батареї</string>
     <string name="ignore_battery_optimizations_desc_disabled">Уже проігноровано</string>
     <string name="lock_default_installer">Встановити як встановлювач за замовчуванням</string>
-    <string name="lock_default_installer_desc">Встановіть InstallerX Revived як програму за замовчуванням для встановлення APKs</string>
+    <string name="lock_default_installer_desc">Встановіть Groveguard як програму за замовчуванням для встановлення APKs</string>
     <string name="lock_default_installer_success">Успішно встановлено як інсталятор за замовчуванням</string>
     <string name="lock_default_installer_failed">Не вдалося встановити як інсталятор за замовчуванням</string>
     <string name="unlock_default_installer">Скасувати встановлення як інсталятор за замовчуванням</string>
-    <string name="unlock_default_installer_desc">Скасувати встановлення InstallerX Revived як інсталятора за замовчуванням для встановлення APKs</string>
+    <string name="unlock_default_installer_desc">Скасувати встановлення Groveguard як інсталятора за замовчуванням для встановлення APKs</string>
     <string name="unlock_default_installer_success">Успішно скасовано як інсталятора за замовчуванням</string>
     <string name="unlock_default_installer_failed">Не вдалося скасувати як інсталятора за замовчуванням</string>
     <string name="details">Подробиці</string>
@@ -225,8 +225,8 @@
     <string name="save_logs_desc">Зберегти журнал у локальний файл для налагодження</string>
     <string name="export_logs">Експорт журналів</string>
     <string name="export_logs_desc">Експорт журналів програми</string>
-    <string name="uninstall_title">Деінсталювати InstallerX Revived</string>
-    <string name="uninstall_content">Після видалення цієї програми ви більше не зможете використовувати InstallerX Revived для встановлення програм.</string>
+    <string name="uninstall_title">Деінсталювати Groveguard</string>
+    <string name="uninstall_content">Після видалення цієї програми ви більше не зможете використовувати Groveguard для встановлення програм.</string>
     <string name="theme_settings_miuix_ui">Miuix</string>
     <string name="theme_settings_miuix_ui_desc">Схожі на HyperOS</string>
     <string name="theme_settings_miuix_custom_colors">Свої кольори</string>
@@ -385,7 +385,7 @@
     <string name="installer_uninstall_app">Деінсталювати застосунок</string>
     <string name="installer_uninstalling">Деінсталювання</string>
     <string name="uninstall_authorizer_tip">Деінсталятор завжди використовує авторизатор, заданий у профілі за замовчуванням</string>
-    <string name="installer_running">InstallerX Revived працює</string>
+    <string name="installer_running">Groveguard працює</string>
     <string name="installer_version_short">Вер. %1$s (%2$s)</string>
     <string name="installer_version_name_label">Ім\'я Версії:</string>
     <string name="installer_version_code_label">Код версії:</string>
@@ -592,7 +592,7 @@
     <string name="lab_module_flashing">Увімкнути прошивання модуля</string>
     <string name="lab_module_flashing_desc">Завжди перевіряйте двічі, перш ніж прошивати будь-які модулі!</string>
     <string name="lab_module_flashing_show_art">Відображення ASCII-зображення</string>
-    <string name="lab_module_flashing_show_art_desc">Відображати InstallerX відновленого ASCII-зображення під час початку встановлення</string>
+    <string name="lab_module_flashing_show_art_desc">Відображати Groveguard відновленого ASCII-зображення під час початку встановлення</string>
     <string name="lab_module_select_root_impl">Виберіть root реалізацію</string>
     <string name="lab_http_profile">Політика безпеки HTTP</string>
     <string name="lab_http_profile_secure">Тільки безпечні з\'єднання (HTTPS)</string>
@@ -633,8 +633,8 @@
     <string name="home_device_info_active_authorizer">Авторизатор використовується</string>
     <string name="home_device_info_default_installer">Активність інсталятора за замовчуванням</string>
     <string name="home_learn_more_title">Дізнатися більше</string>
-    <string name="home_learn_more_installerx_title">Дізнайтеся про InstallerX Revived</string>
-    <string name="home_learn_more_installerx_desc">Дізнайтеся, як налаштувати та використовувати InstallerX Revived</string>
+    <string name="home_learn_more_installerx_title">Дізнайтеся про Groveguard</string>
+    <string name="home_learn_more_installerx_desc">Дізнайтеся, як налаштувати та використовувати Groveguard</string>
     <string name="unarchive_restore">Відновити</string>
     <string name="unarchive_title">Відновити %1$s?</string>
     <string name="unarchive_message">%1$s відновить цю архівовану програму.</string>
@@ -686,7 +686,7 @@
     <string name="backup_settings_restore_ignored_settings">Проігноровані налаштування: %1$d</string>
     <string name="backup_settings_restore_warnings_title">Застререження</string>
     <string name="backup_settings_validation_failed_title">Неправильне резервування</string>
-    <string name="backup_settings_validation_invalid_file">Вибраний файл не є дійсним резервуванням InstallerX Revived.</string>
+    <string name="backup_settings_validation_invalid_file">Вибраний файл не є дійсним резервуванням Groveguard.</string>
     <string name="backup_settings_validation_unsupported_format">Непідтримувана версія формату резервування %1$s. Поточна версія підтримує до %2$s.</string>
     <string name="backup_settings_validation_empty">Резервна копія не містить профілів, областей, налаштувань або записів історії.</string>
     <string name="backup_settings_validation_invalid_profile_id">Недійсний id профілю: %1$s</string>
@@ -840,7 +840,7 @@
     <string name="installer_xposed_target_api">Цільовий API:</string>
     <string name="installer_install_pre_approval">Попереднє схвалення встановлення</string>
     <string name="installer_permissions_confirm">Підтвердження дозволів</string>
-    <string name="self_update_install_success">InstallerX Revived було успішно оновлено</string>
+    <string name="self_update_install_success">Groveguard було успішно оновлено</string>
     <string name="batch_install_result_message">Пакетна інсталяція: %1$d/%2$d успішна</string>
     <string name="install_confirm_question_update_owner_reminder">Зазвичай цей застосунок оновлюється з %1$s. Якщо ви оновите його з іншого джерела, ваш телефон зможе отримувати майбутні оновлення з будь-якого джерела. Функціональність застосунку може змінитися.</string>
     <string name="install_confirm_external_request_tip">Схвалити запит на встановлення від %1$s?</string>
@@ -860,7 +860,7 @@
     <string name="exception_install_failed_all_authorizers_failed">Усі авторизації не вдалося виконати</string>
     <string name="exception_resolve_failed">Не вдалося вирішити URI</string>
     <string name="exception_resolve_failed_link_not_valid">Це посилання не містить дійсного файлу</string>
-    <string name="exception_initiator_not_visible">Дозвіл відхилено через обмеження видимості пакета. Застосунок, що запитує встановлення, прихований від InstallerX Revived. Якщо ви використовуєте модулі, такі як \'Приховати мій список застосунків\', будь ласка, додайте InstallerX Revived до списку дозволених</string>
+    <string name="exception_initiator_not_visible">Дозвіл відхилено через обмеження видимості пакета. Застосунок, що запитує встановлення, прихований від Groveguard. Якщо ви використовуєте модулі, такі як \'Приховати мій список застосунків\', будь ласка, додайте Groveguard до списку дозволених</string>
     <string name="exception_resolve_failed_no_internet_access">У налаштуваннях програми вимкнено доступ до Інтернету. Щоб скористатися цією функцією, увімкніть його в настройках мережі.</string>
     <string name="exception_analyse_failed_all_files_unsupported">Файл не підтримується</string>
     <string name="exception_authentication_failed">Не вдалося автентифікацію користувача</string>
@@ -924,13 +924,13 @@
     <string name="installer_writing">Записую…</string>
     <string name="network_access">Доступ до мережі</string>
     <string name="allow_internet_access">Дозволити доступ до Інтернету</string>
-    <string name="allow_internet_access_desc">Дозволити InstallerX Revived перевіряти наявність оновлень та завантажувати APK з мережевих посилань</string>
+    <string name="allow_internet_access_desc">Дозволити Groveguard перевіряти наявність оновлень та завантажувати APK з мережевих посилань</string>
     <string name="network_settings">Налаштування мережі</string>
     <string name="network_settings_internet_access_enabled_desc">Застосунок може отримати доступ до Інтернету</string>
     <string name="network_settings_internet_access_disabled_desc">Застосунок не може отримати доступ до Інтернету</string>
     <string name="config_network_source_mode">Керування мережевим джерелом</string>
     <string name="network_source_mode_warning_title">Обмеження перевірки підпису</string>
-    <string name="network_source_mode_warning_desc">У режимах «Автоматично» та «Тільки потокове передавання» можна передавати APK-файли та архіви з розділеними пакетами. У випадку з окремими APK-файлами, що передаються потоково, InstallerX Revived не може виконати повну перевірку підпису APK, тому налаштування профілю, яке блокує додатки з невідповідними підписами, не може набути чинності. InstallerX Revived як і раніше зчитує та порівнює сертифікати підпису: сертифікати, що збігаються, допускаються, тоді як у разі різних сертифікатів або неможливості підтвердження сумісності застосовуються налаштування профілю щодо блокування невідомих підписів. Потокові архіви форматів APKS, APKM та XAPK зчитують лише базову інформацію про підписання APK, якщо вона доступна, без повної перевірки кожного APK або завантаження архіву для аналізу підпису. Для локальних або повністю завантажених архівів застосовуються налаштування перевірки підпису. Система Android все одно виконує остаточну перевірку підпису під час встановлення.</string>
+    <string name="network_source_mode_warning_desc">У режимах «Автоматично» та «Тільки потокове передавання» можна передавати APK-файли та архіви з розділеними пакетами. У випадку з окремими APK-файлами, що передаються потоково, Groveguard не може виконати повну перевірку підпису APK, тому налаштування профілю, яке блокує додатки з невідповідними підписами, не може набути чинності. Groveguard як і раніше зчитує та порівнює сертифікати підпису: сертифікати, що збігаються, допускаються, тоді як у разі різних сертифікатів або неможливості підтвердження сумісності застосовуються налаштування профілю щодо блокування невідомих підписів. Потокові архіви форматів APKS, APKM та XAPK зчитують лише базову інформацію про підписання APK, якщо вона доступна, без повної перевірки кожного APK або завантаження архіву для аналізу підпису. Для локальних або повністю завантажених архівів застосовуються налаштування перевірки підпису. Система Android все одно виконує остаточну перевірку підпису під час встановлення.</string>
     <string name="config_network_source_cache">Повне завантаження</string>
     <string name="config_network_source_cache_desc">Завантажте повне джерело перед аналізом, Максимальна Сумісність</string>
     <string name="config_network_source_smart">Автоматичний</string>

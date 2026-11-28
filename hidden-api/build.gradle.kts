@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.rosan.hidden_api"
+    namespace = "org.grove.guard.hidden_api"
 
     defaultConfig {
         minSdk = BuildConfig.MIN_SDK

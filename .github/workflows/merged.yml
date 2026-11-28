@@ -1,6 +1,6 @@
 name: merged
 on:
-  push: { branches: [merge] }
+  push: { branches: [ix] }
   workflow_dispatch: {}
 permissions: { contents: write, packages: read }
 jobs:
