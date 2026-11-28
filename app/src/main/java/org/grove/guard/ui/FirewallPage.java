@@ -359,8 +359,9 @@ public class FirewallPage {
             final String net = Firewall.netMode(a, row.pkg);
             String state = blockedNow ? (Firewall.NET_WIFI.equals(net) ? "No internet on Wi-Fi · " : "No internet · ") : mobileNow ? "No mobile data · "
                     : (sel && !allow && Firewall.NET_WIFI.equals(net) && Firewall.active(a)) ? "Allowed on mobile data · " : "";
-            final boolean locked = Firewall.locked(a, row.pkg); // Reddit apps: always blocked, can't be changed
-            if (locked) { sel = !allow; state = "Reddit \u00B7 always blocked \u00B7 "; }
+            final String kind = Firewall.lockKind(a, row.pkg); // Reddit / manga reader apps: always blocked, can't be changed
+            final boolean locked = kind != null || Firewall.locked(a, row.pkg);
+            if (locked) { sel = !allow; state = (kind == null ? "Always blocked" : kind + " \u00B7 always blocked") + " \u00B7 "; }
             h.pkg.setText(state + (row.system ? "System · " : "") + row.pkg);
             h.pkg.setTextColor(blockedNow || mobileNow || locked ? p.danger : p.sub);
             boolean showNet = sel && !allow && !locked;
@@ -386,7 +387,7 @@ public class FirewallPage {
             h.sw.setEnabled(!locked);
             v.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View view) {
-                    if (locked) { Ui.toast(a, row.label + " never gets internet access. Use Reddit in the browser."); return; }
+                    if (locked) { Ui.toast(a, row.label + " never gets internet access. This can\u2019t be turned off."); return; }
                     boolean now = !Firewall.selected(a).contains(row.pkg);
                     Firewall.setSelected(a, row.pkg, now, new Firewall.Done() {
                         @Override public void done(boolean ok, String message) {

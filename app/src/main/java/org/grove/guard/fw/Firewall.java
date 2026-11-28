@@ -86,15 +86,40 @@ public final class Firewall {
             "com.onelouder.baconreader", "com.onelouder.baconreader.premium", "com.phyora.apps.reddit_now", "com.cygery.continuum",
             "com.dbrady.redditnewslibrary", "com.dawson.reddit", "eu.toldi.infinityforreddit", "com.instantreddit", "com.narwhal.reddit"));
 
-    public static boolean isReddit(Context c, String pkg) {
-        if (pkg == null || pkg.equals(c.getPackageName())) return false;
-        String low = pkg.toLowerCase(java.util.Locale.ROOT);
-        if (REDDIT.contains(pkg) || low.contains("reddit")) return true;
-        try {
-            CharSequence l = c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(pkg, 0));
-            return l != null && l.toString().toLowerCase(java.util.Locale.ROOT).contains("reddit");
-        } catch (Exception e) { return false; }
+    /** Manga readers: Tachiyomi, TachiyomiSY, Mihon and the other forks (GroveMedia, your own, is never touched). */
+    private static final java.util.Set<String> MANGA = new java.util.HashSet<>(java.util.Arrays.asList(
+            "app.mihon", "app.mihon.debug", "eu.kanade.tachiyomi", "eu.kanade.tachiyomi.sy", "eu.kanade.tachiyomi.j2k", "eu.kanade.tachiyomi.az",
+            "eu.kanade.tachiyomi.yokai", "eu.kanade.tachiyomi.yokai.nightly", "eu.kanade.tachiyomi.sy.debug", "eu.kanade.tachiyomi.debug",
+            "app.komikku", "app.komikku.dev", "org.nekomanga.neko", "org.koitharu.kotatsu", "org.kotatsu.redo", "org.dokiteam.doki",
+            "xyz.jmir.tachiyomi.mi", "xyz.jmir.tachiyomi.mi.debug", "xyz.secozzi.aniyomi", "com.programmersbox.mangaworld",
+            "com.tachiyomi.tachimanga", "tachiyomi.mangadex", "app.tachiyomi.sy", "eu.kanade.tachiyomi.extension", "com.jakewharton.tachiyomi",
+            "eu.kanade.tachiyomi.animiru", "xyz.jmir.tachiyomi.animiru", "app.komikku.nightly", "app.mangayomi", "com.kodjodevf.mangayomi"));
+    private static final String[] MANGA_WORDS = {"tachiyomi", "mihon", "komikku", "kotatsu", "aniyomi", "animiru", "mangayomi"};
+
+    private static boolean own(Context c, String pkg, String label) {
+        // your own Grove apps (GroveMedia has Grove Book's manga reading built in) are never always-blocked
+        return pkg.equals(c.getPackageName()) || pkg.toLowerCase(java.util.Locale.ROOT).contains("grove")
+                || (label != null && label.toLowerCase(java.util.Locale.ROOT).contains("grove"));
     }
+
+    private static String labelOf(Context c, String pkg) {
+        try { CharSequence l = c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(pkg, 0)); return l == null ? null : l.toString(); }
+        catch (Exception e) { return null; }
+    }
+
+    /** Which always-blocked group an app is in: "Reddit", "Manga reader", or null. */
+    public static String lockKind(Context c, String pkg) {
+        if (pkg == null) return null;
+        String label = labelOf(c, pkg);
+        if (own(c, pkg, label)) return null;
+        String low = pkg.toLowerCase(java.util.Locale.ROOT), l = label == null ? "" : label.toLowerCase(java.util.Locale.ROOT);
+        if (REDDIT.contains(pkg) || low.contains("reddit") || l.contains("reddit")) return "Reddit";
+        if (MANGA.contains(pkg) || low.startsWith("eu.kanade.tachiyomi") || low.startsWith("app.mihon")) return "Manga reader";
+        for (String w : MANGA_WORDS) if (low.contains(w) || l.contains(w)) return "Manga reader";
+        return null;
+    }
+
+    public static boolean isReddit(Context c, String pkg) { return lockKind(c, pkg) != null; }
 
     /** Installed Reddit apps, always blocked from the internet, whatever the firewall switch says. Also remembered for {@link #wanted}. */
     public static Set<String> lockedInstalled(Context c) {
@@ -253,7 +278,7 @@ public final class Firewall {
                 else if (!lockedInstalled(c).isEmpty()) { // Reddit apps stay blocked: re-apply with only them
                     Prefs.set(c, Prefs.FW_ENABLED, false);
                     r = applyNow(c);
-                    if (r[0] == null) r[1] = "Reddit apps stay blocked";
+                    if (r[0] == null) r[1] = "Reddit and manga reader apps stay blocked";
                 } else r = disableNow(c);
                 boolean ok = r[0] == null;
                 if (ok || !on) Prefs.set(c, Prefs.FW_ENABLED, on);
@@ -412,8 +437,8 @@ public final class Firewall {
             App.IO.execute(new Runnable() {
                 @Override public void run() {
                     String[] r = applyNow(c); // lockedInstalled() inside picks the new app up
-                    Events.add(r[0] == null ? Events.FW : Events.ERROR, "Reddit app blocked: " + Detect.appName(c, pkg),
-                            r[0] == null ? "Reddit apps never get internet access · use Reddit in the browser" : r[0]);
+                    Events.add(r[0] == null ? Events.FW : Events.ERROR, lockKind(c, pkg) + " blocked for good: " + Detect.appName(c, pkg),
+                            r[0] == null ? "Never gets internet access · can\u2019t be turned off" : r[0]);
                     if (r[0] != null) NotificationManagerHolder.needsBackend(c);
                     changed(c);
                 }
@@ -505,7 +530,7 @@ public final class Firewall {
                 if (fresh && applied(c).containsAll(l)) return; // already blocked since this restart
                 if (Shell.run(c, "true") == null) { NotificationManagerHolder.needsBackend(c); changed(c); return; }
                 String[] r = applyNow(c);
-                Events.add(r[0] == null ? Events.FW : Events.ERROR, r[0] == null ? "Reddit apps blocked" : "Couldn't block Reddit apps",
+                Events.add(r[0] == null ? Events.FW : Events.ERROR, r[0] == null ? "Always-blocked apps blocked" : "Couldn't block Reddit / manga reader apps",
                         r[0] == null ? l.size() + (l.size() == 1 ? " app" : " apps") + " never get internet access · " + r[1] : r[0]);
                 changed(c);
             }
