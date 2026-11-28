@@ -578,12 +578,19 @@ public class InstallActivity extends Activity {
         if (!oAllUsers) fl.append(" --user current");
         fl.append(" -i ").append(oPlay ? "com.android.vending" : getPackageName());
         if (oPlay && Build.VERSION.SDK_INT >= 30) fl.append(" --install-reason 4");
-        sh.append("S=$(pm install-create ").append(fl).append(" -S ").append(total).append(" | grep -o '[0-9]\\+')\n");
+        // Shizuku: create the install session; if this Android rejects one of the options, try again with fewer
+        String[] tries = {fl.toString(), "-r" + (oDowngrade ? " -d" : "") + (oGrant ? " -g" : "") + " -t -i " + (oPlay ? "com.android.vending" : getPackageName()), "-r -t", "-r"};
+        sh.append("S=\n");
+        for (String t : tries) {
+            sh.append("[ -n \"$S\" ] || { O=$(pm install-create ").append(t).append(" -S ").append(total)
+                    .append(" 2>&1); S=$(echo \"$O\" | grep -o 'session \\[[0-9]*\\]' | grep -o '[0-9]\\+'); [ -n \"$S\" ] || echo \"create: $O\"; }\n");
+        }
         sh.append("[ -n \"$S\" ] || { echo FAIL create; exit 0; }\n");
         int i = 0;
         for (File f : parts) {
             sh.append("pm install-write -S ").append(f.length()).append(" $S ").append(i++).append("_").append(Shell.q(f.getName())).append(' ')
-                    .append(Shell.q(f.getAbsolutePath())).append(" >/dev/null || echo FAIL write\n");
+                    .append(Shell.q(f.getAbsolutePath())).append(" >/dev/null 2>&1 || cat ").append(Shell.q(f.getAbsolutePath()))
+                    .append(" | pm install-write -S ").append(f.length()).append(" $S ").append(i - 1).append("_").append(Shell.q(f.getName())).append(" - >/dev/null || echo FAIL write\n");
         }
         sh.append("pm install-commit $S\n");
         Shell.Result r = Shell.run(this, sh.toString());
@@ -591,6 +598,10 @@ public class InstallActivity extends Activity {
         if (r.out.contains("Success")) return null;
         String out = r.out.trim();
         int k = out.indexOf("Failure");
+        if (k < 0 && out.contains("FAIL create")) { // Shizuku couldn't start an install here: let Android's installer do it
+            Events.add(Events.ERROR, "Shizuku couldn't install " + label(), out.replace("FAIL create", "").trim());
+            return viaInstaller();
+        }
         return k >= 0 ? out.substring(k) : out.isEmpty() ? "Android didn't say why" : out;
     }
 
