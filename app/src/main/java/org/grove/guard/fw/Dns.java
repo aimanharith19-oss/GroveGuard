@@ -195,7 +195,8 @@ public final class Dns {
 
     /** Android's own "Always-on VPN" for Groveguard: Android starts the filter at boot and restarts it if it stops. */
     public static boolean alwaysOn(Context c) {
-        return c.getPackageName().equals(Settings.Secure.getString(c.getContentResolver(), "always_on_vpn_app"));
+        try { return c.getPackageName().equals(Settings.Secure.getString(c.getContentResolver(), "always_on_vpn_app")); }
+        catch (Exception e) { return Prefs.on(c, "dns_always_on", false); } // Android hides this setting from apps; go by what we set
     }
 
     /** Turns Android's Always-on VPN for Groveguard on or off (needs the Private DNS permission, or Shizuku). Blocking. */
@@ -205,11 +206,13 @@ public final class Dns {
             if (PrivateDns.canWrite(c)) {
                 Settings.Secure.putString(c.getContentResolver(), "always_on_vpn_app", v);
                 Settings.Secure.putString(c.getContentResolver(), "always_on_vpn_lockdown", "0");
+                Prefs.set(c, "dns_always_on", on);
                 return null;
             }
         } catch (Exception ignored) { }
         Shell.Result r = Shell.run(c, on ? "settings put secure always_on_vpn_app " + c.getPackageName() + "\nsettings put secure always_on_vpn_lockdown 0\n"
                 : "settings delete secure always_on_vpn_app\n");
+        if (r != null) Prefs.set(c, "dns_always_on", on);
         return r == null ? "Needs Shizuku, or the permission from Private DNS → Permission. You can also switch it on yourself in Android's VPN settings (gear next to Groveguard)." : null;
     }
 

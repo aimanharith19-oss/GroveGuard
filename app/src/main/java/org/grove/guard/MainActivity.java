@@ -632,7 +632,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 final String err = org.grove.guard.fw.Dns.apply(MainActivity.this, m);
                 // Android's Always-on VPN keeps the filter running and starts it after a restart
                 if (err == null && m == org.grove.guard.fw.Dns.FILTER && !Prefs.sp(MainActivity.this).contains("dns_always_on")) {
-                    Prefs.set(MainActivity.this, "dns_always_on", org.grove.guard.fw.Dns.setAlwaysOn(MainActivity.this, true) == null);
+                    if (org.grove.guard.fw.Dns.setAlwaysOn(MainActivity.this, true) != null) Prefs.set(MainActivity.this, "dns_always_on", false);
                 } else if (err == null && m != org.grove.guard.fw.Dns.FILTER && org.grove.guard.fw.Dns.alwaysOn(MainActivity.this)) org.grove.guard.fw.Dns.setAlwaysOn(MainActivity.this, false);
                 runOnUiThread(new Runnable() { @Override public void run() { if (err != null) Ui.toast(MainActivity.this, err); show(); } });
             }
@@ -667,7 +667,6 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 App.IO.execute(new Runnable() {
                     @Override public void run() {
                         final String err = org.grove.guard.fw.Dns.setAlwaysOn(MainActivity.this, !ao);
-                        Prefs.set(MainActivity.this, "dns_always_on", !ao);
                         runOnUiThread(new Runnable() {
                             @Override public void run() {
                                 if (err != null) {

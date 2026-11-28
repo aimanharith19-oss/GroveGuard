@@ -71,7 +71,7 @@ public final class DnsLists {
             new L("hz-dyndns", "Security", "HaGeZi Dynamic DNS", "Free dynamic-DNS names often used by malware.", HZ + "dyndns-onlydomains.txt", "~2k"),
             new L("hz-hoster", "Security", "HaGeZi Badware hoster", "Free hosting abused for malware and phishing.", HZ + "hoster-onlydomains.txt", "~2k"),
             new L("hz-urlshortener", "Security", "HaGeZi URL shorteners", "Link shorteners (hide where a link really goes). May break some links.", HZ + "urlshortener-onlydomains.txt", "~5k"),
-            new L("urlhaus", "Security", "URLhaus (abuse.ch)", "Sites spreading malware right now.", "https://urlhaus.abuse.ch/downloads/hostfile/", "~3k"),
+            new L("urlhaus", "Security", "URLhaus (abuse.ch)", "Sites spreading malware right now.", "https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-hosts-online.txt", "~3k"),
             new L("phishing-army", "Security", "Phishing Army (extended)", "Phishing sites.", "https://phishing.army/download/phishing_army_blocklist_extended.txt", "~150k"),
             new L("dandelion-malware", "Security", "DandelionSprout Anti-Malware", "Malware, scam and fake-antivirus sites.", "https://raw.githubusercontent.com/DandelionSprout/adfilt/master/Alternate%20versions%20Anti-Malware%20List/AntiMalwareHosts.txt", "~15k"),
             new L("blp-malware", "Security", "Block List Project · Malware", "Malware sites.", BLP + "malware-nl.txt", "~400k"),
