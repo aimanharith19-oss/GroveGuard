@@ -115,6 +115,44 @@ public final class Dns {
 
     public static boolean running() { return Service.instance != null; }
 
+    /**
+     * Android can't use its own Private DNS while a VPN filter runs (it tries to reach the provider through the VPN
+     * and fails, so there's no internet). When it's switched on anyway, Groveguard takes that provider as the
+     * filter's encrypted upstream and sets Android's switch back to Automatic. Blocking.
+     */
+    static void adoptPrivateDns(Context c) {
+        if (mode(c) != FILTER) return;
+        String m = Settings.Global.getString(c.getContentResolver(), "private_dns_mode");
+        if (!"hostname".equals(m)) return;
+        String h = Settings.Global.getString(c.getContentResolver(), "private_dns_specifier");
+        if (h != null && !h.trim().isEmpty()) {
+            h = h.trim().toLowerCase(java.util.Locale.ROOT);
+            int found = -1;
+            for (int i = 0; i < PROVIDERS.length; i++) if (i != NEXT && i != CUSTOM && h.equals(PROVIDERS[i][3])) found = i;
+            android.content.SharedPreferences.Editor e = Prefs.sp(c).edit();
+            if (found >= 0) e.putInt(PROVIDER, found);
+            else if (h.endsWith(".dns.nextdns.io")) {
+                String left = h.substring(0, h.length() - ".dns.nextdns.io".length());
+                int k = left.lastIndexOf('-');
+                e.putInt(PROVIDER, NEXT).putString(NEXTDNS, k >= 0 ? left.substring(k + 1) : left);
+                if (k > 0) e.putString(DEVICE, left.substring(0, k));
+            } else if (!h.equals(privateHost(c))) e.putInt(PROVIDER, CUSTOM).putString(CUSTOM_DOT, h).putString(CUSTOM_DOH, "https://" + h + "/dns-query");
+            e.putString(PrivateDns.WANT, PrivateDns.HOST).apply();
+        }
+        String err = PrivateDns.set(c, PrivateDns.AUTO, null, "Runs inside Groveguard's filter now");
+        if (err != null) {
+            android.app.Notification n = new android.app.Notification.Builder(c, App.CH_FIREWALL)
+                    .setSmallIcon(R.drawable.ic_stat)
+                    .setContentTitle("Set Android's Private DNS to Automatic")
+                    .setContentText("With Groveguard's filter on, Private DNS runs inside the filter (" + providerName(c) + "). Android's own switch breaks the internet while a VPN is on.")
+                    .setStyle(new android.app.Notification.BigTextStyle())
+                    .setAutoCancel(true)
+                    .setContentIntent(PendingIntent.getActivity(c, 11, new Intent(Settings.ACTION_WIRELESS_SETTINGS), PendingIntent.FLAG_IMMUTABLE))
+                    .build();
+            c.getSystemService(android.app.NotificationManager.class).notify(0x3D7, n);
+        } else Events.add(Events.FW, "Private DNS moved into the filter: " + providerName(c), "Checked by Groveguard, then sent encrypted");
+    }
+
     // ---------------------------------------------------------------- switching
 
     /** Applies the chosen mode. For FILTER the caller must have VPN consent (VpnService.prepare == null). Returns an error or null. Blocking. */
@@ -375,8 +413,18 @@ public final class Dns {
             reader = new Thread(new Runnable() { @Override public void run() { loop(); } }, "dns-filter");
             reader.start();
             final Context ac = getApplicationContext();
-            App.IO.execute(new Runnable() { @Override public void run() { DnsLists.load(ac); DnsLists.updateAll(ac, false); } });
+            App.IO.execute(new Runnable() { @Override public void run() { adoptPrivateDns(ac); DnsLists.load(ac); DnsLists.updateAll(ac, false); } });
+            // Android's Private DNS switched on while the filter runs (Settings, a tile, another app)? Take it over.
+            pdnsWatch = new android.database.ContentObserver(new android.os.Handler(android.os.Looper.getMainLooper())) {
+                @Override public void onChange(boolean self) { App.IO.execute(new Runnable() { @Override public void run() { adoptPrivateDns(ac); } }); }
+            };
+            try {
+                getContentResolver().registerContentObserver(Settings.Global.getUriFor("private_dns_mode"), false, pdnsWatch);
+                getContentResolver().registerContentObserver(Settings.Global.getUriFor("private_dns_specifier"), false, pdnsWatch);
+            } catch (Exception ignored) { }
         }
+
+        private android.database.ContentObserver pdnsWatch;
 
         @Override public void onRevoke() {
             // stays switched on in Groveguard: the watchdog brings it back when Android allows it
@@ -388,6 +436,8 @@ public final class Dns {
         @Override public void onDestroy() { shutdown(); super.onDestroy(); }
 
         private void shutdown() {
+            try { if (pdnsWatch != null) getContentResolver().unregisterContentObserver(pdnsWatch); } catch (Exception ignored) { }
+            pdnsWatch = null;
             stop = true;
             instance = null;
             try { if (tun != null) tun.close(); } catch (Exception ignored) { }
@@ -467,10 +517,25 @@ public final class Dns {
             return r;
         }
 
+        private volatile long lastFallbackNote;
+
+        /** Sends the question encrypted to your provider; if it can't be reached, to Cloudflare, so the internet keeps working. */
         private byte[] forward(byte[] q) {
+            String u = dohUrl(this);
+            byte[] a = u == null || u.isEmpty() ? null : doh(u, q);
+            if (a != null) return a;
+            a = doh("https://cloudflare-dns.com/dns-query", q);
+            if (a != null && System.currentTimeMillis() - lastFallbackNote > 3600_000L) {
+                lastFallbackNote = System.currentTimeMillis();
+                Events.add(Events.ERROR, providerName(this) + " couldn't be reached", "Lookups went to Cloudflare meanwhile, so the internet kept working");
+            }
+            return a;
+        }
+
+        private byte[] doh(String url, byte[] q) {
             HttpURLConnection con = null;
             try {
-                con = (HttpURLConnection) new URL(dohUrl(this)).openConnection();
+                con = (HttpURLConnection) new URL(url).openConnection();
                 con.setConnectTimeout(5000);
                 con.setReadTimeout(5000);
                 con.setDoOutput(true);
