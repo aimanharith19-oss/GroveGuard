@@ -1166,22 +1166,25 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             if (other == null || other.isEmpty()) other = "your network's DNS";
             int nb = org.grove.guard.fw.Dns.bypass(this).size();
             col.addView(Ui.section(this, "Connection"));
-            LinearLayout cc = Ui.card(this);
+            LinearLayout cw = Ui.card(this), cc = Ui.col(this);
+            cc.setBackground(Ui.layer(this, Ui.LAYER));
+            cc.setPadding(Ui.dp(this, 14), Ui.dp(this, 2), Ui.dp(this, 14), Ui.dp(this, 2));
+            cw.addView(cc);
             TextView l1 = Ui.text(this, "Your phone uses", 12, p.sub); l1.setPadding(0, Ui.dp(this, 12), 0, 0); cc.addView(l1);
             cc.addView(Ui.text(this, ds[0], 18, p.text));
             TextView l2 = Ui.text(this, ds[1], 12, p.sub); l2.setPadding(0, 0, 0, Ui.dp(this, 10)); cc.addView(l2);
             cc.addView(Ui.text(this, "Name lookups (DNS)", 12, p.sub));
             cc.addView(new org.grove.guard.ui.FlowView(this, "Phone", "Internet",
-                    new org.grove.guard.ui.FlowView.Lane("With DNS filter", "Groveguard → " + org.grove.guard.fw.NetStatus.upstream(this), run),
-                    new org.grove.guard.ui.FlowView.Lane("Without filter", "Straight to " + other, !run)));
+                    new org.grove.guard.ui.FlowView.Lane("Filtered", org.grove.guard.fw.NetStatus.upstream(this) + " → Groveguard", run),
+                    new org.grove.guard.ui.FlowView.Lane("Not filtered", other, !run)));
             cc.addView(Ui.text(this, "Apps (VPN)", 12, p.sub));
             cc.addView(new org.grove.guard.ui.FlowView(this, "Apps", "Internet",
-                    new org.grove.guard.ui.FlowView.Lane("Through Groveguard VPN", run ? "All apps" + (nb > 0 ? " except " + nb : "") + " · lookups checked" : "VPN is off", run),
-                    new org.grove.guard.ui.FlowView.Lane(run ? "Bypass VPN" : "No VPN", run ? (nb == 0 ? "No apps bypass" : nb + (nb == 1 ? " app" : " apps") + " skip the filter") : "All apps go direct", !run || nb > 0)));
+                    new org.grove.guard.ui.FlowView.Lane("Through VPN", run ? (nb > 0 ? "All but " + nb + " apps" : "All apps") : "VPN off", run),
+                    new org.grove.guard.ui.FlowView.Lane(run ? "Bypass" : "No VPN", run ? (nb == 0 ? "No apps" : nb + (nb == 1 ? " app" : " apps")) : "All apps", !run || nb > 0)));
             TextView l3 = Ui.text(this, "Only lookups pass through the VPN; the rest of your traffic goes straight to the internet.", 11, p.sub);
             l3.setPadding(0, 0, 0, Ui.dp(this, 12)); cc.addView(l3);
             cc.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openTab(1); } });
-            col.addView(cc);
+            col.addView(cw);
         }
 
         // needs attention (from the checkup)

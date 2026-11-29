@@ -51,9 +51,9 @@ public final class FlowView extends View {
     }
 
     @Override protected void onDraw(Canvas cv) {
-        float w = getWidth(), h = getHeight(), node = 58 * d, nh = 30 * d;
+        float w = getWidth(), h = getHeight(), node = 50 * d, nh = 30 * d;
         float cy = h / 2, ly0 = 30 * d, ly1 = h - 30 * d;
-        float lx = node + 18 * d, rx = w - node - 18 * d;
+        float lx = node + 14 * d, rx = w - node - 14 * d;
         boolean any = false;
         for (int i = 0; i < 2; i++) {
             Lane l = lanes[i];

@@ -21,7 +21,7 @@ public final class NetStatus {
     public static String[] dns(Context c) {
         if (Dns.mode(c) == Dns.FILTER && Dns.running()) {
             String up = upstream(c);
-            return new String[]{up, "Groveguard checks every lookup first, then asks " + up + " (encrypted)"};
+            return new String[]{up, "Asked encrypted, then checked by Groveguard's filter"};
         }
         if (PrivateDns.HOST.equals(PrivateDns.mode(c))) {
             String h = PrivateDns.host(c);
