@@ -546,6 +546,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         if (i == null) return;
         String ig = i.getStringExtra("risk_ignore");
         if (ig != null) { org.grove.guard.scan.Checkup.ignore(this, ig); Ui.toast(this, "OK, Groveguard won't warn about it again"); refreshCheckup(); i.removeExtra("risk_ignore"); }
+        if (i.hasExtra("warp") && tab == TAB_DNS) { Prefs.set(this, org.grove.guard.fw.warp.Warp.ON, i.getIntExtra("warp", 0) == 1); i.removeExtra("warp"); }
         if (i.hasExtra("dns_mode") && tab == TAB_DNS) { int m = i.getIntExtra("dns_mode", 0); i.removeExtra("dns_mode"); setDnsMode(m); }
         String r = i.getStringExtra("risk");
         if (r != null) { i.removeExtra("risk"); subParent = 0; riskPkg = r; tab = TAB_RISK; show(); }
@@ -640,6 +641,32 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                     }
                 }));
         col.addView(c);
+        // Cloudflare WARP: all traffic through WARP, lookups still filtered here
+        final boolean wOn = org.grove.guard.fw.warp.Warp.on(this);
+        col.addView(Ui.section(this, "Cloudflare WARP"));
+        LinearLayout wc = Ui.card(this);
+        org.grove.guard.fw.warp.WireGuard wgt = org.grove.guard.fw.Dns.warp();
+        String plusTxt = org.grove.guard.fw.warp.Warp.plus(this) ? "WARP+" : "WARP";
+        String wsub = !wOn ? "Off — send all your traffic through Cloudflare WARP, still filtered by Groveguard"
+                : wgt != null && wgt.connected() ? "Connected · " + plusTxt + " · ↓ " + android.text.format.Formatter.formatShortFileSize(this, wgt.rx) + " ↑ " + android.text.format.Formatter.formatShortFileSize(this, wgt.tx)
+                : !filter ? "Waiting for the DNS filter" : "Connecting…";
+        wc.addView(Ui.item(this, R.drawable.ic_globe, "Use WARP", wsub, wOn, new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (Build.VERSION.SDK_INT < 28) { Ui.toast(MainActivity.this, "WARP needs Android 9 or newer"); return; }
+                Prefs.set(MainActivity.this, org.grove.guard.fw.warp.Warp.ON, !wOn);
+                if (!wOn && !filter) setDnsMode(org.grove.guard.fw.Dns.FILTER); else org.grove.guard.fw.Dns.restart(MainActivity.this);
+                show();
+                App.MAIN.postDelayed(new Runnable() { @Override public void run() { if (tab == 1) show(); } }, 4000);
+            }
+        }));
+        String k = org.grove.guard.fw.warp.Warp.key(this);
+        wc.addView(Ui.item(this, R.drawable.ic_lock, "WARP+ key", k.isEmpty() ? "Add your key — Groveguard switches to WARP+ by itself"
+                : (org.grove.guard.fw.warp.Warp.plus(this) ? "WARP+ active · " : "Saved · ") + k.substring(0, Math.min(8, k.length())) + "…", null, new View.OnClickListener() {
+            @Override public void onClick(View v) { warpKey(); }
+        }));
+        if (wOn && org.grove.guard.web.HttpsProxy.enabled(this))
+            wc.addView(Ui.text(this, "Browsers with HTTPS filtering on connect directly, not through WARP.", 11, p.sub));
+        col.addView(wc);
         // HTTPS filtering (like AdGuard): browsers' HTTPS is opened with Groveguard's own certificate so each address can be checked
         final boolean hf = org.grove.guard.web.HttpsProxy.enabled(this);
         col.addView(Ui.section(this, "Filter inside web pages"));
@@ -668,6 +695,29 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         l.addView(navItem(R.drawable.ic_link, "Browser protection", "Extension for Grove Browser, Firefox, Vivaldi", TAB_WEB));
         l.addView(navItem(R.drawable.ic_refresh, "More DNS options", "Always on, filter details", TAB_DNS));
         col.addView(l);
+    }
+
+    private void warpKey() {
+        final android.widget.EditText et = new android.widget.EditText(this);
+        et.setHint("xxxxxxxx-xxxxxxxx-xxxxxxxx");
+        et.setText(org.grove.guard.fw.warp.Warp.key(this));
+        et.setSingleLine(true);
+        android.widget.FrameLayout fl = new android.widget.FrameLayout(this);
+        int pd = Ui.dp(this, 20); fl.setPadding(pd, Ui.dp(this, 8), pd, 0); fl.addView(et);
+        Ui.dialog(this).setTitle("WARP+ key").setMessage("From the 1.1.1.1 app: Settings → Account → Key. Leave empty for free WARP.").setView(fl)
+                .setPositiveButton("Save", new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface d, int w) {
+                        final String key = et.getText().toString();
+                        Ui.toast(MainActivity.this, "Applying…");
+                        App.IO.execute(new Runnable() { @Override public void run() {
+                            final String err = org.grove.guard.fw.warp.Warp.setKey(getApplicationContext(), key);
+                            runOnUiThread(new Runnable() { @Override public void run() {
+                                Ui.toast(MainActivity.this, err != null ? err : org.grove.guard.fw.warp.Warp.plus(MainActivity.this) ? "WARP+ on" : "Saved — free WARP");
+                                show();
+                            } });
+                        } });
+                    }
+                }).setNegativeButton("Cancel", null).show();
     }
 
     /** Saves the certificate to Downloads and walks through installing it (Android 11+ only allows it from Settings). */
@@ -790,6 +840,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 {"Install an app", "Installer", "apk apks xapk install file", "pick"},
                 {"Installer settings", "Installer", "shizuku root dhizuku downgrade grant permissions all users uninstall default installer", "installer"},
                 {"Lockdown", "Safety", "sms accessibility overlay installs chats", TAB_LOCKDOWN},
+                {"Cloudflare WARP", "Network", "warp warp+ vpn cloudflare 1.1.1.1 key license wireguard", 1},
                 {"HTTPS filtering", "Network", "https ssl certificate mitm adguard browser ads inside pages ca", 1},
                 {"Uninstall protection", "Settings", "device admin uninstall protect remove administrator", "look"},
                 {"Security checkup", "Safety", "score risky apps patch screen lock", TAB_CHECKUP},

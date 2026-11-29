@@ -1,0 +1,223 @@
+/*
+ * Groveguard — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Groveguard contributors.
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+package org.grove.guard.fw.warp;
+
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.ArrayDeque;
+
+import javax.crypto.Cipher;
+import javax.crypto.spec.IvParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
+
+/**
+ * A small WireGuard client (Noise IKpsk2 handshake + transport) for one peer — enough for Cloudflare WARP.
+ * Packets from the tunnel go in through {@link #send}; decrypted packets come back through {@link Sink}.
+ */
+public final class WireGuard {
+    public interface Sink { void packet(byte[] b, int off, int len); }
+    public interface Protector { void protect(DatagramSocket s); }
+
+    private static final byte[] CONSTRUCTION = "Noise_IKpsk2_25519_ChaChaPoly_BLAKE2s".getBytes(StandardCharsets.US_ASCII),
+            IDENTIFIER = "WireGuard v1 zx2c4 Jason@zx2c4.com".getBytes(StandardCharsets.US_ASCII),
+            LABEL_MAC1 = "mac1----".getBytes(StandardCharsets.US_ASCII);
+    private static final long REKEY_MS = 120_000, KEEPALIVE_MS = 25_000, RETRY_MS = 5_000;
+
+    private final byte[] priv, pub, peer, mac1Key, reserved;
+    private final InetSocketAddress endpoint;
+    private final Sink sink;
+    private final DatagramSocket sock;
+    private final SecureRandom rnd = new SecureRandom();
+    private volatile boolean closed;
+
+    // handshake in flight
+    private byte[] hsEphPriv, hsCk, hsH; private int hsIdx; private long hsSent;
+    // current session
+    private static final class Session { byte[] sendKey, recvKey; int localIdx, remoteIdx; long sendCtr, born; Cipher enc, dec; }
+    private volatile Session cur, prev;
+    private final ArrayDeque<byte[]> waiting = new ArrayDeque<>();
+    private volatile long lastSent, lastRecv;
+    public volatile long rx, tx, handshakeAt;
+
+    public WireGuard(byte[] privateKey, byte[] peerPublic, InetSocketAddress endpoint, byte[] reserved, Sink sink, Protector p) throws Exception {
+        this.priv = privateKey; this.pub = X25519.publicOf(privateKey); this.peer = peerPublic; this.endpoint = endpoint;
+        this.reserved = reserved == null || reserved.length != 3 ? new byte[3] : reserved;
+        this.sink = sink;
+        this.mac1Key = Blake2s.hash(LABEL_MAC1, peer);
+        sock = new DatagramSocket();
+        if (p != null) p.protect(sock);
+        sock.connect(endpoint);
+        Thread r = new Thread(new Runnable() { @Override public void run() { receiveLoop(); } }, "warp-rx"); r.setDaemon(true); r.start();
+        Thread t = new Thread(new Runnable() { @Override public void run() { timerLoop(); } }, "warp-timer"); t.setDaemon(true); t.start();
+        initiate();
+    }
+
+    public boolean connected() { Session s = cur; return s != null && System.currentTimeMillis() - lastRecv < 180_000; }
+
+    public void close() { closed = true; sock.close(); }
+
+    /** One IP packet from the tunnel, to the internet through WARP. */
+    public void send(byte[] p, int off, int len) {
+        Session s = cur;
+        if (s == null || System.currentTimeMillis() - s.born > 180_000) {
+            synchronized (waiting) { if (waiting.size() < 64) waiting.add(java.util.Arrays.copyOfRange(p, off, off + len)); }
+            initiate();
+            return;
+        }
+        try { transmit(s, p, off, len); } catch (Exception ignored) { }
+    }
+
+    private void transmit(Session s, byte[] p, int off, int len) throws Exception {
+        int padded = (len + 15) & ~15;
+        byte[] plain = new byte[padded];
+        System.arraycopy(p, off, plain, 0, len);
+        byte[] out = new byte[16 + padded + 16];
+        long ctr;
+        synchronized (s) {
+            ctr = s.sendCtr++;
+            s.enc.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(s.sendKey, "ChaCha20"), new IvParameterSpec(nonce(ctr)));
+            s.enc.doFinal(plain, 0, padded, out, 16);
+        }
+        out[0] = 4; System.arraycopy(reserved, 0, out, 1, 3);
+        le32(out, 4, s.remoteIdx); le64(out, 8, ctr);
+        sock.send(new DatagramPacket(out, out.length));
+        lastSent = System.currentTimeMillis(); tx += len;
+    }
+
+    // ------------------------------------------------------------ handshake
+
+    private synchronized void initiate() {
+        long now = System.currentTimeMillis();
+        if (closed || (hsEphPriv != null && now - hsSent < RETRY_MS)) return;
+        try {
+            byte[] ck = Blake2s.hash(CONSTRUCTION), h = Blake2s.hash(Blake2s.hash(ck, IDENTIFIER), peer);
+            byte[] eph = X25519.newPrivate(), ephPub = X25519.publicOf(eph);
+            ck = kdf(ck, ephPub, 1)[0];
+            h = Blake2s.hash(h, ephPub);
+            byte[][] r = kdf(ck, X25519.mul(eph, peer), 2); ck = r[0];
+            byte[] encStatic = aead(true, r[1], 0, pub, h);
+            h = Blake2s.hash(h, encStatic);
+            r = kdf(ck, X25519.mul(priv, peer), 2); ck = r[0];
+            byte[] encTime = aead(true, r[1], 0, tai64n(), h);
+            h = Blake2s.hash(h, encTime);
+            int idx = rnd.nextInt();
+            byte[] m = new byte[148];
+            m[0] = 1; System.arraycopy(reserved, 0, m, 1, 3);
+            le32(m, 4, idx);
+            System.arraycopy(ephPub, 0, m, 8, 32);
+            System.arraycopy(encStatic, 0, m, 40, 48);
+            System.arraycopy(encTime, 0, m, 88, 28);
+            System.arraycopy(Blake2s.hash(16, mac1Key, java.util.Arrays.copyOf(m, 116)), 0, m, 116, 16);
+            hsEphPriv = eph; hsCk = ck; hsH = h; hsIdx = idx; hsSent = now;
+            sock.send(new DatagramPacket(m, m.length));
+        } catch (Exception ignored) { }
+    }
+
+    private synchronized void onResponse(byte[] m, int len) throws Exception {
+        if (len != 92 || hsEphPriv == null || le32(m, 8) != hsIdx) return;
+        byte[] ephR = java.util.Arrays.copyOfRange(m, 12, 44), empty = java.util.Arrays.copyOfRange(m, 44, 60);
+        byte[] ck = kdf(hsCk, ephR, 1)[0], h = Blake2s.hash(hsH, ephR);
+        ck = kdf(ck, X25519.mul(hsEphPriv, ephR), 1)[0];
+        ck = kdf(ck, X25519.mul(priv, ephR), 1)[0];
+        byte[][] r = kdf(ck, new byte[32], 3); ck = r[0];
+        h = Blake2s.hash(h, r[1]);
+        aead(false, r[2], 0, empty, h); // throws if it doesn't check out
+        byte[][] keys = kdf(ck, new byte[0], 2);
+        Session s = new Session();
+        s.sendKey = keys[0]; s.recvKey = keys[1]; s.localIdx = hsIdx; s.remoteIdx = le32(m, 4); s.born = System.currentTimeMillis();
+        s.enc = cipher(); s.dec = cipher();
+        prev = cur; cur = s; hsEphPriv = null; handshakeAt = s.born; lastRecv = s.born;
+        byte[][] q;
+        synchronized (waiting) { q = waiting.toArray(new byte[0][]); waiting.clear(); }
+        if (q.length == 0) transmit(s, new byte[0], 0, 0); // keepalive confirms the session
+        for (byte[] p : q) transmit(s, p, 0, p.length);
+    }
+
+    private void onData(byte[] m, int len) throws Exception {
+        if (len < 32) return;
+        int idx = le32(m, 4);
+        Session s = cur != null && cur.localIdx == idx ? cur : prev != null && prev.localIdx == idx ? prev : null;
+        if (s == null) return;
+        long ctr = le64(m, 8);
+        byte[] plain = new byte[len - 32];
+        synchronized (s.dec) {
+            s.dec.init(Cipher.DECRYPT_MODE, new SecretKeySpec(s.recvKey, "ChaCha20"), new IvParameterSpec(nonce(ctr)));
+            s.dec.doFinal(m, 16, len - 16, plain, 0);
+        }
+        lastRecv = System.currentTimeMillis();
+        if (plain.length == 0) return; // keepalive
+        int v = (plain[0] >> 4) & 0xF, n;
+        if (v == 4) n = ((plain[2] & 0xFF) << 8) | (plain[3] & 0xFF);
+        else if (v == 6) n = 40 + (((plain[4] & 0xFF) << 8) | (plain[5] & 0xFF));
+        else return;
+        if (n > plain.length) return;
+        rx += n;
+        sink.packet(plain, 0, n);
+    }
+
+    private void receiveLoop() {
+        byte[] buf = new byte[65535];
+        DatagramPacket dp = new DatagramPacket(buf, buf.length);
+        while (!closed) {
+            try {
+                dp.setLength(buf.length);
+                sock.receive(dp);
+                int t = buf[0] & 0xFF;
+                if (t == 4) onData(buf, dp.getLength());
+                else if (t == 2) onResponse(java.util.Arrays.copyOf(buf, dp.getLength()), dp.getLength());
+            } catch (Exception e) { if (closed) return; }
+        }
+    }
+
+    private void timerLoop() {
+        while (!closed) {
+            try { Thread.sleep(1000); } catch (InterruptedException e) { return; }
+            long now = System.currentTimeMillis();
+            Session s = cur;
+            if (s == null || now - s.born > REKEY_MS) initiate();
+            else if (now - lastSent > KEEPALIVE_MS) try { transmit(s, new byte[0], 0, 0); } catch (Exception ignored) { }
+        }
+    }
+
+    // ------------------------------------------------------------ helpers
+
+    private static byte[][] kdf(byte[] key, byte[] input, int n) {
+        byte[] t0 = Blake2s.hmac(key, input);
+        byte[][] out = new byte[n][];
+        byte[] prevT = new byte[0];
+        for (int i = 0; i < n; i++) { prevT = Blake2s.hmac(t0, prevT, new byte[]{(byte) (i + 1)}); out[i] = prevT; }
+        return out;
+    }
+
+    private static Cipher cipher() throws Exception {
+        try { return Cipher.getInstance("ChaCha20/Poly1305/NoPadding"); } catch (Exception e) { return Cipher.getInstance("ChaCha20-Poly1305"); }
+    }
+
+    private static byte[] aead(boolean enc, byte[] key, long ctr, byte[] data, byte[] ad) throws Exception {
+        Cipher c = cipher();
+        c.init(enc ? Cipher.ENCRYPT_MODE : Cipher.DECRYPT_MODE, new SecretKeySpec(key, "ChaCha20"), new IvParameterSpec(nonce(ctr)));
+        c.updateAAD(ad);
+        return c.doFinal(data);
+    }
+
+    private static byte[] nonce(long ctr) { byte[] n = new byte[12]; le64(n, 4, ctr); return n; }
+
+    private static byte[] tai64n() {
+        long ms = System.currentTimeMillis(), sec = (1L << 62) + ms / 1000 + 10; int ns = (int) (ms % 1000) * 1_000_000;
+        byte[] t = new byte[12];
+        for (int i = 0; i < 8; i++) t[i] = (byte) (sec >>> (56 - 8 * i));
+        for (int i = 0; i < 4; i++) t[8 + i] = (byte) (ns >>> (24 - 8 * i));
+        return t;
+    }
+
+    private static void le32(byte[] b, int o, int v) { for (int i = 0; i < 4; i++) b[o + i] = (byte) (v >>> (8 * i)); }
+    private static int le32(byte[] b, int o) { return (b[o] & 0xFF) | (b[o + 1] & 0xFF) << 8 | (b[o + 2] & 0xFF) << 16 | (b[o + 3] & 0xFF) << 24; }
+    private static void le64(byte[] b, int o, long v) { for (int i = 0; i < 8; i++) b[o + i] = (byte) (v >>> (8 * i)); }
+    private static long le64(byte[] b, int o) { long v = 0; for (int i = 7; i >= 0; i--) v = (v << 8) | (b[o + i] & 0xFF); return v; }
+}

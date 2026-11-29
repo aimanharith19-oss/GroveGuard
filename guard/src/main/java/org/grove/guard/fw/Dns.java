@@ -144,6 +144,9 @@ public final class Dns {
         return out.toArray(new java.net.InetAddress[0]);
     }
 
+    /** The running WARP tunnel, or null. */
+    public static org.grove.guard.fw.warp.WireGuard warp() { Service s = Service.instance; return s == null ? null : s.wg; }
+
     /** When the filter last answered a lookup (0 = not yet). */
     public static volatile long lastQuery;
 
@@ -416,12 +419,29 @@ public final class Dns {
             try {
                 Builder b = new Builder();
                 b.setSession("Groveguard DNS filter");
-                b.addAddress(V4_ADDR, 32);
-                b.addDnsServer(V4_DNS);
-                b.addRoute(V4_DNS, 32); // only DNS goes through Groveguard; everything else uses the network directly
-                try { b.addAddress(V6_ADDR, 128); b.addDnsServer(V6_DNS); b.addRoute(V6_DNS, 128); } catch (Exception ignored) { }
+                warpMode = org.grove.guard.fw.warp.Warp.on(this) && org.grove.guard.fw.warp.Warp.registered(this);
+                if (org.grove.guard.fw.warp.Warp.on(this) && !warpMode) { // first time: make the free WARP account, then restart with it
+                    final Context ac0 = getApplicationContext();
+                    App.IO.execute(new Runnable() { @Override public void run() {
+                        String err = org.grove.guard.fw.warp.Warp.ensure(ac0);
+                        if (err == null) restart(ac0); else Events.add(Events.ERROR, "WARP couldn't start", err);
+                    } });
+                }
+                if (warpMode) { // everything goes through Groveguard: lookups are filtered here, the rest is sent through Cloudflare WARP
+                    b.addAddress(org.grove.guard.fw.warp.Warp.v4(this), 32);
+                    b.addRoute("0.0.0.0", 0);
+                    b.addDnsServer(V4_DNS);
+                    String v6 = org.grove.guard.fw.warp.Warp.v6(this);
+                    if (v6 != null) try { b.addAddress(v6, 128); b.addRoute("::", 0); b.addDnsServer(V6_DNS); } catch (Exception ignored) { }
+                    b.setMtu(1280);
+                } else {
+                    b.addAddress(V4_ADDR, 32);
+                    b.addDnsServer(V4_DNS);
+                    b.addRoute(V4_DNS, 32); // only DNS goes through Groveguard; everything else uses the network directly
+                    try { b.addAddress(V6_ADDR, 128); b.addDnsServer(V6_DNS); b.addRoute(V6_DNS, 128); } catch (Exception ignored) { }
+                    b.setMtu(1500);
+                }
                 b.setBlocking(true);
-                b.setMtu(1500);
                 try { b.addDisallowedApplication(getPackageName()); } catch (PackageManager.NameNotFoundException ignored) { }
                 for (String p : bypass(this)) { // apps that skip the filter (e.g. Android Auto), chosen in Settings
                     try { b.addDisallowedApplication(p); } catch (Exception ignored) { } // not installed
@@ -443,6 +463,7 @@ public final class Dns {
             android.util.Log.i("GroveDNS", "tunnel up");
             reader = new Thread(new Runnable() { @Override public void run() { loop(); } }, "dns-filter");
             reader.start();
+            if (warpMode) App.IO.execute(new Runnable() { @Override public void run() { startWarp(); } });
             final Context ac = getApplicationContext();
             App.IO.execute(new Runnable() { @Override public void run() { adoptPrivateDns(ac); DnsLists.load(ac); DnsLists.addDefaults(ac); DnsLists.updateAll(ac, false); } });
             // Android's Private DNS switched on while the filter runs (Settings, a tile, another app)? Take it over.
@@ -472,6 +493,8 @@ public final class Dns {
             try { if (pdnsWatch != null) getContentResolver().unregisterContentObserver(pdnsWatch); } catch (Exception ignored) { }
             pdnsWatch = null;
             stop = true;
+            if (wg != null) { wg.close(); wg = null; }
+            tunOut = null;
             if (instance == this) instance = null;
             try { if (tun != null) tun.close(); } catch (Exception ignored) { }
             tun = null;
@@ -480,14 +503,47 @@ public final class Dns {
             stopForeground(true);
         }
 
+        private boolean warpMode;
+        volatile org.grove.guard.fw.warp.WireGuard wg;
+        private FileOutputStream tunOut;
+
+        private void startWarp() {
+            final Context c = getApplicationContext();
+            try {
+                wg = new org.grove.guard.fw.warp.WireGuard(org.grove.guard.fw.warp.Warp.priv(c), org.grove.guard.fw.warp.Warp.peer(c), org.grove.guard.fw.warp.Warp.endpoint(c),
+                        org.grove.guard.fw.warp.Warp.reserved(c), new org.grove.guard.fw.warp.WireGuard.Sink() {
+                            @Override public void packet(byte[] b, int off, int len) {
+                                FileOutputStream o = tunOut;
+                                if (o != null) try { synchronized (o) { o.write(b, off, len); } } catch (Exception ignored) { }
+                            }
+                        }, new org.grove.guard.fw.warp.WireGuard.Protector() {
+                            @Override public void protect(java.net.DatagramSocket s) { Service.this.protect(s); }
+                        });
+                if (stop) wg.close();
+                android.util.Log.i("GroveWARP", "WARP started");
+                Events.add(Events.FW, "WARP on", org.grove.guard.fw.warp.Warp.plus(c) ? "Cloudflare WARP+" : "Cloudflare WARP");
+            } catch (Exception e) {
+                android.util.Log.w("GroveWARP", "WARP failed", e);
+                Events.add(Events.ERROR, "WARP couldn't start", String.valueOf(e.getMessage()));
+            }
+        }
+
+        private static boolean isDns(byte[] p, int n) {
+            int ver = (p[0] >> 4) & 0xF, h, proto;
+            if (ver == 4) { h = (p[0] & 0xF) * 4; proto = p[9] & 0xFF; } else if (ver == 6) { h = 40; proto = p[6] & 0xFF; } else return false;
+            return proto == 17 && n >= h + 8 && (((p[h + 2] & 0xFF) << 8) | (p[h + 3] & 0xFF)) == 53;
+        }
+
         private void loop() {
             FileInputStream in = new FileInputStream(tun.getFileDescriptor());
             final FileOutputStream out = new FileOutputStream(tun.getFileDescriptor());
+            tunOut = out;
             byte[] buf = new byte[32767];
             while (!stop) {
                 int n;
                 try { n = in.read(buf); } catch (Exception e) { break; }
                 if (n <= 0) continue;
+                if (warpMode && !isDns(buf, n)) { org.grove.guard.fw.warp.WireGuard w = wg; if (w != null) w.send(buf, 0, n); continue; } // through WARP, in order
                 final byte[] pkt = java.util.Arrays.copyOf(buf, n);
                 try { pool.execute(new Runnable() { @Override public void run() { handle(pkt, out); } }); } catch (Exception ignored) { }
             }
