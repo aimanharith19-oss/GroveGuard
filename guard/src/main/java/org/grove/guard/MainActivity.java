@@ -714,7 +714,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         String plusTxt = org.grove.guard.fw.warp.Warp.plus(this) ? "WARP+" : "WARP";
         String wsub = !wOn ? "Off — send all your traffic through Cloudflare WARP, still filtered by Groveguard"
                 : wgt != null && wgt.connected() ? "Connected · " + plusTxt + " · ↓ " + android.text.format.Formatter.formatShortFileSize(this, wgt.rx) + " ↑ " + android.text.format.Formatter.formatShortFileSize(this, wgt.tx)
-                : !filter ? "Waiting for the DNS filter" : "Connecting…";
+                : !filter ? "Waiting for the DNS filter" : wgt != null ? wgt.status + "…" : "Connecting…";
         wc.addView(Ui.item(this, R.drawable.ic_globe, "Use WARP", wsub, wOn, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (Build.VERSION.SDK_INT < 28) { Ui.toast(MainActivity.this, "WARP needs Android 9 or newer"); return; }

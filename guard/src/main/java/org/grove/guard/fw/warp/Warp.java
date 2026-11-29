@@ -44,14 +44,24 @@ public final class Warp {
     public static byte[] peer(Context c) { return Base64.decode(Prefs.str(c, PEER, DEFAULT_PEER), Base64.DEFAULT); }
     public static byte[] reserved(Context c) { String r = Prefs.str(c, RES, null); return r == null ? null : Base64.decode(r, Base64.DEFAULT); }
 
-    /** Where to send WireGuard packets (resolved outside the VPN). */
-    public static InetSocketAddress endpoint(Context c) {
+    private static final int[] PORTS = {2408, 500, 1701, 4500, 854, 908, 1002, 2506, 3138, 8854};
+
+    /** Where to send WireGuard packets, IPv4 first, over several ports in case one is blocked (resolved outside the VPN). */
+    public static java.util.List<InetSocketAddress> endpoints(Context c) {
+        java.util.List<InetAddress> hosts = new java.util.ArrayList<>();
         String ep = Prefs.str(c, EP, "engage.cloudflareclient.com:2408");
         int k = ep.lastIndexOf(':');
-        String host = k > 0 ? ep.substring(0, k) : ep;
-        int port = 2408;
-        try { InetAddress a = InetAddress.getByName(host); return new InetSocketAddress(a, port); }
-        catch (Exception e) { return new InetSocketAddress("162.159.192.1", port); }
+        try { for (InetAddress a : InetAddress.getAllByName(k > 0 ? ep.substring(0, k) : ep)) if (a instanceof java.net.Inet4Address) hosts.add(a); } catch (Exception ignored) { }
+        for (String ip : new String[]{"162.159.192.1", "162.159.193.10", "188.114.97.1"}) try { InetAddress a = InetAddress.getByName(ip); if (!hosts.contains(a)) hosts.add(a); } catch (Exception ignored) { }
+        java.util.List<InetSocketAddress> out = new java.util.ArrayList<>();
+        for (int port : PORTS) for (InetAddress h : hosts) out.add(new InetSocketAddress(h, port));
+        // last working one first
+        String ok = Prefs.str(c, "warp_ok_ep", null);
+        if (ok != null) for (int i = 0; i < out.size(); i++) {
+            InetSocketAddress a = out.get(i);
+            if ((a.getAddress().getHostAddress() + ":" + a.getPort()).equals(ok)) { out.remove(i); out.add(0, a); break; }
+        }
+        return out;
     }
 
     /** Creates a free WARP account (once) and applies a saved WARP+ key. Network: call off the main thread. Null = OK. */

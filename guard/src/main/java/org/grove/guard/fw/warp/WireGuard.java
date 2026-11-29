@@ -30,7 +30,10 @@ public final class WireGuard {
     private static final long REKEY_MS = 120_000, KEEPALIVE_MS = 25_000, RETRY_MS = 5_000;
 
     private final byte[] priv, pub, peer, mac1Key, reserved;
-    private final InetSocketAddress endpoint;
+    private final java.util.List<InetSocketAddress> endpoints;
+    private volatile int epIdx, attempts;
+    /** What it's doing, for the screen ("Connected via 162.159.192.1:2408", "Trying …"). */
+    public volatile String status = "Starting";
     private final Sink sink;
     private final DatagramSocket sock;
     private final SecureRandom rnd = new SecureRandom();
@@ -45,14 +48,13 @@ public final class WireGuard {
     private volatile long lastSent, lastRecv;
     public volatile long rx, tx, handshakeAt;
 
-    public WireGuard(byte[] privateKey, byte[] peerPublic, InetSocketAddress endpoint, byte[] reserved, Sink sink, Protector p) throws Exception {
-        this.priv = privateKey; this.pub = X25519.publicOf(privateKey); this.peer = peerPublic; this.endpoint = endpoint;
+    public WireGuard(byte[] privateKey, byte[] peerPublic, java.util.List<InetSocketAddress> endpoints, byte[] reserved, Sink sink, Protector p) throws Exception {
+        this.priv = privateKey; this.pub = X25519.publicOf(privateKey); this.peer = peerPublic; this.endpoints = endpoints;
         this.reserved = reserved == null || reserved.length != 3 ? new byte[3] : reserved;
         this.sink = sink;
         this.mac1Key = Blake2s.hash(LABEL_MAC1, peer);
         sock = new DatagramSocket();
         if (p != null) p.protect(sock);
-        sock.connect(endpoint);
         Thread r = new Thread(new Runnable() { @Override public void run() { receiveLoop(); } }, "warp-rx"); r.setDaemon(true); r.start();
         Thread t = new Thread(new Runnable() { @Override public void run() { timerLoop(); } }, "warp-timer"); t.setDaemon(true); t.start();
         initiate();
@@ -86,7 +88,7 @@ public final class WireGuard {
         }
         out[0] = 4; System.arraycopy(reserved, 0, out, 1, 3);
         le32(out, 4, s.remoteIdx); le64(out, 8, ctr);
-        sock.send(new DatagramPacket(out, out.length));
+        sock.send(new DatagramPacket(out, out.length, endpoints.get(epIdx)));
         lastSent = System.currentTimeMillis(); tx += len;
     }
 
@@ -115,7 +117,10 @@ public final class WireGuard {
             System.arraycopy(encTime, 0, m, 88, 28);
             System.arraycopy(Blake2s.hash(16, mac1Key, java.util.Arrays.copyOf(m, 116)), 0, m, 116, 16);
             hsEphPriv = eph; hsCk = ck; hsH = h; hsIdx = idx; hsSent = now;
-            sock.send(new DatagramPacket(m, m.length));
+            if (attempts >= 2 && endpoints.size() > 1) { epIdx = (epIdx + 1) % endpoints.size(); attempts = 0; } // no answer: try the next address/port
+            attempts++;
+            status = "Trying " + endpoints.get(epIdx).getAddress().getHostAddress() + ":" + endpoints.get(epIdx).getPort();
+            sock.send(new DatagramPacket(m, m.length, endpoints.get(epIdx)));
         } catch (Exception ignored) { }
     }
 
@@ -132,7 +137,8 @@ public final class WireGuard {
         Session s = new Session();
         s.sendKey = keys[0]; s.recvKey = keys[1]; s.localIdx = hsIdx; s.remoteIdx = le32(m, 4); s.born = System.currentTimeMillis();
         s.enc = cipher(); s.dec = cipher();
-        prev = cur; cur = s; hsEphPriv = null; handshakeAt = s.born; lastRecv = s.born;
+        prev = cur; cur = s; hsEphPriv = null; handshakeAt = s.born; lastRecv = s.born; attempts = 0;
+        status = "Connected via " + endpoints.get(epIdx).getAddress().getHostAddress() + ":" + endpoints.get(epIdx).getPort();
         byte[][] q;
         synchronized (waiting) { q = waiting.toArray(new byte[0][]); waiting.clear(); }
         if (q.length == 0) transmit(s, new byte[0], 0, 0); // keepalive confirms the session

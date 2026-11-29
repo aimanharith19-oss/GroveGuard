@@ -445,7 +445,9 @@ public final class Dns {
                     b.setMtu(1500);
                 }
                 b.setBlocking(true);
-                try { b.addDisallowedApplication(getPackageName()); } catch (PackageManager.NameNotFoundException ignored) { }
+                // Groveguard stays outside its own filter, except with WARP: then its HTTPS-filter traffic (your browser's) must go
+                // through WARP too. Its encrypted DNS still goes straight out over the real network (see doh), so nothing loops.
+                if (!warpMode) try { b.addDisallowedApplication(getPackageName()); } catch (PackageManager.NameNotFoundException ignored) { }
                 for (String p : bypass(this)) { // apps that skip the filter (e.g. Android Auto), chosen in Settings
                     try { b.addDisallowedApplication(p); } catch (Exception ignored) { } // not installed
                 }
@@ -541,7 +543,7 @@ public final class Dns {
         private void startWarp() {
             final Context c = getApplicationContext();
             try {
-                wg = new org.grove.guard.fw.warp.WireGuard(org.grove.guard.fw.warp.Warp.priv(c), org.grove.guard.fw.warp.Warp.peer(c), org.grove.guard.fw.warp.Warp.endpoint(c),
+                wg = new org.grove.guard.fw.warp.WireGuard(org.grove.guard.fw.warp.Warp.priv(c), org.grove.guard.fw.warp.Warp.peer(c), org.grove.guard.fw.warp.Warp.endpoints(c),
                         null /* WARP's reserved bytes break the handshake */, new org.grove.guard.fw.warp.WireGuard.Sink() {
                             @Override public void packet(byte[] b, int off, int len) {
                                 FileOutputStream o = tunOut;
@@ -552,6 +554,19 @@ public final class Dns {
                         });
                 if (stop) wg.close();
                 android.util.Log.i("GroveWARP", "WARP started");
+                final org.grove.guard.fw.warp.WireGuard w0 = wg;
+                new Thread(new Runnable() { @Override public void run() {
+                    for (int i = 0; i < 120 && !stop && w0 == wg; i++) { // remember the address that answered, try it first next time
+                        if (w0.connected()) {
+                            String st = w0.status;
+                            if (st.startsWith("Connected via ")) Prefs.sp(c).edit().putString("warp_ok_ep", st.substring(14)).apply();
+                            android.util.Log.i("GroveWARP", st);
+                            return;
+                        }
+                        try { Thread.sleep(1000); } catch (InterruptedException e) { return; }
+                    }
+                    android.util.Log.w("GroveWARP", "no answer: " + w0.status);
+                } }, "warp-watch").start();
                 Events.add(Events.FW, "WARP on", org.grove.guard.fw.warp.Warp.plus(c) ? "Cloudflare WARP+" : "Cloudflare WARP");
             } catch (Exception e) {
                 android.util.Log.w("GroveWARP", "WARP failed", e);
@@ -750,10 +765,32 @@ public final class Dns {
             return a;
         }
 
+        private volatile android.net.Network under;
+        private volatile long underAt;
+
+        /** The real network (Wi-Fi or mobile) under the VPN, checked at most every 10 s. */
+        private android.net.Network underlying() {
+            long now = System.currentTimeMillis();
+            if (under != null && now - underAt < 10_000) return under;
+            android.net.Network found = null;
+            try {
+                android.net.ConnectivityManager cm = getSystemService(android.net.ConnectivityManager.class);
+                for (android.net.Network n : cm.getAllNetworks()) {
+                    android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+                    if (nc == null || nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) || !nc.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)) continue;
+                    found = n;
+                    if (nc.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)) break;
+                }
+            } catch (Exception ignored) { }
+            under = found; underAt = now;
+            return found;
+        }
+
         private byte[] doh(String url, byte[] q) {
             HttpURLConnection con = null;
             try {
-                con = (HttpURLConnection) new URL(url).openConnection();
+                android.net.Network net = warpMode ? underlying() : null;
+                con = (HttpURLConnection) (net != null ? net.openConnection(new URL(url)) : new URL(url).openConnection());
                 con.setConnectTimeout(3000);
                 con.setReadTimeout(4000);
                 con.setDoOutput(true);
