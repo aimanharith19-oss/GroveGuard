@@ -26,9 +26,9 @@ fun LabelWidget(
     ) {
         Text(
             modifier = Modifier,
-            text = label,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
+            text = label.lowercase().replaceFirstChar { it.titlecase() }, // Groveguard's section style
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = androidx.compose.ui.unit.TextUnit(14f, androidx.compose.ui.unit.TextUnitType.Sp)),
+            color = MaterialTheme.colorScheme.onBackground,
         )
     }
 }

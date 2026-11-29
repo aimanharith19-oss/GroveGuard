@@ -6,8 +6,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 
 // Define shapes for the segmented list style.
-val CornerRadius = 16.dp
-val ConnectionRadius = 5.dp
+val CornerRadius = 8.dp // Groveguard / Fluent cards
+val ConnectionRadius = 8.dp // each row is its own card, like Groveguard
 
 val topShape = RoundedCornerShape(
     topStart = CornerRadius,

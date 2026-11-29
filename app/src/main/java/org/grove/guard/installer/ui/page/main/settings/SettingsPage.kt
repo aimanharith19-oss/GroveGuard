@@ -7,6 +7,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -89,27 +97,15 @@ fun Material3SettingsCompactLayout(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        contentWindowInsets = WindowInsets(),
-        bottomBar = {
-            if (useFloatingBottomBar) {
-                Material3FloatingBottomBar(
-                    mainPagerState = mainPagerState,
-                    tabs = tabs,
-                    configCount = configCount,
-                    backdrop = backdrop,
-                )
-            } else {
-                RowNavigation(
-                    modifier = Modifier.installerMaterial3BlurEffect(backdrop),
-                    windowInsets = navigationWindowInsets,
-                    tabs = tabs,
-                    currentPage = mainPagerState.selectedPage,
-                    onPageChanged = { mainPagerState.animateToPage(it) },
-                    configCount = configCount,
-                    containerColor = if (useBlur) Color.Transparent else BottomAppBarDefaults.containerColor,
-                    isMedium = isMedium,
-                )
-            }
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
+        topBar = {
+            GroveTopTabs(
+                tabs = tabs,
+                currentPage = mainPagerState.selectedPage,
+                onPageChanged = { mainPagerState.animateToPage(it) },
+                configCount = configCount,
+            )
         },
     ) { paddingValues ->
         Material3SettingsPagerContent(
@@ -218,7 +214,7 @@ private fun Material3FloatingBottomBar(
             backdrop = floatingBackdrop,
             mode = if (backdrop != null) FloatingBottomBarMode.Blur else FloatingBottomBarMode.None,
             colors = FloatingBottomBarDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                containerColor = MaterialTheme.colorScheme.background,
                 indicatorColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ),
@@ -299,6 +295,81 @@ private fun Material3SettingsPagerContent(
     }
 }
 
+/** Groveguard's header and top tabs (icon + label, accent underline), so the installer looks like the rest of the app. */
+@Composable
+private fun GroveTopTabs(
+    tabs: List<NavigationTab>,
+    currentPage: Int,
+    onPageChanged: (Int) -> Unit,
+    configCount: Int,
+) {
+    androidx.compose.foundation.layout.Column(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = androidx.compose.ui.res.painterResource(org.grove.guard.installer.R.drawable.ic_notification_logo),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(28.dp),
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
+            Text(
+                text = "App installer",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 20.sp),
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(androidx.compose.foundation.rememberScrollState())
+                .padding(horizontal = 8.dp),
+        ) {
+            tabs.forEachIndexed { index, tab ->
+                val selected = index == currentPage
+                val color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant
+                val line by androidx.compose.animation.core.animateDpAsState(if (selected) 18.dp else 0.dp, label = "tabLine")
+                androidx.compose.foundation.layout.Column(
+                    Modifier
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+                        .clickable { onPageChanged(index) }
+                        .padding(start = 12.dp, end = 12.dp, top = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BadgedBox(badge = { ConfigBadge(showBadge = index == 1 && configCount > 1, configCount = configCount) }) {
+                            Icon(imageVector = tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+                        }
+                        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = tab.label,
+                            color = color,
+                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal),
+                            maxLines = 1,
+                        )
+                    }
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+                    Box(
+                        Modifier
+                            .width(line)
+                            .height(3.dp)
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
+                            .background(MaterialTheme.colorScheme.primary),
+                    )
+                }
+            }
+        }
+        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RowNavigation(
@@ -360,7 +431,7 @@ private fun ColumnNavigation(
         state = state,
         windowInsets = windowInsets,
         colors = WideNavigationRailColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.onSurface,
             modalContainerColor = WideNavigationRailDefaults.colors().modalContainerColor,
             modalScrimColor = WideNavigationRailDefaults.colors().modalScrimColor,

@@ -95,7 +95,7 @@ fun rememberMaterial3BlurBackdrop(enableBlur: Boolean): LayerBackdrop? {
  * @return Transparent if Backdrop is active, otherwise the surfaceContainer color.
  */
 @Composable
-fun LayerBackdrop?.getMaterial3AppBarColor(): Color = this?.let { Color.Transparent } ?: MaterialTheme.colorScheme.surfaceContainer
+fun LayerBackdrop?.getMaterial3AppBarColor(): Color = this?.let { Color.Transparent } ?: MaterialTheme.colorScheme.background
 
 /**
  * Apply a standard glassmorphism blur effect using Material 3 color schemes.

@@ -69,7 +69,7 @@ val failedIcon: @Composable () -> Unit = {
 val workingIcon: @Composable () -> Unit = {
     ContainedLoadingIndicator(
         indicatorColor = MaterialTheme.colorScheme.primary,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = MaterialTheme.colorScheme.background,
     )
 }
 

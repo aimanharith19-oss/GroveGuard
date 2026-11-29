@@ -108,7 +108,7 @@ fun ApplyPage(id: Long, useBlur: Boolean, viewModel: ApplyViewModel = koinViewMo
         modifier = Modifier
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             var searchBarActivated by remember { mutableStateOf(false) }
             TopAppBar(
@@ -252,7 +252,7 @@ fun ApplyPage(id: Long, useBlur: Boolean, viewModel: ApplyViewModel = koinViewMo
                                 state = pullToRefreshState,
                                 isRefreshing = refreshing,
                                 color = MaterialTheme.colorScheme.primary,
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                containerColor = MaterialTheme.colorScheme.background,
                             )
                         },
                     ) {

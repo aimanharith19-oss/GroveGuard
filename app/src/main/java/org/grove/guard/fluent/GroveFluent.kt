@@ -58,7 +58,7 @@ object GroveFluent {
             surface = Color(mica), onSurface = Color(fg),
             surfaceVariant = Color(layerAlt), onSurfaceVariant = Color(dim),
             surfaceTint = Color.Transparent,
-            surfaceDim = Color(mica), surfaceBright = Color(layerAlt),
+            surfaceDim = Color(mica), surfaceBright = Color(layer),
             surfaceContainerLowest = Color(mica), surfaceContainerLow = Color(layer),
             surfaceContainer = Color(layer), surfaceContainerHigh = Color(layerAlt),
             surfaceContainerHighest = Color(mix(layerAlt, if (dark) 0xFFFFFFFF.toInt() else 0xFF000000.toInt(), 0.05f)),

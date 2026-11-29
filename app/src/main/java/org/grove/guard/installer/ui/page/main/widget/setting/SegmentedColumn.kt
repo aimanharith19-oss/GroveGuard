@@ -249,7 +249,7 @@ fun SegmentedColumn(
                             bottomEnd = currentBottomRadius,
                         )
 
-                        val targetTopPadding = itemData.customTopPadding ?: (if (isFirst) 0.dp else ListItemDefaults.SegmentedGap)
+                        val targetTopPadding = itemData.customTopPadding ?: (if (isFirst) 0.dp else 4.dp)
                         val currentTopPadding = (
                             if (isDynamicDpSupported) {
                                 animateDpAsState(targetTopPadding, dpSpring, label = "TopPadding").value

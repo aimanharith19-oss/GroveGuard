@@ -464,6 +464,7 @@ public final class Dns {
             reader = new Thread(new Runnable() { @Override public void run() { loop(); } }, "dns-filter");
             reader.start();
             if (warpMode) App.IO.execute(new Runnable() { @Override public void run() { startWarp(); } });
+            App.MAIN.postDelayed(dailyLists, 3 * 3600_000L);
             final Context ac = getApplicationContext();
             App.IO.execute(new Runnable() { @Override public void run() { adoptPrivateDns(ac); DnsLists.load(ac); DnsLists.addDefaults(ac); DnsLists.updateAll(ac, false); } });
             // Android's Private DNS switched on while the filter runs (Settings, a tile, another app)? Take it over.
@@ -493,6 +494,7 @@ public final class Dns {
             try { if (pdnsWatch != null) getContentResolver().unregisterContentObserver(pdnsWatch); } catch (Exception ignored) { }
             pdnsWatch = null;
             stop = true;
+            App.MAIN.removeCallbacks(dailyLists);
             if (wg != null) { wg.close(); wg = null; }
             tunOut = null;
             if (instance == this) instance = null;
@@ -503,6 +505,19 @@ public final class Dns {
             stopForeground(true);
         }
 
+        /** Block lists refresh themselves every day while the filter runs (checked every 3 hours). */
+        private final Runnable dailyLists = new Runnable() {
+            @Override public void run() {
+                if (stop) return;
+                final Context ac = getApplicationContext();
+                App.IO.execute(new Runnable() { @Override public void run() {
+                    List<String> errs = DnsLists.updateAll(ac, false);
+                    if (!errs.isEmpty()) android.util.Log.w("GroveDNS", "list update: " + errs);
+                } });
+                App.MAIN.postDelayed(this, 3 * 3600_000L);
+            }
+        };
+
         private boolean warpMode;
         volatile org.grove.guard.fw.warp.WireGuard wg;
         private FileOutputStream tunOut;
@@ -511,7 +526,7 @@ public final class Dns {
             final Context c = getApplicationContext();
             try {
                 wg = new org.grove.guard.fw.warp.WireGuard(org.grove.guard.fw.warp.Warp.priv(c), org.grove.guard.fw.warp.Warp.peer(c), org.grove.guard.fw.warp.Warp.endpoint(c),
-                        org.grove.guard.fw.warp.Warp.reserved(c), new org.grove.guard.fw.warp.WireGuard.Sink() {
+                        null /* WARP's reserved bytes break the handshake */, new org.grove.guard.fw.warp.WireGuard.Sink() {
                             @Override public void packet(byte[] b, int off, int len) {
                                 FileOutputStream o = tunOut;
                                 if (o != null) try { synchronized (o) { o.write(b, off, len); } } catch (Exception ignored) { }

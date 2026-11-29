@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 
 @Composable
@@ -19,6 +20,7 @@ fun BaseItemContainer(modifier: Modifier = Modifier, content: @Composable () -> 
         modifier = modifier.fillMaxWidth(),
         color = backgroundColor,
         shape = baseShape,
+        border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         // Container to keep children aligned and respect the shape
         Column(modifier = Modifier.fillMaxWidth()) {
