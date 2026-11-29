@@ -44,6 +44,8 @@ public final class HttpsProxy {
     private static ExecutorService pool;
     private static final Map<String, Long> NO_MITM = new ConcurrentHashMap<>();
     private static volatile int filtered, blocked;
+    /** Bytes of browser traffic carried through Groveguard (Android counts these against Groveguard's battery use). */
+    public static final java.util.concurrent.atomic.AtomicLong BYTES = new java.util.concurrent.atomic.AtomicLong();
 
     public static boolean enabled(Context c) { return Prefs.on(c, PREF, false); }
 
@@ -235,7 +237,7 @@ public final class HttpsProxy {
             copyN(in, out, Long.parseLong(cl.trim()), buf);
         } else if (response && untilClose) {
             int n;
-            while ((n = in.read(buf)) > 0) { if (out != null) { out.write(buf, 0, n); out.flush(); } }
+            while ((n = in.read(buf)) > 0) { if (out != null) { out.write(buf, 0, n); out.flush(); } BYTES.addAndGet(n); }
             throw new IOException("closed"); // body ended with the connection: start a new one next time
         }
     }
@@ -245,6 +247,7 @@ public final class HttpsProxy {
             int r = in.read(buf, 0, (int) Math.min(buf.length, n));
             if (r < 0) throw new IOException("eof");
             if (out != null) out.write(buf, 0, r);
+            BYTES.addAndGet(r);
             n -= r;
         }
     }
@@ -273,7 +276,7 @@ public final class HttpsProxy {
             from.setSoTimeout(0);
             InputStream in = from.getInputStream(); OutputStream out = to.getOutputStream();
             byte[] buf = new byte[16384]; int n;
-            while ((n = in.read(buf)) > 0) { out.write(buf, 0, n); out.flush(); }
+            while ((n = in.read(buf)) > 0) { out.write(buf, 0, n); out.flush(); BYTES.addAndGet(n); }
         } catch (Exception ignored) {
         } finally { try { to.shutdownOutput(); } catch (Exception ignored) { } }
     }

@@ -915,6 +915,38 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         col.addView(bc);
     }
 
+    /**
+     * How much Groveguard really uses: its own CPU time since it started, and the traffic it carries for other apps
+     * (Android's battery screen counts traffic through a VPN or proxy against the app that carries it).
+     */
+    private void homeBattery(LinearLayout col) {
+        long cpu = android.os.Process.getElapsedCpuTime();
+        long up = Math.max(1, android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime());
+        float pct = cpu * 100f / up;
+        int uid = android.os.Process.myUid();
+        long net = Math.max(0, android.net.TrafficStats.getUidRxBytes(uid)) + Math.max(0, android.net.TrafficStats.getUidTxBytes(uid));
+        long proxy = org.grove.guard.web.HttpsProxy.BYTES.get();
+        org.grove.guard.fw.warp.WireGuard w = org.grove.guard.fw.Dns.warp();
+        long warp = w == null ? 0 : w.rx + w.tx;
+        String hours = up >= 3600_000L ? (up / 3600_000L) + " h" : Math.max(1, up / 60_000L) + " min";
+        String cpuTxt = String.format(java.util.Locale.getDefault(), "%.1f%%", pct);
+        StringBuilder sub = new StringBuilder("CPU: " + cpuTxt + " of one core over the last " + hours + " (" + (cpu / 60_000L) + " min)");
+        sub.append("\nTraffic carried: ").append(android.text.format.Formatter.formatShortFileSize(this, net));
+        if (proxy > 0) sub.append(" · browsers via HTTPS filtering ").append(android.text.format.Formatter.formatShortFileSize(this, proxy));
+        if (warp > 0) sub.append(" · WARP ").append(android.text.format.Formatter.formatShortFileSize(this, warp));
+        boolean carries = proxy > 0 || warp > 0;
+        String verdict = pct >= 3 ? "Groveguard itself is busy" : carries ? "Low — most is other apps' traffic it carries" : "Low";
+        if (carries) sub.append("\nAndroid counts traffic Groveguard carries (HTTPS filtering, WARP) as Groveguard's battery use — it's really your browser's and apps' data. Turn those off to see the difference.");
+        col.addView(Ui.section(this, "Battery"));
+        LinearLayout bc = Ui.card(this);
+        bc.addView(Ui.item(this, R.drawable.ic_battery, "Battery use: " + verdict, sub.toString(), null, new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { }
+            }
+        }));
+        col.addView(bc);
+    }
+
     /** Tapping a checkup item: fix it in Settings, trust some of its apps, or ignore the check. */
     private void checkupOptions(final org.grove.guard.scan.Checkup.Item ci) {
         final java.util.List<String> labels = new java.util.ArrayList<>();
@@ -1299,6 +1331,8 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             cc.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openTab(1); } });
             col.addView(cw);
         }
+
+        homeBattery(col);
 
         // needs attention (from the checkup)
         org.grove.guard.scan.Checkup.Report cr = org.grove.guard.scan.Checkup.last();
