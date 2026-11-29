@@ -473,7 +473,7 @@ public final class Dns {
             android.util.Log.i("GroveDNS", "tunnel up");
             reader = new Thread(new Runnable() { @Override public void run() { loop(); } }, "dns-filter");
             reader.start();
-            if (warpMode) App.IO.execute(new Runnable() { @Override public void run() { startWarp(); } });
+            if (warpMode) new Thread(new Runnable() { @Override public void run() { startWarp(); } }, "warp-start").start(); // own thread: never waits behind downloads
             App.MAIN.postDelayed(dailyLists, 3 * 3600_000L);
             final Context ac = getApplicationContext();
             App.IO.execute(new Runnable() { @Override public void run() { adoptPrivateDns(ac); DnsLists.load(ac); DnsLists.addDefaults(ac); DnsLists.updateAll(ac, false); } });
