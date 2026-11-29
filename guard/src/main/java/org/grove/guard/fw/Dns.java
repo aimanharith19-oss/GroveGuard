@@ -120,6 +120,30 @@ public final class Dns {
      * and fails, so there's no internet). When it's switched on anyway, Groveguard takes that provider as the
      * filter's encrypted upstream and sets Android's switch back to Automatic. Blocking.
      */
+    /**
+     * Looks a name up through the filter, for Groveguard's own HTTPS proxy (Groveguard itself is outside the VPN, so
+     * its normal lookups would skip the filter). Null = blocked or failed; falls back to the system when the filter is off.
+     */
+    public static java.net.InetAddress[] lookup(String host, String app) throws java.io.IOException {
+        Service s = Service.instance;
+        if (s == null) return java.net.InetAddress.getAllByName(host);
+        java.util.List<java.net.InetAddress> out = new java.util.ArrayList<>();
+        for (int t : new int[]{1, 28}) {
+            java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+            int id = (int) (Math.random() * 65535);
+            b.write(id >> 8); b.write(id); b.write(1); b.write(0); b.write(0); b.write(1); for (int i = 0; i < 6; i++) b.write(0);
+            for (String l : host.split("\\.")) { byte[] lb = l.getBytes(StandardCharsets.US_ASCII); if (lb.length == 0) continue; b.write(lb.length); b.write(lb, 0, lb.length); }
+            b.write(0); b.write(0); b.write(t); b.write(0); b.write(1);
+            byte[] a = s.resolve(b.toByteArray(), host, t == 1 ? "A" : "AAAA", app);
+            if (a == null) continue;
+            Service.Answer an = Service.parse(a);
+            for (java.net.InetAddress x : an.addrs) if (!x.isAnyLocalAddress()) out.add(x);
+            if (!out.isEmpty()) break; // IPv4 found: good enough
+        }
+        if (out.isEmpty()) throw new java.net.UnknownHostException(host + " (blocked or not found)");
+        return out.toArray(new java.net.InetAddress[0]);
+    }
+
     /** When the filter last answered a lookup (0 = not yet). */
     public static volatile long lastQuery;
 
@@ -484,6 +508,15 @@ public final class Dns {
                 if (qq == null) return;
                 String host = qq[0], type = qq[1];
                 String app = appFor(p, ver, ipHdr);
+                byte[] answer = resolve(q, host, type, app);
+                if (answer == null) return;
+                byte[] reply = ver == 4 ? wrap4(p, ipHdr, answer) : wrap6(p, answer);
+                synchronized (out) { out.write(reply); }
+            } catch (Exception ignored) { }
+        }
+
+        /** One lookup through the provider and the filter (counted and logged). Returns the answer to give back. */
+        byte[] resolve(byte[] q, String host, String type, String app) {
                 // 1. ask your DNS provider first (its own blocking applies), 2. then Groveguard's filter checks the
                 //    name and every name the answer points to (trackers hidden behind a CNAME)
                 byte[] up = cached(q);
@@ -506,10 +539,7 @@ public final class Dns {
                 byte[] answer = v.block ? blockedAnswer(q) : up != null ? up : failAnswer(q); // the provider's own block answer passes through; no answer → "try again" at once instead of a hang
                 if (blocked) blockedTotal++;
                 add(this, new Entry(System.currentTimeMillis(), host, type, app, blocked, why));
-                if (answer == null) return;
-                byte[] reply = ver == 4 ? wrap4(p, ipHdr, answer) : wrap6(p, answer);
-                synchronized (out) { out.write(reply); }
-            } catch (Exception ignored) { }
+                return answer;
         }
 
         /** The asked name and record type, or null. */
@@ -533,7 +563,7 @@ public final class Dns {
         }
 
         /** "This name doesn't exist" (NXDOMAIN), echoing the question. */
-        static final class Answer { boolean sinkholed; final java.util.List<String> cnames = new java.util.ArrayList<>(); }
+        static final class Answer { boolean sinkholed; final java.util.List<String> cnames = new java.util.ArrayList<>(); final java.util.List<java.net.InetAddress> addrs = new java.util.ArrayList<>(); }
 
         /** Reads an answer: CNAME targets, and whether the provider "sinkholed" it (0.0.0.0 / :: = blocked by them). */
         static Answer parse(byte[] m) {
@@ -547,6 +577,7 @@ public final class Dns {
                     int type = ((m[i] & 0xFF) << 8) | (m[i + 1] & 0xFF);
                     int len = ((m[i + 8] & 0xFF) << 8) | (m[i + 9] & 0xFF);
                     int d = i + 10;
+                    if ((type == 1 && len == 4) || (type == 28 && len == 16)) try { a.addrs.add(java.net.InetAddress.getByAddress(java.util.Arrays.copyOfRange(m, d, d + len))); } catch (Exception ignored) { }
                     if (type == 5) a.cnames.add(readName(m, d).toLowerCase(Locale.ROOT));
                     else if (type == 1 && len == 4 && m[d] == 0 && m[d + 1] == 0 && m[d + 2] == 0 && m[d + 3] == 0) a.sinkholed = true;
                     else if (type == 28 && len == 16) { boolean z = true; for (int j = 0; j < 16; j++) if (m[d + j] != 0) z = false; if (z) a.sinkholed = true; }

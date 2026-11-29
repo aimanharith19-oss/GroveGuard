@@ -103,8 +103,7 @@ public final class HttpsProxy {
                 Long bad = NO_MITM.get(host);
                 boolean mitm = port == 443 && ua != null && ua.contains("Mozilla/") && (bad == null || System.currentTimeMillis() - bad > 6 * 3600_000L);
                 if (!mitm) {
-                    up = new Socket();
-                    up.connect(new InetSocketAddress(host, port), 15_000);
+                    up = connect(host, port);
                     out.write("HTTP/1.1 200 Connection established\r\n\r\n".getBytes("US-ASCII"));
                     out.flush();
                     pipe(cl, up);
@@ -145,7 +144,7 @@ public final class HttpsProxy {
                 String url = "https://" + host + (port == 443 ? "" : ":" + port) + (h.target.startsWith("/") ? h.target : "/" + h.target);
                 if (blockedReq(c, h, url, cout)) { skipBody(cin, h); continue; }
                 if (up == null || up.isClosed()) {
-                    up = (SSLSocket) SSLSocketFactory.getDefault().createSocket(host, port);
+                    up = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault()).createSocket(connect(host, port), host, port, true); // SNI = host
                     up.setSoTimeout(120_000);
                     up.startHandshake();
                     if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, up.getSession())) throw new IOException("bad certificate for " + host);
@@ -165,8 +164,7 @@ public final class HttpsProxy {
         h.target = (u.getRawPath() == null || u.getRawPath().isEmpty() ? "/" : u.getRawPath()) + (u.getRawQuery() == null ? "" : "?" + u.getRawQuery());
         h.remove("proxy-connection");
         h.set("Connection", "close");
-        try (Socket up = new Socket()) {
-            up.connect(new InetSocketAddress(host, port), 15_000);
+        try (Socket up = connect(host, port)) {
             up.setSoTimeout(120_000);
             if (!exchange(h, cl.getInputStream(), cl.getOutputStream(), up.getInputStream(), up.getOutputStream())) pipe(cl, up);
         }
@@ -278,6 +276,16 @@ public final class HttpsProxy {
             while ((n = in.read(buf)) > 0) { out.write(buf, 0, n); out.flush(); }
         } catch (Exception ignored) {
         } finally { try { to.shutdownOutput(); } catch (Exception ignored) { } }
+    }
+
+    /** Connects using a lookup through Groveguard's filter (Groveguard is outside its own VPN). */
+    private static Socket connect(String host, int port) throws IOException {
+        IOException last = null;
+        for (InetAddress a : org.grove.guard.fw.Dns.lookup(host, "Browser")) {
+            Socket s = new Socket();
+            try { s.connect(new InetSocketAddress(a, port), 10_000); return s; } catch (IOException e) { last = e; close(s); }
+        }
+        throw last != null ? last : new IOException("no address");
     }
 
     private static void close(Socket s) { try { if (s != null) s.close(); } catch (Exception ignored) { } }
