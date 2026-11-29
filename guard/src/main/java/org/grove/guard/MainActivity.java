@@ -646,12 +646,13 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         LinearLayout hc = Ui.card(this);
         int[] hn = org.grove.guard.web.HttpsProxy.counts();
         hc.addView(Ui.item(this, R.drawable.ic_lock, "Filter HTTPS in browsers", !hf ? "Off — block ads inside pages, not just whole sites (needs the DNS filter and Groveguard's certificate)"
-                        : !filter ? "Waiting for the DNS filter" : org.grove.guard.web.HttpsProxy.running() ? "On · " + hn[1] + " requests blocked since start" : "Starting…",
+                        : !filter ? "Waiting for the DNS filter" : org.grove.guard.web.HttpsProxy.running() ? "On · " + hn[0] + " browser connections filtered, " + hn[1] + " requests blocked" : org.grove.guard.fw.Dns.running() ? "Not running — tap twice to restart it" : "Starting…",
                 hf, new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         Prefs.set(MainActivity.this, org.grove.guard.web.HttpsProxy.PREF, !hf);
                         if (!hf && !filter) setDnsMode(org.grove.guard.fw.Dns.FILTER); else org.grove.guard.fw.Dns.restart(MainActivity.this);
                         if (!hf) installCert(); else show();
+                        App.MAIN.postDelayed(new Runnable() { @Override public void run() { if (tab == 1) show(); } }, 2500); // show "On" once the proxy is up
                     }
                 }));
         hc.addView(Ui.item(this, R.drawable.ic_shield_check, "Install Groveguard's certificate", "Needed once so browsers accept filtered HTTPS. Made on this phone; its key never leaves it.", null,
@@ -831,7 +832,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             LinearLayout it = Ui.item(this, ci.icon, ci.title, ci.detail, null, new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if ("risky".equals(ci.key) && !ci.pkgs.isEmpty()) { openRisk(ci.pkgs.get(0)); return; }
-                    if (ci.fix != null) try { startActivity(ci.fix); } catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) { } }
+                    checkupOptions(ci);
                 }
             });
             int col2 = ci.level == org.grove.guard.scan.Checkup.BAD ? p.danger : ci.level == org.grove.guard.scan.Checkup.WARN ? p.warn : p.sub;
@@ -844,10 +845,53 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 card.addView(ri);
             }
         }
+        // what you told Groveguard to ignore: tap one to be warned about it again
+        final java.util.Set<String> ii = Prefs.set(this, org.grove.guard.scan.Checkup.IGNORED_ITEMS), tr = Prefs.set(this, org.grove.guard.scan.Checkup.TRUSTED), ri = Prefs.set(this, "risk_ignored");
+        if (!ii.isEmpty() || !tr.isEmpty() || !ri.isEmpty()) {
+            col.addView(Ui.section(this, "Ignored by you"));
+            LinearLayout ic = Ui.card(this);
+            for (final org.grove.guard.scan.Checkup.Item ci : rep.items) if (ci.ignored)
+                ic.addView(Ui.item(this, ci.icon, ci.title, "Check ignored · tap to check it again", null, new View.OnClickListener() { @Override public void onClick(View v) { org.grove.guard.scan.Checkup.toggle(MainActivity.this, org.grove.guard.scan.Checkup.IGNORED_ITEMS, ci.key, false); refreshCheckup(); } }));
+            for (final String pk : tr)
+                ic.addView(Ui.item(this, 0, org.grove.guard.scan.Checkup.appName(this, pk), "Trusted with powerful access · tap to stop trusting", null, new View.OnClickListener() { @Override public void onClick(View v) { org.grove.guard.scan.Checkup.toggle(MainActivity.this, org.grove.guard.scan.Checkup.TRUSTED, pk, false); refreshCheckup(); } }));
+            for (final String pk : ri)
+                ic.addView(Ui.item(this, 0, org.grove.guard.scan.Checkup.appName(this, pk), "Risky-app warning ignored · tap to warn again", null, new View.OnClickListener() { @Override public void onClick(View v) { org.grove.guard.scan.Checkup.unignore(MainActivity.this, pk); refreshCheckup(); } }));
+            col.addView(ic);
+        }
         LinearLayout bc = Ui.card(this);
         bc.addView(stacked(Ui.bigButton(this, R.drawable.ic_shield_check, "Open Lockdown", 0, new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_LOCKDOWN); } }), 12));
         bc.addView(stacked(Ui.bigButton(this, R.drawable.ic_refresh, "Check again", 1, new View.OnClickListener() { @Override public void onClick(View v) { refreshCheckup(); Ui.toast(MainActivity.this, "Checking…"); } }), 8));
         col.addView(bc);
+    }
+
+    /** Tapping a checkup item: fix it in Settings, trust some of its apps, or ignore the check. */
+    private void checkupOptions(final org.grove.guard.scan.Checkup.Item ci) {
+        final java.util.List<String> labels = new java.util.ArrayList<>();
+        final java.util.List<Runnable> acts = new java.util.ArrayList<>();
+        if (ci.fix != null) { labels.add("Fix in Settings"); acts.add(new Runnable() { @Override public void run() {
+            try { startActivity(ci.fix); } catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) { } } } }); }
+        if (!ci.pkgs.isEmpty()) { labels.add("I know these apps — trust some…"); acts.add(new Runnable() { @Override public void run() { trustApps(ci); } }); }
+        labels.add(ci.ignored ? "Check this again" : "Ignore this check"); acts.add(new Runnable() { @Override public void run() {
+            org.grove.guard.scan.Checkup.toggle(MainActivity.this, org.grove.guard.scan.Checkup.IGNORED_ITEMS, ci.key, !ci.ignored);
+            Ui.toast(MainActivity.this, ci.ignored ? "Checking it again" : "Ignored — it won't lower your score"); refreshCheckup(); } });
+        Ui.dialog(this).setTitle(ci.title).setItems(labels.toArray(new String[0]), new android.content.DialogInterface.OnClickListener() {
+            @Override public void onClick(android.content.DialogInterface d, int w) { acts.get(w).run(); }
+        }).setNegativeButton("Cancel", null).show();
+    }
+
+    private void trustApps(final org.grove.guard.scan.Checkup.Item ci) {
+        final String[] names = new String[ci.pkgs.size()];
+        final boolean[] on = new boolean[names.length];
+        for (int i = 0; i < names.length; i++) names[i] = org.grove.guard.scan.Checkup.appName(this, ci.pkgs.get(i));
+        Ui.dialog(this).setTitle("Trust these apps").setMultiChoiceItems(names, on, new android.content.DialogInterface.OnMultiChoiceClickListener() {
+            @Override public void onClick(android.content.DialogInterface d, int w, boolean c) { on[w] = c; }
+        }).setPositiveButton("Trust", new android.content.DialogInterface.OnClickListener() {
+            @Override public void onClick(android.content.DialogInterface d, int w) {
+                int n = 0;
+                for (int i = 0; i < on.length; i++) if (on[i]) { org.grove.guard.scan.Checkup.toggle(MainActivity.this, org.grove.guard.scan.Checkup.TRUSTED, ci.pkgs.get(i), true); n++; }
+                if (n > 0) { Ui.toast(MainActivity.this, n + (n == 1 ? " app trusted" : " apps trusted")); refreshCheckup(); }
+            }
+        }).setNegativeButton("Cancel", null).show();
     }
 
     // ---------------------------------------------------------------- Lockdown
@@ -1164,7 +1208,12 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             boolean run = org.grove.guard.fw.Dns.mode(this) == org.grove.guard.fw.Dns.FILTER && org.grove.guard.fw.Dns.running();
             String other = org.grove.guard.fw.PrivateDns.HOST.equals(org.grove.guard.fw.PrivateDns.mode(this)) ? org.grove.guard.fw.PrivateDns.host(this) : org.grove.guard.fw.NetStatus.networkDns(this);
             if (other == null || other.isEmpty()) other = "your network's DNS";
-            int nb = org.grove.guard.fw.Dns.bypass(this).size();
+            java.util.Set<String> bp = org.grove.guard.fw.Dns.bypass(this);
+            java.util.List<android.graphics.drawable.Drawable> bicons = new java.util.ArrayList<>();
+            for (String pk : bp) try { bicons.add(getPackageManager().getApplicationIcon(pk)); } catch (Exception ignored) { } // not installed
+            int nb = bicons.size();
+            long[] dc = Stats.dnsCounts(this);
+            String nf = NumberFormat.getInstance().format(dc[0]), nbk = NumberFormat.getInstance().format(dc[1]) + " blocked";
             col.addView(Ui.section(this, "Connection"));
             LinearLayout cw = Ui.card(this), cc = Ui.col(this);
             cc.setBackground(Ui.layer(this, Ui.LAYER));
@@ -1175,12 +1224,12 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             TextView l2 = Ui.text(this, ds[1], 12, p.sub); l2.setPadding(0, 0, 0, Ui.dp(this, 10)); cc.addView(l2);
             cc.addView(Ui.text(this, "Name lookups (DNS)", 12, p.sub));
             cc.addView(new org.grove.guard.ui.FlowView(this, "Phone", "Internet",
-                    new org.grove.guard.ui.FlowView.Lane("Filtered", org.grove.guard.fw.NetStatus.upstream(this) + " → Groveguard", run),
+                    new org.grove.guard.ui.FlowView.Lane("Filtered · " + nf, org.grove.guard.fw.NetStatus.upstream(this) + " → Groveguard · today", run).badge(run || dc[1] > 0 ? nbk : null),
                     new org.grove.guard.ui.FlowView.Lane("Not filtered", other, !run)));
             cc.addView(Ui.text(this, "Apps (VPN)", 12, p.sub));
             cc.addView(new org.grove.guard.ui.FlowView(this, "Apps", "Internet",
-                    new org.grove.guard.ui.FlowView.Lane("Through VPN", run ? (nb > 0 ? "All but " + nb + " apps" : "All apps") : "VPN off", run),
-                    new org.grove.guard.ui.FlowView.Lane(run ? "Bypass" : "No VPN", run ? (nb == 0 ? "No apps" : nb + (nb == 1 ? " app" : " apps")) : "All apps", !run || nb > 0)));
+                    new org.grove.guard.ui.FlowView.Lane("Through VPN", run ? (nb > 0 ? "All but " + nb + (nb == 1 ? " app" : " apps") : "All apps") + " · " + nf + " lookups" : "VPN off", run).badge(run ? nbk : null),
+                    new org.grove.guard.ui.FlowView.Lane(run ? "Bypass" : "No VPN", run ? (nb == 0 ? "No apps" : nb + (nb == 1 ? " app" : " apps") + " · not counted, they skip Groveguard") : "All apps", !run || nb > 0).icons(run ? bicons : null)));
             TextView l3 = Ui.text(this, "Only lookups pass through the VPN; the rest of your traffic goes straight to the internet.", 11, p.sub);
             l3.setPadding(0, 0, 0, Ui.dp(this, 12)); cc.addView(l3);
             cc.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openTab(1); } });

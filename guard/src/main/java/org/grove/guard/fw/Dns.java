@@ -440,11 +440,12 @@ public final class Dns {
         @Override public void onDestroy() { shutdown(); super.onDestroy(); }
 
         private void shutdown() {
-            org.grove.guard.web.HttpsProxy.stop();
+            boolean current = instance == this || instance == null; // a restart may already have the new filter running: leave its proxy alone
+            if (current) org.grove.guard.web.HttpsProxy.stop();
             try { if (pdnsWatch != null) getContentResolver().unregisterContentObserver(pdnsWatch); } catch (Exception ignored) { }
             pdnsWatch = null;
             stop = true;
-            instance = null;
+            if (instance == this) instance = null;
             try { if (tun != null) tun.close(); } catch (Exception ignored) { }
             tun = null;
             pool.shutdownNow();

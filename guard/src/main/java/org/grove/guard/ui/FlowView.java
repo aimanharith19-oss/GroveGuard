@@ -23,7 +23,12 @@ import android.view.View;
 public final class FlowView extends View {
     public static final class Lane {
         final String title, detail; final boolean on;
+        java.util.List<android.graphics.drawable.Drawable> icons; String badge;
         public Lane(String title, String detail, boolean on) { this.title = title; this.detail = detail; this.on = on; }
+        /** App icons shown after the title (e.g. the apps that bypass). */
+        public Lane icons(java.util.List<android.graphics.drawable.Drawable> i) { icons = i; return this; }
+        /** A red count on the line, e.g. "56 blocked". */
+        public Lane badge(String b) { badge = b; return this; }
     }
 
     private final String src, dst;
@@ -77,8 +82,27 @@ public final class FlowView extends View {
             tTitle.setColor(l.on ? p.text : p.sub);
             String t = TextUtils.ellipsize(l.title, tTitle, avail, TextUtils.TruncateAt.END).toString();
             String s = TextUtils.ellipsize(l.detail, tSub, avail, TextUtils.TruncateAt.END).toString();
-            if (i == 0) { cv.drawText(t, tx, y - 18 * d, tTitle); cv.drawText(s, tx, y - 5 * d, tSub); }
-            else { cv.drawText(t, tx, y + 16 * d, tTitle); cv.drawText(s, tx, y + 29 * d, tSub); }
+            float ty = i == 0 ? y - 18 * d : y + 16 * d;
+            cv.drawText(t, tx, ty, tTitle);
+            cv.drawText(s, tx, i == 0 ? y - 5 * d : y + 29 * d, tSub);
+            if (l.icons != null && !l.icons.isEmpty()) { // app icons after the title
+                float ix = tx + tTitle.measureText(t) + 6 * d, sz = 15 * d, top = ty - 12 * d;
+                int shown = 0;
+                for (android.graphics.drawable.Drawable ic : l.icons) {
+                    if (ix + sz > rx + 10 * d || shown == 6) break;
+                    ic.setBounds((int) ix, (int) top, (int) (ix + sz), (int) (top + sz));
+                    ic.draw(cv);
+                    ix += sz + 3 * d; shown++;
+                }
+                if (shown < l.icons.size()) cv.drawText("+" + (l.icons.size() - shown), ix, ty, tSub);
+            }
+            if (l.badge != null) { // red pill on the line
+                tNode.setColor(0xFFFFFFFF);
+                float bw = tNode.measureText(l.badge) + 12 * d, bx = rx - bw - 4 * d;
+                fill.setColor(p.danger);
+                cv.drawRoundRect(new RectF(bx, y - 8 * d, bx + bw, y + 8 * d), 8 * d, 8 * d, fill);
+                cv.drawText(l.badge, bx + bw / 2, y + 4 * d, tNode);
+            }
         }
         drawNode(cv, 0, cy - nh / 2, node, nh, src);
         drawNode(cv, w - node, cy - nh / 2, node, nh, dst);

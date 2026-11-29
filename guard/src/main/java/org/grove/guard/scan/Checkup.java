@@ -170,6 +170,17 @@ public final class Checkup {
         return out;
     }
 
+    /** Checks you chose to ignore (by key), and apps you trust with powerful access. */
+    public static final String IGNORED_ITEMS = "checkup_ignored_items", TRUSTED = "checkup_trusted";
+
+    public static void toggle(Context c, String pref, String v, boolean on) {
+        Set<String> s = org.grove.guard.Prefs.set(c, pref);
+        if (on) s.add(v); else s.remove(v);
+        org.grove.guard.Prefs.set(c, pref, s);
+    }
+
+    public static void unignore(Context c, String pkg) { toggle(c, "risk_ignored", pkg, false); }
+
     public static boolean ignored(Context c, String pkg) { return org.grove.guard.Prefs.set(c, "risk_ignored").contains(pkg); }
 
     public static void ignore(Context c, String pkg) {
@@ -228,7 +239,8 @@ public final class Checkup {
 
     public static final class Item {
         public String key, title, detail;
-        public int level, icon;
+        public int level, icon, pts; // pts: points it takes off the score
+        public boolean ignored;
         public List<String> pkgs = new ArrayList<>();
         /** Settings screen to fix it, or null. */
         public Intent fix;
@@ -264,8 +276,8 @@ public final class Checkup {
         String when = Build.VERSION.SECURITY_PATCH;
         if (days < 0) { up.level = INFO; up.detail = "Couldn't read the date"; }
         else if (days <= 62) { up.level = OK; up.detail = when + " · up to date"; }
-        else if (days <= 120) { up.level = WARN; up.detail = when + " · " + days + " days old — check for a system update"; penalty += 10; }
-        else { up.level = BAD; up.detail = when + " · " + days + " days old — your phone is missing fixes for known holes"; penalty += 20; }
+        else if (days <= 120) { up.level = WARN; up.detail = when + " · " + days + " days old — check for a system update"; up.pts = 10; }
+        else { up.level = BAD; up.detail = when + " · " + days + " days old — your phone is missing fixes for known holes"; up.pts = 20; }
         rep.items.add(up);
 
         // screen lock
@@ -274,7 +286,7 @@ public final class Checkup {
         lock.fix = new Intent(Settings.ACTION_SECURITY_SETTINGS);
         KeyguardManager km = c.getSystemService(KeyguardManager.class);
         if (km != null && km.isDeviceSecure()) { lock.level = OK; lock.detail = "Set"; }
-        else { lock.level = BAD; lock.detail = "No PIN, pattern or password — anyone holding the phone gets in"; penalty += 20; }
+        else { lock.level = BAD; lock.detail = "No PIN, pattern or password — anyone holding the phone gets in"; lock.pts = 20; }
         rep.items.add(lock);
 
         // risky apps
@@ -289,7 +301,7 @@ public final class Checkup {
             for (Risk r : rep.risky) names.add(r.label);
             ra.detail = (high > 0 ? high + " high risk" + (rep.risky.size() > high ? ", " + (rep.risky.size() - high) + " to check" : "") : rep.risky.size() + " to check")
                     + " · " + TextUtils.join(", ", names);
-            penalty += high * 25 + (rep.risky.size() - high) * 8;
+            ra.pts = high * 25 + (rep.risky.size() - high) * 8;
         }
         rep.items.add(ra);
 
@@ -320,7 +332,12 @@ public final class Checkup {
         rep.items.add(access(c, "sms", R.drawable.ic_bug, "Can read your SMS codes", sms, new Intent(Settings.ACTION_APPLICATION_SETTINGS)));
         rep.items.add(access(c, "install", R.drawable.ic_folder, "Can install other apps", installers, new Intent("android.settings.MANAGE_UNKNOWN_APP_SOURCES")));
         rep.items.add(access(c, "overlay", R.drawable.ic_link, "Can draw over other apps", overlay, new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)));
-        for (Item it : rep.items) if (it.level == WARN && !"patch".equals(it.key) && !"risky".equals(it.key)) penalty += 4;
+        for (Item it : rep.items) if (it.level == WARN && !"patch".equals(it.key) && !"risky".equals(it.key)) it.pts = 4;
+        Set<String> ign = org.grove.guard.Prefs.set(c, IGNORED_ITEMS);
+        for (Item it : rep.items) {
+            if (ign.contains(it.key) && it.level >= WARN) { it.ignored = true; it.level = INFO; it.detail = "Ignored by you · " + it.detail; it.pts = 0; }
+            penalty += it.pts;
+        }
 
         rep.score = Math.max(0, Math.min(100, 100 - penalty));
         last = rep;
@@ -349,8 +366,9 @@ public final class Checkup {
         it.key = key; it.icon = icon; it.title = title; it.fix = fix;
         List<String> names = new ArrayList<>();
         boolean unknown = false;
+        Set<String> trusted = org.grove.guard.Prefs.set(c, TRUSTED);
         for (String p : pkgs) {
-            if (p.equals(c.getPackageName())) continue;
+            if (p.equals(c.getPackageName()) || trusted.contains(p)) continue;
             try {
                 ApplicationInfo ai = c.getPackageManager().getApplicationInfo(p, 0);
                 if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
