@@ -181,10 +181,10 @@ fun SegmentedColumn(
     Column(modifier = modifier.padding(contentPadding)) {
         if (title.isNotEmpty()) {
             Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = PADDING_HORIZONTAL.dp, top = PADDING_VERTICAL.dp, bottom = 16.dp),
+                text = title.lowercase().replaceFirstChar { it.titlecase() }, // Groveguard's section style
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(start = 4.dp, top = PADDING_VERTICAL.dp, bottom = 8.dp),
             )
         }
 

@@ -71,10 +71,11 @@ public final class Warp {
                 org.grove.guard.Events.add(org.grove.guard.Events.FW, "WARP account created", "Free Cloudflare WARP");
                 String k = key(c);
                 if (!k.isEmpty()) setKey(c, k);
-                else refresh(c);
+                else try { refresh(c); } catch (Exception e2) { android.util.Log.w("GroveWARP", "account refresh failed", e2); }
             }
             return null;
         } catch (Exception e) {
+            android.util.Log.w("GroveWARP", "register failed", e);
             return "Couldn't reach Cloudflare WARP: " + e.getMessage();
         }
     }

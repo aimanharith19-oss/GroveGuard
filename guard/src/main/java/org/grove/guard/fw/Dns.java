@@ -424,6 +424,7 @@ public final class Dns {
                     final Context ac0 = getApplicationContext();
                     App.IO.execute(new Runnable() { @Override public void run() {
                         String err = org.grove.guard.fw.warp.Warp.ensure(ac0);
+                        android.util.Log.i("GroveWARP", "account: " + (err == null ? "ok" : err));
                         if (err == null) restart(ac0); else Events.add(Events.ERROR, "WARP couldn't start", err);
                     } });
                 }
