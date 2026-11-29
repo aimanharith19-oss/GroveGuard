@@ -1326,7 +1326,9 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             cc.addView(new org.grove.guard.ui.FlowView(this, "Apps", "Internet",
                     new org.grove.guard.ui.FlowView.Lane("Through VPN", run ? (nb > 0 ? "All but " + nb + (nb == 1 ? " app" : " apps") : "All apps") : "VPN off", run),
                     new org.grove.guard.ui.FlowView.Lane(run ? "Bypass" : "No VPN", run ? (nb == 0 ? "No apps" : nb + (nb == 1 ? " app" : " apps") + " · not counted") : "All apps", !run || nb > 0).icons(run ? bicons : null)));
-            TextView l3 = Ui.text(this, "Only lookups pass through the VPN; the rest of your traffic goes straight to the internet.", 11, p.sub);
+            org.grove.guard.fw.warp.WireGuard wq = org.grove.guard.fw.Dns.warp();
+            TextView l3 = Ui.text(this, wq != null && wq.connected() ? "Everything else goes through Cloudflare " + (org.grove.guard.fw.warp.Warp.plus(this) ? "WARP+" : "WARP") + "."
+                    : "Only lookups pass through the VPN; the rest of your traffic goes straight to the internet.", 11, p.sub);
             l3.setPadding(0, 0, 0, Ui.dp(this, 12)); cc.addView(l3);
             cc.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openTab(1); } });
             col.addView(cw);

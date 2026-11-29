@@ -101,7 +101,7 @@ public final class Warp {
     public static void refresh(Context c) throws Exception {
         String id = Prefs.str(c, ID, ""), tok = Prefs.str(c, TOKEN, "");
         JSONObject a = call("GET", "/reg/" + id + "/account", tok, null);
-        SharedPreferences.Editor e = Prefs.sp(c).edit().putBoolean(PLUS, a.optBoolean("warp_plus", false)).putString(TYPE, a.optString("account_type", "free"));
+        SharedPreferences.Editor e = Prefs.sp(c).edit().putBoolean(PLUS, a.optBoolean("warp_plus", false) && !"free".equals(a.optString("account_type", "free"))).putString(TYPE, a.optString("account_type", "free"));
         try { saveConfig(e, call("GET", "/reg/" + id, tok, null).getJSONObject("config")); } catch (Exception ignored) { }
         e.apply();
     }
