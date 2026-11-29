@@ -211,8 +211,10 @@ public final class Dns {
     /** Rebuilds the VPN so a changed app list takes effect. */
     public static void restart(final Context c) {
         if (mode(c) != FILTER || !running()) return;
-        c.stopService(new Intent(c, Service.class));
-        App.MAIN.postDelayed(new Runnable() { @Override public void run() { ensure(c); } }, 700);
+        App.MAIN.post(new Runnable() { @Override public void run() {
+            Service s = Service.instance;
+            if (s != null) s.rebuild(); else ensure(c); // new settings: rebuild the tunnel in place (stopping the service raced with starting it again)
+        } });
     }
 
     public static String apply(Context ctx, int mode) {
@@ -488,6 +490,19 @@ public final class Dns {
         }
 
         @Override public void onDestroy() { shutdown(); super.onDestroy(); }
+
+        /** Rebuilds the tunnel with the current settings (WARP, bypass apps, HTTPS filter) without stopping the service. */
+        void rebuild() {
+            stop = true;
+            App.MAIN.removeCallbacks(dailyLists);
+            if (wg != null) { wg.close(); wg = null; }
+            tunOut = null;
+            try { if (pdnsWatch != null) getContentResolver().unregisterContentObserver(pdnsWatch); } catch (Exception ignored) { }
+            pdnsWatch = null;
+            try { if (tun != null) tun.close(); } catch (Exception ignored) { }
+            tun = null;
+            start();
+        }
 
         private void shutdown() {
             boolean current = instance == this || instance == null; // a restart may already have the new filter running: leave its proxy alone
