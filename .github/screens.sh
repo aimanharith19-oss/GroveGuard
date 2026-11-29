@@ -7,7 +7,7 @@ adb logcat -c
 adb shell am start -n org.grove.guard/.MainActivity --ei tab 12 --ei dns_mode 1; sleep 12
 for h in example.com doubleclick.net; do echo "$h: $(adb shell ping -c 1 -W 4 $h 2>&1 | head -1)" >> lists.txt; done
 adb shell am start -n org.grove.guard/.MainActivity --ei tab 0; sleep 4; shot home
-adb shell input swipe 500 1500 500 700; sleep 2; shot home2
+adb shell input swipe 160 560 160 160 400; sleep 2; shot home2
 adb shell am start -n org.grove.guard/.MainActivity --ei tab 1; sleep 4; shot net
-adb shell input swipe 500 1500 500 900; sleep 2; shot net2
+adb shell input swipe 160 560 160 160 400; sleep 2; shot net2
 adb logcat -d | grep -iE "AndroidRuntime|FATAL|GroveHTTPS" -A14 | tail -60 > log.txt || true

@@ -558,31 +558,6 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         final int fwn = org.grove.guard.fw.Firewall.blockedCount(this);
         int ld = org.grove.guard.fw.Lockdown.count(this);
         final boolean rt = Prefs.on(this, Prefs.REALTIME, false);
-        // connection: which DNS the phone uses, and where lookups and apps go
-        {
-            String[] ds = org.grove.guard.fw.NetStatus.dns(this);
-            boolean run = dnsOn && org.grove.guard.fw.Dns.running();
-            String other = org.grove.guard.fw.PrivateDns.HOST.equals(org.grove.guard.fw.PrivateDns.mode(this)) ? org.grove.guard.fw.PrivateDns.host(this) : org.grove.guard.fw.NetStatus.networkDns(this);
-            if (other == null || other.isEmpty()) other = "your network's DNS";
-            int nb = org.grove.guard.fw.Dns.bypass(this).size();
-            col.addView(Ui.section(this, "Connection"));
-            LinearLayout cc = Ui.card(this);
-            TextView l1 = Ui.text(this, "Your phone uses", 12, p.sub); l1.setPadding(0, Ui.dp(this, 12), 0, 0); cc.addView(l1);
-            cc.addView(Ui.text(this, ds[0], 18, p.text));
-            TextView l2 = Ui.text(this, ds[1], 12, p.sub); l2.setPadding(0, 0, 0, Ui.dp(this, 10)); cc.addView(l2);
-            cc.addView(Ui.text(this, "Name lookups (DNS)", 12, p.sub));
-            cc.addView(new org.grove.guard.ui.FlowView(this, "Phone", "Internet",
-                    new org.grove.guard.ui.FlowView.Lane("With DNS filter", "Groveguard → " + org.grove.guard.fw.NetStatus.upstream(this), run),
-                    new org.grove.guard.ui.FlowView.Lane("Without filter", "Straight to " + other, !run)));
-            cc.addView(Ui.text(this, "Apps (VPN)", 12, p.sub));
-            cc.addView(new org.grove.guard.ui.FlowView(this, "Apps", "Internet",
-                    new org.grove.guard.ui.FlowView.Lane("Through Groveguard VPN", run ? "All apps" + (nb > 0 ? " except " + nb : "") + " · lookups checked" : "VPN is off", run),
-                    new org.grove.guard.ui.FlowView.Lane(run ? "Bypass VPN" : "No VPN", run ? (nb == 0 ? "No apps bypass" : nb + (nb == 1 ? " app" : " apps") + " skip the filter") : "All apps go direct", !run || nb > 0)));
-            TextView l3 = Ui.text(this, "Only lookups pass through the VPN; the rest of your traffic goes straight to the internet.", 11, p.sub);
-            l3.setPadding(0, 0, 0, Ui.dp(this, 12)); cc.addView(l3);
-            cc.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openTab(1); } });
-            col.addView(cc);
-        }
         col.addView(Ui.section(this, "Quick switches"));
         LinearLayout g = Ui.col(this);
         g.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
@@ -667,7 +642,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         col.addView(c);
         // HTTPS filtering (like AdGuard): browsers' HTTPS is opened with Groveguard's own certificate so each address can be checked
         final boolean hf = org.grove.guard.web.HttpsProxy.enabled(this);
-        col.addView(Ui.section(this, "HTTPS filtering"));
+        col.addView(Ui.section(this, "Filter inside web pages"));
         LinearLayout hc = Ui.card(this);
         int[] hn = org.grove.guard.web.HttpsProxy.counts();
         hc.addView(Ui.item(this, R.drawable.ic_lock, "Filter HTTPS in browsers", !hf ? "Off — block ads inside pages, not just whole sites (needs the DNS filter and Groveguard's certificate)"
@@ -1183,6 +1158,31 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             }
         }
         col.addView(hero);
+        // connection: which DNS the phone uses, and where lookups and apps go
+        {
+            String[] ds = org.grove.guard.fw.NetStatus.dns(this);
+            boolean run = org.grove.guard.fw.Dns.mode(this) == org.grove.guard.fw.Dns.FILTER && org.grove.guard.fw.Dns.running();
+            String other = org.grove.guard.fw.PrivateDns.HOST.equals(org.grove.guard.fw.PrivateDns.mode(this)) ? org.grove.guard.fw.PrivateDns.host(this) : org.grove.guard.fw.NetStatus.networkDns(this);
+            if (other == null || other.isEmpty()) other = "your network's DNS";
+            int nb = org.grove.guard.fw.Dns.bypass(this).size();
+            col.addView(Ui.section(this, "Connection"));
+            LinearLayout cc = Ui.card(this);
+            TextView l1 = Ui.text(this, "Your phone uses", 12, p.sub); l1.setPadding(0, Ui.dp(this, 12), 0, 0); cc.addView(l1);
+            cc.addView(Ui.text(this, ds[0], 18, p.text));
+            TextView l2 = Ui.text(this, ds[1], 12, p.sub); l2.setPadding(0, 0, 0, Ui.dp(this, 10)); cc.addView(l2);
+            cc.addView(Ui.text(this, "Name lookups (DNS)", 12, p.sub));
+            cc.addView(new org.grove.guard.ui.FlowView(this, "Phone", "Internet",
+                    new org.grove.guard.ui.FlowView.Lane("With DNS filter", "Groveguard → " + org.grove.guard.fw.NetStatus.upstream(this), run),
+                    new org.grove.guard.ui.FlowView.Lane("Without filter", "Straight to " + other, !run)));
+            cc.addView(Ui.text(this, "Apps (VPN)", 12, p.sub));
+            cc.addView(new org.grove.guard.ui.FlowView(this, "Apps", "Internet",
+                    new org.grove.guard.ui.FlowView.Lane("Through Groveguard VPN", run ? "All apps" + (nb > 0 ? " except " + nb : "") + " · lookups checked" : "VPN is off", run),
+                    new org.grove.guard.ui.FlowView.Lane(run ? "Bypass VPN" : "No VPN", run ? (nb == 0 ? "No apps bypass" : nb + (nb == 1 ? " app" : " apps") + " skip the filter") : "All apps go direct", !run || nb > 0)));
+            TextView l3 = Ui.text(this, "Only lookups pass through the VPN; the rest of your traffic goes straight to the internet.", 11, p.sub);
+            l3.setPadding(0, 0, 0, Ui.dp(this, 12)); cc.addView(l3);
+            cc.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openTab(1); } });
+            col.addView(cc);
+        }
 
         // needs attention (from the checkup)
         org.grove.guard.scan.Checkup.Report cr = org.grove.guard.scan.Checkup.last();
