@@ -51,6 +51,8 @@ public final class FlowView extends View {
         dot.setColor(p.primary);
     }
 
+    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) invalidate(); }
+
     @Override protected void onMeasure(int w, int h) {
         setMeasuredDimension(MeasureSpec.getSize(w), (int) (128 * d));
     }
@@ -108,7 +110,7 @@ public final class FlowView extends View {
         }
         drawNode(cv, 0, cy - nh / 2, node, nh, src);
         drawNode(cv, w - node, cy - nh / 2, node, nh, dst);
-        if (any) { phase += 0.025f; postInvalidateOnAnimation(); }
+        if (any && isShown() && hasWindowFocus()) { phase += 0.05f; postInvalidateDelayed(40); } // ~25 fps, only while you can see it
     }
 
     private void drawNode(Canvas cv, float x, float y, float w, float h, String label) {

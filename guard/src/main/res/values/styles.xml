@@ -22,4 +22,9 @@
         <item name="android:colorAccent">#00CC6A</item>
         <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
     </style>
+    <!-- Dialogs: quick scale-and-fade in, shrink-and-fade out (no jump). -->
+    <style name="GGDialogAnim">
+        <item name="android:windowEnterAnimation">@anim/gg_in</item>
+        <item name="android:windowExitAnimation">@anim/gg_out</item>
+    </style>
 </resources>

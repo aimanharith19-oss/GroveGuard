@@ -240,13 +240,26 @@ public class ActivityPage {
         LinearLayout it = Ui.item(a, 0, r.title, r.detail, null, "site".equals(r.kind) || "ad".equals(r.kind) || "dns".equals(r.kind) || "next".equals(r.kind) ? new View.OnClickListener() {
             @Override public void onClick(View v) { siteMenu(r); }
         } : null);
-        it.addView(Ui.badge(a, ic, fg, 0, 32), 0);
+        int fam = fg == p.danger || r.blocked ? Ui.RED : fg == p.warn ? Ui.ORANGE : fg == p.primary ? Ui.GREEN
+                : ic == R.drawable.ic_wall ? Ui.VIOLET : ic == R.drawable.ic_refresh ? Ui.ORANGE : Ui.BLUE;
+        int[] tn = Ui.tone(fam);
+        it.addView(Ui.badge(a, ic, tn[0], tn[1], 34), 0);
         ((LinearLayout.LayoutParams) it.getChildAt(0).getLayoutParams()).rightMargin = Ui.dp(a, 14);
         TextView sub = Ui.subOf(it);
         if (sub != null && r.blocked && !"ad".equals(r.kind)) sub.setTextColor(p.danger);
-        TextView t = Ui.text(a, when, 12, p.sub);
-        t.setPadding(Ui.dp(a, 8), 0, 0, 0);
-        it.addView(t);
+        LinearLayout side = Ui.col(a);
+        side.setGravity(android.view.Gravity.END);
+        TextView t = Ui.text(a, when, 11.5f, p.sub);
+        side.addView(t);
+        if (r.kind != null && !"ad".equals(r.kind)) { // a small status chip: blocked (red) or allowed (green)
+            TextView chip = Ui.text(a, r.blocked ? "blocked" : "allowed", 10.5f, Ui.tone(r.blocked ? Ui.RED : Ui.GREEN)[0]);
+            chip.setBackground(Ui.round(Ui.tone(r.blocked ? Ui.RED : Ui.GREEN)[1], Ui.dp(a, 9)));
+            chip.setPadding(Ui.dp(a, 7), Ui.dp(a, 1), Ui.dp(a, 7), Ui.dp(a, 2));
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2); cl.topMargin = Ui.dp(a, 3);
+            side.addView(chip, cl);
+        }
+        side.setPadding(Ui.dp(a, 8), 0, 0, 0);
+        it.addView(side);
         return it;
     }
 

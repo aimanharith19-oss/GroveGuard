@@ -43,7 +43,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     private static final String[] TABS = {"Home", "Network", "Apps", "Activity"};
     private static final int[] TAB_ICONS = {R.drawable.ic_shield, R.drawable.ic_globe, R.drawable.ic_apps, R.drawable.ic_history};
     static final int TAB_SETTINGS = 7, TAB_WEB = 8, TAB_CHECKUP = 9, TAB_LOCKDOWN = 10, TAB_RISK = 11, TAB_DNS = 12;
-    public static final int TAB_PDNS = 13, TAB_NEXTDNS = 14, TAB_INSTALLER = 15, TAB_DNSLISTS = 16, TAB_BYPASS = 17, TAB_FIREWALL = 18, TAB_SCANNING = 19;
+    public static final int TAB_PDNS = 13, TAB_NEXTDNS = 14, TAB_INSTALLER = 15, TAB_DNSLISTS = 16, TAB_BYPASS = 17, TAB_FIREWALL = 18, TAB_SCANNING = 19, TAB_BATTERY = 20;
     private int subParent = 0, appsSub = 0; // where a sub-page goes back to; Apps tab: 0 installed, 1 background
     private String riskPkg;
     private org.grove.guard.ui.HistoryPage historyPage;
@@ -414,7 +414,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         shownTab = tab;
         page.setTranslationX(dir * Ui.dp(this, 40)); // Fluent page slide: short, quick, decelerating
         page.setAlpha(0f);
-        page.animate().translationX(0).alpha(1f).setDuration(250).setInterpolator(Ui.FLUENT).start();
+        page.animate().translationX(0).alpha(1f).setDuration(200).setInterpolator(Ui.FLUENT).withLayer().start(); // drawn as one layer: no stutter
         if (items != null) Ui.feather(items);
     }
 
@@ -468,6 +468,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         if (tab == 0) buildProtect(col);
         else if (tab == 1) buildNetwork(col);
         else if (tab == TAB_SCANNING) buildScanning(col);
+        else if (tab == TAB_BATTERY) buildBattery(col);
         else if (tab == 3) { if (activityPage == null) activityPage = new org.grove.guard.ui.ActivityPage(this); activityPage.build(col); }
         else if (tab == TAB_WEB) { if (webPage == null) webPage = new org.grove.guard.ui.WebPage(this); webPage.build(col); }
         else if (tab == TAB_CHECKUP) buildCheckup(col);
@@ -559,14 +560,22 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         final int fwn = org.grove.guard.fw.Firewall.blockedCount(this);
         int ld = org.grove.guard.fw.Lockdown.count(this);
         final boolean rt = Prefs.on(this, Prefs.REALTIME, false);
+        final boolean warp = org.grove.guard.fw.warp.Warp.on(this), https = org.grove.guard.web.HttpsProxy.enabled(this);
+        // quick switches: icon tiles, coloured when on
         col.addView(Ui.section(this, "Quick switches"));
-        LinearLayout g = Ui.col(this);
-        g.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
-        LinearLayout r1 = Ui.row(this), r2 = Ui.row(this);
-        r1.addView(tile("DNS filter", dnsOn ? (org.grove.guard.fw.Dns.running() ? "On" : "Starting…") : "Off", dnsOn, new Runnable() { @Override public void run() { setDnsMode(dnsOn ? org.grove.guard.fw.Dns.OFF : org.grove.guard.fw.Dns.FILTER); } }));
-        r1.addView(tile("Firewall", fwn + (fwn == 1 ? " app cut off" : " apps cut off"), fwn > 0, new Runnable() { @Override public void run() { openSub(TAB_FIREWALL); } }));
-        r2.addView(tile("Lockdown", ld == 0 ? "Off" : ld + " of 4 on", ld > 0, new Runnable() { @Override public void run() { openSub(TAB_LOCKDOWN); } }));
-        r2.addView(tile("Realtime scan", rt ? "On" : "Off", rt, new Runnable() {
+        android.widget.GridLayout g = new android.widget.GridLayout(this);
+        g.setColumnCount(4);
+        g.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 12), 0);
+        g.addView(iconTile(R.drawable.ic_shield_check, "DNS filter", dnsOn, Ui.GREEN, new Runnable() { @Override public void run() { setDnsMode(dnsOn ? org.grove.guard.fw.Dns.OFF : org.grove.guard.fw.Dns.FILTER); } }));
+        g.addView(iconTile(R.drawable.ic_globe, "WARP", warp, Ui.BLUE, new Runnable() { @Override public void run() {
+            if (Build.VERSION.SDK_INT < 28) { Ui.toast(MainActivity.this, "WARP needs Android 9 or newer"); return; }
+            Prefs.set(MainActivity.this, org.grove.guard.fw.warp.Warp.ON, !warp);
+            if (!warp && !dnsOn) setDnsMode(org.grove.guard.fw.Dns.FILTER); else org.grove.guard.fw.Dns.restart(MainActivity.this);
+            show(); } }));
+        g.addView(iconTile(R.drawable.ic_lock, "HTTPS", https, Ui.VIOLET, new Runnable() { @Override public void run() { openTab(1); } }));
+        g.addView(iconTile(R.drawable.ic_block, "Firewall", fwn > 0, Ui.RED, new Runnable() { @Override public void run() { openSub(TAB_FIREWALL); } }));
+        g.addView(iconTile(R.drawable.ic_shield, "Lockdown", ld > 0, Ui.VIOLET, new Runnable() { @Override public void run() { openSub(TAB_LOCKDOWN); } }));
+        g.addView(iconTile(R.drawable.ic_search, "Realtime", rt, Ui.GREEN, new Runnable() {
             @Override public void run() {
                 boolean on = !Prefs.on(MainActivity.this, Prefs.REALTIME, false);
                 Prefs.set(MainActivity.this, Prefs.REALTIME, on);
@@ -575,32 +584,69 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 show();
             }
         }));
-        g.addView(r1);
-        g.addView(r2);
+        g.addView(iconTile(R.drawable.ic_apps, "Install app", true, Ui.ORANGE, new Runnable() { @Override public void run() { pickApk(); } }));
+        g.addView(iconTile(R.drawable.ic_link, "Check link", true, Ui.BLUE, new Runnable() { @Override public void run() { checkLinkPrompt(); } }));
         col.addView(g);
-        // today
+        // today: three numbers with icons, then blocks over the day
         long[] d = Stats.dnsCounts(this);
         col.addView(Ui.section(this, "Today"));
-        LinearLayout tc = Ui.card(this);
         LinearLayout nums = Ui.row(this);
-        nums.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 6));
-        nums.addView(stat(NumberFormat.getInstance().format(d[1]), "lookups blocked"), Ui.lpW(1));
-        nums.addView(stat(NumberFormat.getInstance().format(d[0]), "lookups checked"), Ui.lpW(1));
-        nums.addView(stat(String.valueOf(fwn), "apps cut off"), Ui.lpW(1));
-        tc.addView(nums);
+        nums.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
+        nums.addView(statTile(R.drawable.ic_block, Ui.RED, NumberFormat.getInstance().format(d[1]), "blocked"));
+        nums.addView(statTile(R.drawable.ic_globe, Ui.GREEN, NumberFormat.getInstance().format(d[0]), "lookups"));
+        nums.addView(statTile(R.drawable.ic_apps, Ui.ORANGE, String.valueOf(fwn), "apps cut off"));
+        col.addView(nums);
+        LinearLayout ch = Ui.card(this);
+        LinearLayout chIn = Ui.col(this);
+        chIn.setBackground(Ui.layer(this, Ui.LAYER));
+        chIn.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
+        TextView ct = Ui.text(this, "Blocked today", 13, p.text); ct.setTypeface(Ui.semibold()); chIn.addView(ct);
+        long[] hr = Stats.hourly(this), two = new long[12];
+        for (int i = 0; i < 24; i++) two[i / 2] += hr[i];
+        chIn.addView(new org.grove.guard.ui.Charts.Bars(this, two, new String[]{"12 am", "6 am", "12 pm", "6 pm"}, Ui.tone(Ui.GREEN)[0], Ui.tone(Ui.RED)[0]));
         StringBuilder top = new StringBuilder();
-        for (Object[] t : Stats.top(this, 4)) { if (top.length() > 0) top.append(" · "); top.append(t[0]).append(' ').append(NumberFormat.getInstance().format(t[1])); }
-        String foot = top.length() > 0 ? "Most blocked by: " + top : !dnsOn ? "Turn on the DNS filter to block ads, trackers and dangerous sites in every app." : "";
-        if (!foot.isEmpty()) { TextView tt = Ui.text(this, foot, 12, p.sub); tt.setPadding(0, 0, 0, Ui.dp(this, 10)); tc.addView(tt); }
-        col.addView(tc);
-        // shortcuts
-        col.addView(Ui.section(this, "Shortcuts"));
-        LinearLayout s = Ui.card(this);
-        s.addView(Ui.item(this, R.drawable.ic_shield_check, "Security checkup", cr == null ? "Checking…" : "Score " + cr.score + " of 100", null, new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_CHECKUP); } }));
-        s.addView(Ui.item(this, R.drawable.ic_apps, "Install an app", "Pick an APK: Groveguard checks it first", null, new View.OnClickListener() { @Override public void onClick(View v) { pickApk(); } }));
-        s.addView(Ui.item(this, R.drawable.ic_settings, "Installer settings", "Install mode, options, uninstalling", null, new View.OnClickListener() { @Override public void onClick(View v) { openInstaller(); } }));
-        s.addView(Ui.item(this, R.drawable.ic_link, "Check a link", "Is this site safe?", null, new View.OnClickListener() { @Override public void onClick(View v) { checkLinkPrompt(); } }));
-        col.addView(s);
+        for (Object[] t : Stats.top(this, 3)) { if (top.length() > 0) top.append(" · "); top.append(t[0]).append(' ').append(NumberFormat.getInstance().format(t[1])); }
+        if (top.length() > 0) { TextView tt = Ui.text(this, "Top: " + top, 11.5f, p.sub); tt.setPadding(0, Ui.dp(this, 4), 0, 0); chIn.addView(tt); }
+        else if (!dnsOn) { TextView tt = Ui.text(this, "Turn on the DNS filter to start blocking.", 11.5f, p.sub); chIn.addView(tt); }
+        ch.addView(chIn);
+        col.addView(ch);
+    }
+
+    /** A square switch tile: coloured icon, label underneath; faded when off. */
+    private View iconTile(int icon, String label, boolean on, int family, final Runnable r) {
+        LinearLayout t = Ui.col(this);
+        t.setGravity(Gravity.CENTER_HORIZONTAL);
+        t.setPadding(Ui.dp(this, 4), Ui.dp(this, 12), Ui.dp(this, 4), Ui.dp(this, 10));
+        t.setBackground(Ui.layer(this, Ui.LAYER));
+        int[] tn = on ? Ui.tone(family) : new int[]{Ui.DIM, Ui.LIGHT ? 0xFFEDEDED : 0xFF383838};
+        t.addView(Ui.badge(this, icon, tn[0], tn[1], 40));
+        TextView l = Ui.text(this, label, 11.5f, on ? p.text : p.sub);
+        l.setGravity(Gravity.CENTER); l.setMaxLines(1); l.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        l.setPadding(0, Ui.dp(this, 6), 0, 0);
+        t.addView(l);
+        t.setContentDescription(label + (on ? ", on" : ", off"));
+        t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); r.run(); } });
+        android.widget.GridLayout.LayoutParams gl = new android.widget.GridLayout.LayoutParams(android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f), android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f));
+        gl.width = 0;
+        gl.setMargins(Ui.dp(this, 2), Ui.dp(this, 2), Ui.dp(this, 2), Ui.dp(this, 2));
+        t.setLayoutParams(gl);
+        return t;
+    }
+
+    /** A number tile with a small coloured icon. */
+    private View statTile(int icon, int family, String big, String small) {
+        LinearLayout c = Ui.col(this);
+        c.setBackground(Ui.layer(this, Ui.LAYER));
+        c.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10));
+        int[] tn = Ui.tone(family);
+        c.addView(Ui.badge(this, icon, tn[0], tn[1], 28));
+        TextView b = Ui.text(this, big, 18, p.text);
+        b.setTypeface(Ui.semibold()); b.setPadding(0, Ui.dp(this, 6), 0, 0); b.setMaxLines(1);
+        c.addView(b);
+        c.addView(Ui.text(this, small, 11.5f, p.sub));
+        LinearLayout.LayoutParams lp = Ui.lpW(1); lp.setMargins(Ui.dp(this, 2), 0, Ui.dp(this, 2), 0);
+        c.setLayoutParams(lp);
+        return c;
     }
 
     private View stat(String big, String small) {
@@ -626,6 +672,25 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         final boolean filter = dm == org.grove.guard.fw.Dns.FILTER;
         final boolean pd = org.grove.guard.fw.PrivateDns.on(this);
         col.addView(pageHeader(this, "Network", "Ads, trackers, dangerous sites, and which apps may use the internet"));
+        { // the route your traffic takes, as a picture
+            org.grove.guard.fw.warp.WireGuard wr = org.grove.guard.fw.Dns.warp();
+            boolean wOk = wr != null && wr.connected(), runF = filter && org.grove.guard.fw.Dns.running();
+            long[] dc = Stats.dnsCounts(this);
+            java.util.List<String> nm = new java.util.ArrayList<>(), nt = new java.util.ArrayList<>();
+            java.util.List<int[]> tn = new java.util.ArrayList<>();
+            nm.add("Phone"); nt.add(null); tn.add(Ui.tone(Ui.GREEN));
+            if (runF) { nm.add("Filter"); nt.add(NumberFormat.getInstance().format(dc[1]) + " blocked"); tn.add(Ui.tone(Ui.GREEN)); }
+            if (org.grove.guard.web.HttpsProxy.enabled(this) && runF) { nm.add("HTTPS"); nt.add("pages cleaned"); tn.add(Ui.tone(Ui.VIOLET)); }
+            if (wOk) { nm.add(org.grove.guard.fw.warp.Warp.plus(this) ? "WARP+" : "WARP"); nt.add("↓" + android.text.format.Formatter.formatShortFileSize(this, wr.rx)); tn.add(Ui.tone(Ui.BLUE)); }
+            nm.add("Web"); nt.add(runF ? null : "not filtered"); tn.add(runF ? new int[]{p.text, Ui.LIGHT ? 0xFFEDEDED : 0xFF383838} : Ui.tone(Ui.RED));
+            LinearLayout rc = Ui.card(this);
+            LinearLayout ri = Ui.col(this);
+            ri.setBackground(Ui.layer(this, Ui.LAYER));
+            ri.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 4));
+            ri.addView(new org.grove.guard.ui.Charts.Route(this, nm.toArray(new String[0]), nt.toArray(new String[0]), tn.toArray(new int[0][])));
+            rc.addView(ri);
+            col.addView(rc);
+        }
         LinearLayout c = Ui.card(this);
         c.addView(Ui.item(this, R.drawable.ic_shield_check, "DNS filter", filter ? (org.grove.guard.fw.Dns.running() ? "Checking every lookup in every app" : "Starting…") : "Off — blocks ads, trackers and dangerous sites in all apps",
                 filter, new View.OnClickListener() { @Override public void onClick(View v) { setDnsMode(filter ? org.grove.guard.fw.Dns.OFF : org.grove.guard.fw.Dns.FILTER); } }));
@@ -937,14 +1002,85 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         boolean carries = proxy > 0 || warp > 0;
         String verdict = pct >= 3 ? "Groveguard itself is busy" : carries ? "Low — most is other apps' traffic it carries" : "Low";
         if (carries) sub.append("\nAndroid counts traffic Groveguard carries (HTTPS filtering, WARP) as Groveguard's battery use — it's really your browser's and apps' data. Turn those off to see the difference.");
+        org.grove.guard.fw.Battery.Report br = org.grove.guard.fw.Battery.last();
+        org.grove.guard.fw.Battery.App me = br == null ? null : br.find(uid);
         col.addView(Ui.section(this, "Battery"));
         LinearLayout bc = Ui.card(this);
-        bc.addView(Ui.item(this, R.drawable.ic_battery, "Battery use: " + verdict, sub.toString(), null, new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { }
-            }
+        bc.addView(Ui.item(this, R.drawable.ic_battery, me != null ? "Groveguard: " + Math.round(me.pct) + "% since charging" : "Battery use: " + verdict,
+                "CPU " + cpuTxt + " · carried " + android.text.format.Formatter.formatShortFileSize(this, net) + " · tap for every app", null, new View.OnClickListener() {
+            @Override public void onClick(View v) { openSub(TAB_BATTERY); }
         }));
         col.addView(bc);
+    }
+
+    /** Battery: which apps used the most since the last charge (bars), and how much of Groveguard's share is traffic it carries. */
+    private void buildBattery(LinearLayout col) {
+        col.addView(pageHeader(this, "Battery", "Since the last full charge"));
+        org.grove.guard.fw.Battery.Report r = org.grove.guard.fw.Battery.last();
+        if (r == null || System.currentTimeMillis() - r.time > 120_000) {
+            App.IO.execute(new Runnable() { @Override public void run() {
+                org.grove.guard.fw.Battery.read(getApplicationContext());
+                runOnUiThread(new Runnable() { @Override public void run() { if (tab == TAB_BATTERY) show(); } });
+            } });
+            if (r == null) { col.addView(Ui.text(this, "   Reading battery use…", 13, p.sub)); return; }
+        }
+        int uid = android.os.Process.myUid();
+        long cpu = android.os.Process.getElapsedCpuTime();
+        long up = Math.max(1, android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime());
+        org.grove.guard.fw.Battery.App me = r.find(uid);
+        // Groveguard's share, split into its own work and the traffic it carries
+        LinearLayout hc = Ui.card(this);
+        LinearLayout h = Ui.row(this);
+        h.setBackground(Ui.layer(this, Ui.LAYER));
+        h.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 14));
+        org.grove.guard.ui.ScoreRing ring = new org.grove.guard.ui.ScoreRing(this);
+        int pct = me == null ? -1 : (int) Math.round(me.pct);
+        ring.setScore(pct, pct >= 15 ? p.warn : p.primary);
+        h.addView(ring, new LinearLayout.LayoutParams(Ui.dp(this, 76), Ui.dp(this, 76)));
+        LinearLayout ht = Ui.col(this);
+        ht.setPadding(Ui.dp(this, 16), 0, 0, 0);
+        ht.addView(Ui.title(this, me == null ? "Groveguard" : "Groveguard · " + pct + "%", 18));
+        double radioShare = me == null || me.mah <= 0 ? 0 : me.radio / me.mah;
+        String split = me == null ? "CPU " + String.format(java.util.Locale.getDefault(), "%.1f%%", cpu * 100f / up) + " of one core since it started"
+                : Math.round((1 - radioShare) * 100) + "% its own work · " + Math.round(radioShare * 100) + "% network traffic it carries";
+        ht.addView(Ui.text(this, split, 12.5f, p.sub));
+        h.addView(ht, Ui.lpW(1));
+        hc.addView(h);
+        col.addView(hc);
+        if (r.error != null) {
+            LinearLayout ec = Ui.card(this);
+            if ("shizuku".equals(r.error)) ec.addView(Ui.item(this, R.drawable.ic_battery, "See every app's battery use", "Start Shizuku (or allow root) so Groveguard can read Android's battery stats", null, new View.OnClickListener() {
+                @Override public void onClick(View v) { openSub(TAB_FIREWALL); }
+            }));
+            else ec.addView(Ui.item(this, R.drawable.ic_battery, "No battery stats yet", r.error, null, null));
+            col.addView(ec);
+            return;
+        }
+        col.addView(Ui.section(this, "Most battery"));
+        java.util.List<org.grove.guard.ui.Charts.Ranked.Row> rows = new java.util.ArrayList<>();
+        int[] fam = {Ui.BLUE, Ui.RED, Ui.VIOLET, Ui.ORANGE, Ui.GREEN};
+        if (r.screen > 0) rows.add(new org.grove.guard.ui.Charts.Ranked.Row(Ui.badgeDrawable(this, R.drawable.ic_battery, Ui.tone(Ui.ORANGE)), "Screen", (float) r.screen, Math.round(r.screen * 100 / Math.max(1, r.total)) + "%", Ui.tone(Ui.ORANGE)[0]));
+        int n = 0;
+        for (org.grove.guard.fw.Battery.App a : r.apps) {
+            if (n >= 10) break;
+            android.graphics.drawable.Drawable ic = null;
+            if (a.pkg != null) try { ic = getPackageManager().getApplicationIcon(a.pkg); } catch (Exception ignored) { }
+            int color = a.uid == uid ? Ui.tone(Ui.GREEN)[0] : Ui.tone(fam[n % fam.length])[0];
+            rows.add(new org.grove.guard.ui.Charts.Ranked.Row(ic, a.name, (float) a.mah, (a.pct < 1 ? "<1" : String.valueOf(Math.round(a.pct))) + "%", color));
+            n++;
+        }
+        LinearLayout lc = Ui.card(this);
+        LinearLayout li = Ui.col(this);
+        li.setBackground(Ui.layer(this, Ui.LAYER));
+        li.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10));
+        li.addView(new org.grove.guard.ui.Charts.Ranked(this, rows));
+        lc.addView(li);
+        col.addView(lc);
+        if (org.grove.guard.web.HttpsProxy.enabled(this) || org.grove.guard.fw.warp.Warp.on(this)) {
+            LinearLayout tc = Ui.card(this);
+            tc.addView(Ui.item(this, R.drawable.ic_bolt, "Why Groveguard looks high", "HTTPS filtering and WARP carry your browser's and apps' data, so Android counts that data as Groveguard's. Turn them off to move it back.", null, null));
+            col.addView(tc);
+        }
     }
 
     /** Tapping a checkup item: fix it in Settings, trust some of its apps, or ignore the check. */

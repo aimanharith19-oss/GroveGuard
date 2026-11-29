@@ -34,6 +34,8 @@ public final class Stats {
     private static long queriesToday, blockedToday, queriesTotal, blockedTotal;
     private static final Map<String, Long> srcToday = new HashMap<>(), srcTotal = new HashMap<>();
     private static boolean flushPending;
+    /** Blocked lookups per hour of today (for the Home chart). */
+    private static final long[] hours = new long[24];
 
     private static String today() { return new SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(new Date()); }
 
@@ -48,6 +50,9 @@ public final class Stats {
         queriesTotal = s.getLong("q_total", 0); blockedTotal = s.getLong("b_total", 0);
         read(s.getString("src_today", "{}"), srcToday);
         read(s.getString("src_total", "{}"), srcTotal);
+        String hs = s.getString("hours", "");
+        String[] hp = hs.split(",");
+        for (int i = 0; i < 24 && i < hp.length; i++) try { hours[i] = Long.parseLong(hp[i]); } catch (Exception ignored) { }
         roll();
     }
 
@@ -58,7 +63,7 @@ public final class Stats {
 
     private static void roll() {
         String t = today();
-        if (!t.equals(day)) { day = t; queriesToday = 0; blockedToday = 0; srcToday.clear(); }
+        if (!t.equals(day)) { day = t; queriesToday = 0; blockedToday = 0; srcToday.clear(); java.util.Arrays.fill(hours, 0); }
     }
 
     /** A short name for what blocked a lookup: the list's name, or "18+ list", "Dangerous sites", "Your block list", "Web filter lists". */
@@ -78,6 +83,7 @@ public final class Stats {
         queriesToday++; queriesTotal++;
         if (blocked) {
             blockedToday++; blockedTotal++;
+            hours[java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)]++;
             if (source != null) { inc(srcToday, source); inc(srcTotal, source); }
         }
         scheduleFlush(c);
@@ -100,7 +106,20 @@ public final class Stats {
         sp(c).edit().putString("day", day).putLong("q_today", queriesToday).putLong("b_today", blockedToday)
                 .putLong("q_total", queriesTotal).putLong("b_total", blockedTotal)
                 .putString("src_today", new JSONObject(new HashMap<String, Object>(srcToday)).toString())
-                .putString("src_total", new JSONObject(new HashMap<String, Object>(srcTotal)).toString()).apply();
+                .putString("src_total", new JSONObject(new HashMap<String, Object>(srcTotal)).toString())
+                .putString("hours", joinHours()).apply();
+    }
+
+    private static String joinHours() {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < 24; i++) { if (i > 0) b.append(','); b.append(hours[i]); }
+        return b.toString();
+    }
+
+    /** Blocked lookups in each hour of today (index 0 = midnight). */
+    public static synchronized long[] hourly(Context c) {
+        load(c); roll();
+        return hours.clone();
     }
 
     public static synchronized long[] dnsCounts(Context c) {
@@ -132,7 +151,7 @@ public final class Stats {
     public static synchronized void reset(Context c) {
         load(c);
         queriesToday = blockedToday = queriesTotal = blockedTotal = 0;
-        srcToday.clear(); srcTotal.clear();
+        srcToday.clear(); srcTotal.clear(); java.util.Arrays.fill(hours, 0);
         save(c);
         StatusProvider.changed(c);
     }

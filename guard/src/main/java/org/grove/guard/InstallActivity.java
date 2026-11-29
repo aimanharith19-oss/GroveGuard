@@ -58,6 +58,15 @@ import java.util.zip.ZipFile;
  * Install button. With Shizuku it installs directly (works with Lockdown on); otherwise through Android's installer.
  */
 public class InstallActivity extends Activity {
+    private boolean closing;
+
+    /** Closes the pop-up with its shrink-and-fade instead of vanishing. */
+    @Override public void finish() {
+        if (closing) { super.finish(); return; }
+        closing = true;
+        Ui.dismiss(this, new Runnable() { @Override public void run() { InstallActivity.super.finish(); } });
+    }
+
     /** The installer that does the actual installing (InstallerX, built in and renamed to Groveguard). */
     static final String INSTALLER = "org.grove.guard.installer.ui.activity.InstallerActivity";
 

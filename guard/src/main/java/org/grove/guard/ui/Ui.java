@@ -185,13 +185,13 @@ public final class Ui {
 
     /** Fluent entrance: items rise 24dp and fade in, one shortly after another. */
     public static void feather(ViewGroup g) {
-        int n = Math.min(g.getChildCount(), 14);
+        int n = Math.min(g.getChildCount(), 8); // only what's on screen: fewer animations, no stutter
         float dy = dp(g.getContext(), 24);
         for (int i = 0; i < n; i++) {
             View v = g.getChildAt(i);
             v.setAlpha(0f);
             v.setTranslationY(dy);
-            v.animate().alpha(1f).translationY(0).setStartDelay(i * 25L).setDuration(333).setInterpolator(FLUENT).start();
+            v.animate().alpha(1f).translationY(0).setStartDelay(i * 20L).setDuration(260).setInterpolator(FLUENT).withLayer().start();
         }
     }
 
@@ -266,6 +266,41 @@ public final class Ui {
         return l;
     }
 
+    // colour families for icon tiles: {light fg, light bg, dark fg, dark bg}
+    private static final int[][] TONES = {
+            {0xFF0F7B3F, 0xFFD7EFE1, 0xFF5BD38F, 0xFF1F3D2B}, // green: protection
+            {0xFF0063B1, 0xFFDBEAF7, 0xFF6CB8FF, 0xFF14304A}, // blue: network
+            {0xFF6B4BB8, 0xFFE8E1F7, 0xFFB9A0FF, 0xFF2F2648}, // violet: privacy
+            {0xFFB85C00, 0xFFFDEBD6, 0xFFFFB35C, 0xFF3E2B14}, // orange: power, time, warnings
+            {0xFFC42B1C, 0xFFFBE0DD, 0xFFFF8A7A, 0xFF43201C}}; // red: blocking, threats
+    public static final int GREEN = 0, BLUE = 1, VIOLET = 2, ORANGE = 3, RED = 4;
+
+    /** {fg, bg} of a colour family in the current theme. */
+    public static int[] tone(int family) { int[] t = TONES[family]; return LIGHT ? new int[]{t[0], t[1]} : new int[]{t[2], t[3]}; }
+
+    /** Picks an icon tile's colour from what the icon shows. */
+    public static int[] tone(Context c, int res) {
+        String n;
+        try { n = c.getResources().getResourceEntryName(res); } catch (Exception e) { n = ""; }
+        int f;
+        if (n.matches(".*(block|close|delete|bug|danger|virus|fire|deny|ban).*")) f = RED;
+        else if (n.matches(".*(lock|key|admin|privacy|eye|finger|hide|incognito).*")) f = VIOLET;
+        else if (n.matches(".*(globe|wifi|dns|net|cloud|link|web|vpn|world|signal).*")) f = BLUE;
+        else if (n.matches(".*(batt|bolt|warn|bell|clock|history|time|alert|notif|update|refresh).*")) f = ORANGE;
+        else if (n.matches(".*(shield|check|scan|safe|ok|guard).*")) f = GREEN;
+        else f = Math.abs(n.hashCode()) % 5;
+        return tone(f);
+    }
+
+    /** An icon on a rounded coloured square, as a Drawable (for charts). */
+    public static Drawable badgeDrawable(Context c, int res, int[] tone) {
+        GradientDrawable bg = round(tone[1], dp(c, 6));
+        Drawable g = c.getDrawable(res).mutate(); g.setTint(tone[0]);
+        android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new Drawable[]{bg, g});
+        int in = dp(c, 4); ld.setLayerInset(1, in, in, in, in);
+        return ld;
+    }
+
     public static ImageView icon(Context c, int res, int tint, int sizeDp) {
         ImageView iv = new ImageView(c);
         Drawable d = c.getDrawable(res).mutate();
@@ -328,9 +363,10 @@ public final class Ui {
         rlp.bottomMargin = dp(c, 4);
         r.setLayoutParams(rlp);
         if (iconRes != 0) {
-            View ic = icon(c, iconRes, FG, 20);
+            int[] t = tone(c, iconRes);
+            View ic = badge(c, iconRes, t[0], t[1], 36);
             r.addView(ic);
-            ((LinearLayout.LayoutParams) ic.getLayoutParams()).rightMargin = dp(c, 16);
+            ((LinearLayout.LayoutParams) ic.getLayoutParams()).rightMargin = dp(c, 14);
         }
         LinearLayout t = col(c);
         TextView tt = text(c, lower(title), 15, FG);
@@ -445,7 +481,7 @@ public final class Ui {
                     w.setBackgroundDrawable(new android.graphics.drawable.InsetDrawable(layer(c, LAYER), dp(c, 20), 0, dp(c, 20), 0));
                     w.setGravity(Gravity.CENTER);
                     w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    w.setWindowAnimations(0);
+                    w.setWindowAnimations(org.grove.guard.R.style.GGDialogAnim);
                     w.setDimAmount(0.55f);
                     w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                             | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
@@ -639,8 +675,19 @@ public final class Ui {
         a.setContentView(root);
         root.setAlpha(0f);
         root.animate().alpha(1f).setDuration(167).start();
-        box.setScaleX(1.05f); box.setScaleY(1.05f); box.setAlpha(0f);
-        box.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(250).setInterpolator(FLUENT).start();
+        box.setScaleX(0.94f); box.setScaleY(0.94f); box.setAlpha(0f);
+        box.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(220).setInterpolator(FLUENT).withLayer().start();
         return col;
+    }
+
+    /** Closes a {@link #popup} or {@link #sheet} smoothly (shrink and fade), then runs done (usually finish()). */
+    public static void dismiss(final android.app.Activity a, final Runnable done) {
+        ViewGroup content = a.findViewById(android.R.id.content);
+        View root = content == null || content.getChildCount() == 0 ? null : content.getChildAt(0);
+        if (!(root instanceof FrameLayout) || ((FrameLayout) root).getChildCount() == 0) { done.run(); return; }
+        View box = ((FrameLayout) root).getChildAt(0);
+        root.animate().alpha(0f).setDuration(140).start();
+        box.animate().scaleX(0.96f).scaleY(0.96f).alpha(0f).setDuration(140).setInterpolator(new android.view.animation.AccelerateInterpolator())
+                .withLayer().withEndAction(new Runnable() { @Override public void run() { done.run(); a.overridePendingTransition(0, 0); } }).start();
     }
 }
