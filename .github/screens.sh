@@ -10,6 +10,7 @@ for h in 1.1.1.1 example.com doubleclick.net wikipedia.org; do echo "$h: $(adb s
 adb shell am start -n org.grove.guard/.MainActivity --ei tab 1; sleep 4; shot net
 adb shell input swipe 160 560 160 160 400; sleep 2; shot net2
 adb shell am start -n org.grove.guard/.MainActivity --ei tab 0; sleep 4; shot home
+adb shell input swipe 160 560 160 200 400; sleep 2; shot home2
 adb logcat -d | grep -iE "AndroidRuntime|FATAL|GroveWARP|GroveDNS" -A8 | tail -60 > log.txt || true
 adb shell am start -n org.grove.guard/org.grove.guard.installer.ui.activity.SettingsActivity; sleep 5; shot ix1
 adb shell input swipe 160 560 160 160 400; sleep 2; shot ix2
