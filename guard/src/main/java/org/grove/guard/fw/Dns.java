@@ -425,7 +425,12 @@ public final class Dns {
                 if (org.grove.guard.fw.warp.Warp.on(this) && !warpMode) { // first time: make the free WARP account, then restart with it
                     final Context ac0 = getApplicationContext();
                     App.IO.execute(new Runnable() { @Override public void run() {
-                        String err = org.grove.guard.fw.warp.Warp.ensure(ac0);
+                        String err = null;
+                        for (int i = 0; i < 5; i++) { // the network can be busy right after the VPN starts: retry a few times
+                            err = org.grove.guard.fw.warp.Warp.ensure(ac0);
+                            if (err == null) break;
+                            try { Thread.sleep(3000L * (i + 1)); } catch (InterruptedException e) { break; }
+                        }
                         android.util.Log.i("GroveWARP", "account: " + (err == null ? "ok" : err));
                         if (err == null) restart(ac0); else Events.add(Events.ERROR, "WARP couldn't start", err);
                     } });
