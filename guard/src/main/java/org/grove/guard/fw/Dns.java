@@ -366,7 +366,7 @@ public final class Dns {
         private ParcelFileDescriptor tun;
         private Thread reader;
         private volatile boolean stop;
-        private final ExecutorService pool = Executors.newFixedThreadPool(6);
+        private final ExecutorService pool = Executors.newFixedThreadPool(32); // lookups wait on the network: many at once
         private static final String V4_ADDR = "10.111.222.1", V4_DNS = "10.111.222.2", V6_ADDR = "fd66:6767::1", V6_DNS = "fd66:6767::2";
 
         @Override public int onStartCommand(Intent i, int flags, int id) {
@@ -482,14 +482,16 @@ public final class Dns {
                 String app = appFor(p, ver, ipHdr);
                 // 1. ask your DNS provider first (its own blocking applies), 2. then Groveguard's filter checks the
                 //    name and every name the answer points to (trackers hidden behind a CNAME)
-                byte[] up = forward(q);
+                byte[] up = cached(q);
+                if (up == null) { up = forward(q); if (up != null) remember(q, up); }
                 queries++;
                 WebFilter.Verdict v = WebFilter.decideDns(this, host);
                 boolean byProvider = false;
                 if (up != null) {
                     Answer an = parse(up);
                     if (!v.block) for (String cn : an.cnames) {
-                        WebFilter.Verdict cv = WebFilter.decideDns(this, cn);
+                        String cl = DnsLists.match(this, cn); // block lists only: ad rules would catch shared CDNs and break sites
+                        WebFilter.Verdict cv = cl == null ? new WebFilter.Verdict(false, "", "") : new WebFilter.Verdict(true, "list", cl);
                         if (cv.block) { v = new WebFilter.Verdict(true, cv.kind, cv.why + " · hidden as " + cn); break; }
                     }
                     byProvider = !v.block && an.sinkholed;
@@ -497,7 +499,7 @@ public final class Dns {
                 boolean blocked = v.block || byProvider;
                 String why = v.block ? v.why : byProvider ? "blocked by " + providerName(this) : "";
                 org.grove.guard.Stats.dns(this, blocked, v.block ? org.grove.guard.Stats.source(v.kind, v.why) : byProvider ? providerName(this) : null);
-                byte[] answer = v.block ? blockedAnswer(q) : up; // the provider's own block answer passes through
+                byte[] answer = v.block ? blockedAnswer(q) : up != null ? up : failAnswer(q); // the provider's own block answer passes through; no answer → "try again" at once instead of a hang
                 if (blocked) blockedTotal++;
                 add(this, new Entry(System.currentTimeMillis(), host, type, app, blocked, why));
                 if (answer == null) return;
@@ -574,6 +576,35 @@ public final class Dns {
             return sb.toString();
         }
 
+        /** SERVFAIL: apps retry straight away instead of waiting for a timeout. */
+        private static byte[] failAnswer(byte[] q) {
+            byte[] r = q.clone();
+            r[2] = (byte) (0x80 | (q[2] & 0x01)); r[3] = (byte) 0x82;
+            for (int i = 6; i < 12; i++) r[i] = 0;
+            return r;
+        }
+
+        // a short answer cache (60 s): pages ask the same names many times
+        private static final java.util.Map<String, Object[]> CACHE = new java.util.LinkedHashMap<String, Object[]>(256, 0.75f, true) {
+            @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, Object[]> e) { return size() > 1000; }
+        };
+
+        private static String key(byte[] q) { return new String(q, 2, q.length - 2, StandardCharsets.ISO_8859_1); }
+
+        private static byte[] cached(byte[] q) {
+            Object[] e;
+            synchronized (CACHE) { e = CACHE.get(key(q)); }
+            if (e == null || System.currentTimeMillis() > (Long) e[1]) return null;
+            byte[] a = ((byte[]) e[0]).clone();
+            a[0] = q[0]; a[1] = q[1];
+            return a;
+        }
+
+        private static void remember(byte[] q, byte[] a) {
+            if (a.length < 12 || (a[3] & 0x0F) != 0) return; // only good answers
+            synchronized (CACHE) { CACHE.put(key(q), new Object[]{a, System.currentTimeMillis() + 60_000L}); }
+        }
+
         private static byte[] blockedAnswer(byte[] q) {
             byte[] r = q.clone();
             r[2] = (byte) (0x80 | (q[2] & 0x79)); // QR=1, keep opcode + RD
@@ -601,8 +632,8 @@ public final class Dns {
             HttpURLConnection con = null;
             try {
                 con = (HttpURLConnection) new URL(url).openConnection();
-                con.setConnectTimeout(5000);
-                con.setReadTimeout(5000);
+                con.setConnectTimeout(3000);
+                con.setReadTimeout(4000);
                 con.setDoOutput(true);
                 con.setRequestMethod("POST");
                 con.setRequestProperty("Content-Type", "application/dns-message");
