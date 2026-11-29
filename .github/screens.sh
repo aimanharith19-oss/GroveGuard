@@ -11,3 +11,6 @@ adb shell am start -n org.grove.guard/.MainActivity --ei tab 1; sleep 4; shot ne
 adb shell input swipe 160 560 160 160 400; sleep 2; shot net2
 adb shell am start -n org.grove.guard/.MainActivity --ei tab 0; sleep 4; shot home
 adb logcat -d | grep -iE "AndroidRuntime|FATAL|GroveWARP|GroveDNS" -A8 | tail -60 > log.txt || true
+adb shell am start -n org.grove.guard/org.grove.guard.installer.ui.activity.SettingsActivity; sleep 5; shot ix1
+adb shell input swipe 160 560 160 160 400; sleep 2; shot ix2
+adb shell input tap 160 300; sleep 3; shot ix3
