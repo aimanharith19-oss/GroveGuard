@@ -19,6 +19,10 @@ public final class NetStatus {
 
     /** {title, detail}: e.g. {"Cloudflare", "Checked by Groveguard first, then sent encrypted"}. */
     public static String[] dns(Context c) {
+        if (bypassed(c)) {
+            String h = PrivateDns.host(c);
+            return new String[]{h == null ? "Private DNS" : h, "Android's Private DNS is on, so lookups skip Groveguard's filter"};
+        }
         if (Dns.mode(c) == Dns.FILTER && Dns.running()) {
             String up = upstream(c);
             return new String[]{up, "Asked encrypted, then checked by Groveguard's filter"};
@@ -31,6 +35,21 @@ public final class NetStatus {
         boolean auto = PrivateDns.AUTO.equals(PrivateDns.mode(c));
         return new String[]{net == null ? "Your network's DNS" : net,
                 (net == null ? "From your Wi‑Fi or mobile network" : "From your Wi‑Fi or mobile network") + (auto ? " · encrypted only if it supports it" : " · not encrypted")};
+    }
+
+    /** The filter is running but Android's Private DNS (a hostname) sends lookups around it. */
+    public static boolean bypassed(Context c) {
+        return Dns.mode(c) == Dns.FILTER && Dns.running() && PrivateDns.HOST.equals(PrivateDns.mode(c));
+    }
+
+    /** "Working · last lookup 3 s ago", or why not. */
+    public static String health(Context c) {
+        if (!(Dns.mode(c) == Dns.FILTER && Dns.running())) return null;
+        if (bypassed(c)) return "Not working — Android's Private DNS goes around the filter";
+        long t = Dns.lastQuery;
+        if (t == 0) return "Waiting for the first lookup…";
+        long s = (System.currentTimeMillis() - t) / 1000;
+        return "Working · last lookup " + (s < 60 ? s + " s" : s / 60 + " min") + " ago";
     }
 
     /** The provider the filter sends lookups to. */

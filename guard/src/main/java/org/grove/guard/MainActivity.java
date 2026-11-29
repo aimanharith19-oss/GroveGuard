@@ -1205,7 +1205,9 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         // connection: which DNS the phone uses, and where lookups and apps go
         {
             String[] ds = org.grove.guard.fw.NetStatus.dns(this);
-            boolean run = org.grove.guard.fw.Dns.mode(this) == org.grove.guard.fw.Dns.FILTER && org.grove.guard.fw.Dns.running();
+            final boolean byp = org.grove.guard.fw.NetStatus.bypassed(this);
+            boolean run = org.grove.guard.fw.Dns.mode(this) == org.grove.guard.fw.Dns.FILTER && org.grove.guard.fw.Dns.running() && !byp;
+            String health = org.grove.guard.fw.NetStatus.health(this);
             String other = org.grove.guard.fw.PrivateDns.HOST.equals(org.grove.guard.fw.PrivateDns.mode(this)) ? org.grove.guard.fw.PrivateDns.host(this) : org.grove.guard.fw.NetStatus.networkDns(this);
             if (other == null || other.isEmpty()) other = "your network's DNS";
             java.util.Set<String> bp = org.grove.guard.fw.Dns.bypass(this);
@@ -1221,7 +1223,18 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             cw.addView(cc);
             TextView l1 = Ui.text(this, "Your phone uses", 12, p.sub); l1.setPadding(0, Ui.dp(this, 12), 0, 0); cc.addView(l1);
             cc.addView(Ui.text(this, ds[0], 18, p.text));
-            TextView l2 = Ui.text(this, ds[1], 12, p.sub); l2.setPadding(0, 0, 0, Ui.dp(this, 10)); cc.addView(l2);
+            TextView l2 = Ui.text(this, ds[1], 12, byp ? p.danger : p.sub); l2.setPadding(0, 0, 0, Ui.dp(this, health == null ? 10 : 2)); cc.addView(l2);
+            if (health != null) { TextView hv = Ui.text(this, (byp ? "✕ " : "● ") + health, 12, byp ? p.danger : p.primary); hv.setPadding(0, 0, 0, Ui.dp(this, 10)); cc.addView(hv); }
+            if (byp) cc.addView(stacked(Ui.bigButton(this, R.drawable.ic_shield_check, "Fix: set Private DNS to Automatic", 0, new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    org.grove.guard.fw.Dns.adoptPrivateDns(MainActivity.this); // keeps your provider: the filter asks it, encrypted
+                    if (org.grove.guard.fw.NetStatus.bypassed(MainActivity.this)) {
+                        Ui.toast(MainActivity.this, "Set Private DNS to Automatic in Settings → Network → Private DNS. Groveguard still uses your provider.");
+                        try { startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS)); } catch (Exception ignored) { }
+                    }
+                    show();
+                }
+            }), 4));
             cc.addView(Ui.text(this, "Name lookups (DNS)", 12, p.sub));
             cc.addView(new org.grove.guard.ui.FlowView(this, "Phone", "Internet",
                     new org.grove.guard.ui.FlowView.Lane("Filtered · " + nf, "Checked by Groveguard today", run).badge(run || dc[1] > 0 ? "✕ " + nbk : null),

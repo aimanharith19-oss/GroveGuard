@@ -120,7 +120,10 @@ public final class Dns {
      * and fails, so there's no internet). When it's switched on anyway, Groveguard takes that provider as the
      * filter's encrypted upstream and sets Android's switch back to Automatic. Blocking.
      */
-    static void adoptPrivateDns(Context c) {
+    /** When the filter last answered a lookup (0 = not yet). */
+    public static volatile long lastQuery;
+
+    public static void adoptPrivateDns(Context c) {
         if (mode(c) != FILTER) return;
         String m = Settings.Global.getString(c.getContentResolver(), "private_dns_mode");
         if (!"hostname".equals(m)) return;
@@ -485,7 +488,7 @@ public final class Dns {
                 //    name and every name the answer points to (trackers hidden behind a CNAME)
                 byte[] up = cached(q);
                 if (up == null) { up = forward(q); if (up != null) remember(q, up); }
-                queries++;
+                queries++; lastQuery = System.currentTimeMillis();
                 WebFilter.Verdict v = WebFilter.decideDns(this, host);
                 boolean byProvider = false;
                 if (up != null) {
