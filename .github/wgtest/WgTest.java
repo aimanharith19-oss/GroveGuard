@@ -12,7 +12,7 @@ public class WgTest {
     int code = h.getResponseCode();
     String r = new String((code >= 400 ? h.getErrorStream() : h.getInputStream()).readAllBytes(), "UTF-8");
     System.out.println("reg " + code + " " + r.replaceAll("\"token\":\"[^\"]*\"", "\"token\":\"…\"").substring(0, Math.min(900, r.length())));
-    String peer = get(r, "public_key"), v4 = get(r, "v4"), host = get(r, "host"), cid = get(r, "client_id");
+    String peer = get(r, "public_key"), v4 = "172.16.0.2", host = get(r, "host"), cid = get(r, "client_id");
     System.out.println("peer=" + peer + " v4=" + v4 + " host=" + host + " cid=" + cid);
     final Object lock = new Object(); final byte[][] got = new byte[1][];
     for (int pass = 0; pass < 2; pass++) {
