@@ -144,6 +144,7 @@ public final class HttpsProxy {
                 Head h = Head.read(cin);
                 if (h == null) return;
                 String url = "https://" + host + (port == 443 ? "" : ":" + port) + (h.target.startsWith("/") ? h.target : "/" + h.target);
+                if (h.target.startsWith(GG_PATH)) { serveOwn(c, h, cout); skipBody(cin, h); continue; } // Groveguard's own ad-hiding script
                 if (blockedReq(c, h, url, cout)) { skipBody(cin, h); continue; }
                 if (up == null || up.isClosed()) {
                     up = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault()).createSocket(connect(host, port), host, port, true); // SNI = host
@@ -151,7 +152,7 @@ public final class HttpsProxy {
                     up.startHandshake();
                     if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, up.getSession())) throw new IOException("bad certificate for " + host);
                 }
-                if (!exchange(h, cin, cout, up.getInputStream(), up.getOutputStream())) { pipe(cl, up); return; }
+                if (!exchange(h, cin, cout, up.getInputStream(), up.getOutputStream(), isPage(h) && WebFilter.enabled(c) ? c : null, host)) { pipe(cl, up); return; }
             }
         } finally { close(up); }
     }
@@ -168,7 +169,7 @@ public final class HttpsProxy {
         h.set("Connection", "close");
         try (Socket up = connect(host, port)) {
             up.setSoTimeout(120_000);
-            if (!exchange(h, cl.getInputStream(), cl.getOutputStream(), up.getInputStream(), up.getOutputStream())) pipe(cl, up);
+            if (!exchange(h, cl.getInputStream(), cl.getOutputStream(), up.getInputStream(), up.getOutputStream(), null, host)) pipe(cl, up);
         }
     }
 
@@ -180,18 +181,66 @@ public final class HttpsProxy {
         WebFilter.Verdict v = WebFilter.check(c, url, page, main, dest == null ? "request" : dest, "Browser (HTTPS filter)");
         if (!v.block) return false;
         blocked++;
-        byte[] body = main
+        boolean frame = "iframe".equals(dest) || "frame".equals(dest);
+        byte[] body = frame ? "<!doctype html><body style=display:none><script>parent.postMessage('gg-blocked','*')</script>".getBytes("UTF-8") : main
                 ? ("<!doctype html><meta name=viewport content='width=device-width'><body style='font-family:sans-serif;background:#202020;color:#fff;padding:24px'><h2>Blocked by Groveguard</h2><p>" + esc(v.why) + "</p></body>").getBytes("UTF-8")
                 : new byte[0];
-        cout.write(("HTTP/1.1 " + (main ? "403 Forbidden" : "204 No Content") + "\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + body.length + "\r\nCache-Control: no-store\r\n\r\n").getBytes("US-ASCII"));
+        cout.write(("HTTP/1.1 " + (main ? "403 Forbidden" : frame ? "200 OK" : "204 No Content") + "\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + body.length + "\r\nCache-Control: no-store\r\n\r\n").getBytes("US-ASCII"));
         cout.write(body);
         cout.flush();
         return true;
     }
 
     /** Sends one request upstream and the response back. False when the connection becomes a raw pipe (WebSocket). */
-    private static boolean exchange(Head h, InputStream cin, OutputStream cout, InputStream uin, OutputStream uout) throws IOException {
+    private static final String GG_PATH = "/__groveguard/";
+    private static final int MAX_PAGE = 6 * 1024 * 1024;
+
+    private static boolean isPage(Head h) {
+        String dest = h.get("sec-fetch-dest"), accept = h.get("accept");
+        return "GET".equals(h.method) && ("document".equals(dest) || "iframe".equals(dest) || (dest == null && accept != null && accept.contains("text/html")));
+    }
+
+    /** /__groveguard/s.js: the generic element hider (same for every site, so the browser caches it). */
+    private static void serveOwn(Context c, Head h, OutputStream out) throws IOException {
+        String js = WebFilter.surveyor(c);
+        byte[] b = (js == null ? "" : js).getBytes("UTF-8");
+        out.write(("HTTP/1.1 200 OK\r\nContent-Type: application/javascript; charset=utf-8\r\nCache-Control: public, max-age=86400\r\nContent-Length: " + b.length + "\r\n\r\n").getBytes("US-ASCII"));
+        out.write(b);
+        out.flush();
+    }
+
+    /** What goes at the top of each page: hide this site's ads, switch off ad scripts, and fold away the empty space they leave. */
+    private static byte[] inject(Context c, String host) throws IOException {
+        StringBuilder sb = new StringBuilder();
+        String css = WebFilter.css(c, host);
+        sb.append("<style id=\"gg-hide\">").append(css == null ? "" : css.replace("</", "<\\/")).append("</style>");
+        sb.append("<script>window.__ggx=").append(WebFilter.cosmeticExceptions(c, host)).append(";");
+        String sl = WebFilter.scriptlets(c, host);
+        if (sl != null) sb.append(sl.replace("</script", "<\\/script"));
+        sb.append(COLLAPSE).append("</script>");
+        sb.append("<script src=\"").append(GG_PATH).append("s.js?v=").append(WebFilter.surveyorVersion()).append("\"></script>");
+        return sb.toString().getBytes("UTF-8");
+    }
+
+    /**
+     * Folds away ad space: images and frames that were blocked disappear, and so do the boxes around them when nothing
+     * else is left inside (the empty gaps where ads were). Blocked frames tell the page through postMessage.
+     */
+    private static final String COLLAPSE = "(function(){if(window.__ggc)return;window.__ggc=1;"
+            + "function gone(e){e.style.setProperty('display','none','important');var p=e.parentElement,i=0;"
+            + "while(p&&i<4&&p!==document.body&&p!==document.documentElement){var v=false;for(var k=0;k<p.children.length;k++){var ch=p.children[k];"
+            + "if(ch.offsetWidth>0||ch.offsetHeight>0){v=true;break}}"
+            + "if(v||(p.innerText||'').trim().length>0)break;p.style.setProperty('display','none','important');p=p.parentElement;i++}}"
+            + "window.addEventListener('error',function(ev){var t=ev.target;if(t&&(t.tagName==='IMG'||t.tagName==='IFRAME'||t.tagName==='EMBED'))gone(t)},true);"
+            + "window.addEventListener('message',function(ev){if(ev.data!=='gg-blocked')return;var f=document.getElementsByTagName('iframe');"
+            + "for(var i=0;i<f.length;i++)if(f[i].contentWindow===ev.source){gone(f[i]);break}});"
+            + "function sweep(){var a=document.querySelectorAll('ins.adsbygoogle,[id^=google_ads],[id^=div-gpt-ad],[class*=ad-slot],[class*=ad-container],[class*=adunit],[data-ad-slot]');"
+            + "for(var i=0;i<a.length;i++){var e=a[i];if(e.offsetHeight<5||!(e.innerText||'').trim())gone(e)}}"
+            + "document.addEventListener('DOMContentLoaded',function(){sweep();setTimeout(sweep,1500);setTimeout(sweep,5000)});})();";
+
+    private static boolean exchange(Head h, InputStream cin, OutputStream cout, InputStream uin, OutputStream uout, Context page, String host) throws IOException {
         h.remove("proxy-connection");
+        if (page != null) h.set("Accept-Encoding", "gzip"); // so the page can be read and cleaned
         boolean expect = h.get("expect") != null;
         if (expect) { h.remove("expect"); cout.write("HTTP/1.1 100 Continue\r\n\r\n".getBytes("US-ASCII")); cout.flush(); }
         uout.write(h.bytes());
@@ -200,12 +249,54 @@ public final class HttpsProxy {
         Head r;
         do { r = Head.read(uin); if (r == null) throw new IOException("no response"); }
         while (r.status >= 100 && r.status < 200 && r.status != 101 && writeHead(cout, r));
-        cout.write(r.bytes());
-        if (r.status == 101) { cout.flush(); return false; }
+        if (r.status == 101) { cout.write(r.bytes()); cout.flush(); return false; }
         boolean noBody = "HEAD".equals(h.method) || r.status == 204 || r.status == 304;
+        String ct = r.get("content-type"), ce = r.get("content-encoding");
+        if (page != null && !noBody && r.status == 200 && ct != null && ct.toLowerCase(Locale.ROOT).contains("text/html")
+                && (ce == null || ce.equalsIgnoreCase("gzip") || ce.equalsIgnoreCase("identity"))) {
+            ByteArrayOutputStream body = new ByteArrayOutputStream();
+            boolean closed = false;
+            try { copyBody(uin, body, r, true, true); } catch (IOException e) { closed = true; } // body ran to the end of the connection
+            byte[] b = body.toByteArray();
+            if (ce != null && ce.equalsIgnoreCase("gzip")) b = gunzip(b);
+            if (b != null && b.length < MAX_PAGE) {
+                b = addToHead(b, inject(page, host));
+                r.remove("content-encoding"); r.remove("transfer-encoding"); r.remove("content-length");
+                r.remove("content-security-policy"); r.remove("content-security-policy-report-only"); // so the cleaner may run
+                r.set("Content-Length", String.valueOf(b.length));
+                cout.write(r.bytes()); cout.write(b); cout.flush();
+                if (closed) throw new IOException("closed");
+                return true;
+            }
+            throw new IOException("page too big to clean"); // rare: the browser retries
+        }
+        cout.write(r.bytes());
         if (!noBody) copyBody(uin, cout, r, true, true);
         cout.flush();
         return true;
+    }
+
+    private static byte[] gunzip(byte[] b) {
+        try (java.util.zip.GZIPInputStream in = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(b))) {
+            ByteArrayOutputStream o = new ByteArrayOutputStream(b.length * 4);
+            byte[] buf = new byte[16384]; int n;
+            while ((n = in.read(buf)) > 0) { o.write(buf, 0, n); if (o.size() > MAX_PAGE) return null; }
+            return o.toByteArray();
+        } catch (IOException e) { return null; }
+    }
+
+    /** Puts our snippet right after <head …> (or the start of the page). */
+    private static byte[] addToHead(byte[] page, byte[] add) {
+        int scan = Math.min(page.length, 65536);
+        String start = new String(page, 0, scan, java.nio.charset.StandardCharsets.ISO_8859_1).toLowerCase(Locale.ROOT);
+        int at = 0, hd = start.indexOf("<head");
+        if (hd >= 0) { int gt = start.indexOf('>', hd); if (gt > 0) at = gt + 1; }
+        else { int html = start.indexOf("<html"); if (html >= 0) { int gt = start.indexOf('>', html); if (gt > 0) at = gt + 1; } }
+        byte[] out = new byte[page.length + add.length];
+        System.arraycopy(page, 0, out, 0, at);
+        System.arraycopy(add, 0, out, at, add.length);
+        System.arraycopy(page, at, out, at + add.length, page.length - at);
+        return out;
     }
 
     private static boolean writeHead(OutputStream o, Head r) throws IOException { o.write(r.bytes()); o.flush(); return true; }
