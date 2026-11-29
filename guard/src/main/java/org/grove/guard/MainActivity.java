@@ -1224,12 +1224,12 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             TextView l2 = Ui.text(this, ds[1], 12, p.sub); l2.setPadding(0, 0, 0, Ui.dp(this, 10)); cc.addView(l2);
             cc.addView(Ui.text(this, "Name lookups (DNS)", 12, p.sub));
             cc.addView(new org.grove.guard.ui.FlowView(this, "Phone", "Internet",
-                    new org.grove.guard.ui.FlowView.Lane("Filtered · " + nf, org.grove.guard.fw.NetStatus.upstream(this) + " → Groveguard · today", run).badge(run || dc[1] > 0 ? nbk : null),
+                    new org.grove.guard.ui.FlowView.Lane("Filtered · " + nf, "Checked by Groveguard today", run).badge(run || dc[1] > 0 ? "✕ " + nbk : null),
                     new org.grove.guard.ui.FlowView.Lane("Not filtered", other, !run)));
             cc.addView(Ui.text(this, "Apps (VPN)", 12, p.sub));
             cc.addView(new org.grove.guard.ui.FlowView(this, "Apps", "Internet",
-                    new org.grove.guard.ui.FlowView.Lane("Through VPN", run ? (nb > 0 ? "All but " + nb + (nb == 1 ? " app" : " apps") : "All apps") + " · " + nf + " lookups" : "VPN off", run).badge(run ? nbk : null),
-                    new org.grove.guard.ui.FlowView.Lane(run ? "Bypass" : "No VPN", run ? (nb == 0 ? "No apps" : nb + (nb == 1 ? " app" : " apps") + " · not counted, they skip Groveguard") : "All apps", !run || nb > 0).icons(run ? bicons : null)));
+                    new org.grove.guard.ui.FlowView.Lane("Through VPN", run ? (nb > 0 ? "All but " + nb + (nb == 1 ? " app" : " apps") : "All apps") : "VPN off", run),
+                    new org.grove.guard.ui.FlowView.Lane(run ? "Bypass" : "No VPN", run ? (nb == 0 ? "No apps" : nb + (nb == 1 ? " app" : " apps") + " · not counted") : "All apps", !run || nb > 0).icons(run ? bicons : null)));
             TextView l3 = Ui.text(this, "Only lookups pass through the VPN; the rest of your traffic goes straight to the internet.", 11, p.sub);
             l3.setPadding(0, 0, 0, Ui.dp(this, 12)); cc.addView(l3);
             cc.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openTab(1); } });

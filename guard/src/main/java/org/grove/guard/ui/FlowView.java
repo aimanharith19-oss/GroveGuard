@@ -96,12 +96,14 @@ public final class FlowView extends View {
                 }
                 if (shown < l.icons.size()) cv.drawText("+" + (l.icons.size() - shown), ix, ty, tSub);
             }
-            if (l.badge != null) { // red pill on the line
+            if (l.badge != null) { // blocked: a red branch from the lane into the empty middle, ending in a red pill
                 tNode.setColor(0xFFFFFFFF);
-                float bw = tNode.measureText(l.badge) + 12 * d, bx = rx - bw - 4 * d;
+                float mx = (lx + rx) / 2, bw = tNode.measureText(l.badge) + 16 * d, bh = 20 * d;
+                line.setColor(p.danger); line.setPathEffect(new DashPathEffect(new float[]{3 * d, 3 * d}, 0));
+                cv.drawLine(mx, y, mx, cy + (i == 0 ? -bh / 2 : bh / 2), line);
                 fill.setColor(p.danger);
-                cv.drawRoundRect(new RectF(bx, y - 8 * d, bx + bw, y + 8 * d), 8 * d, 8 * d, fill);
-                cv.drawText(l.badge, bx + bw / 2, y + 4 * d, tNode);
+                cv.drawRoundRect(new RectF(mx - bw / 2, cy - bh / 2, mx + bw / 2, cy + bh / 2), bh / 2, bh / 2, fill);
+                cv.drawText(l.badge, mx, cy + 4 * d, tNode);
             }
         }
         drawNode(cv, 0, cy - nh / 2, node, nh, src);
