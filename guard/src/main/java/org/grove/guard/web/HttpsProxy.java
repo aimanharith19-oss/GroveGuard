@@ -103,7 +103,8 @@ public final class HttpsProxy {
                 int port = colon > 0 ? Integer.parseInt(hp.substring(colon + 1)) : 443;
                 String ua = h.get("user-agent");
                 Long bad = NO_MITM.get(host);
-                boolean mitm = port == 443 && ua != null && ua.contains("Mozilla/") && (bad == null || System.currentTimeMillis() - bad > 6 * 3600_000L);
+                boolean ipLiteral = host.matches("[0-9.]+") || host.contains(":"); // certificates can't be made for bare IPs: tunnel those
+                boolean mitm = !ipLiteral && port == 443 && ua != null && ua.contains("Mozilla/") && (bad == null || System.currentTimeMillis() - bad > 6 * 3600_000L);
                 if (!mitm) {
                     up = connect(host, port);
                     out.write("HTTP/1.1 200 Connection established\r\n\r\n".getBytes("US-ASCII"));

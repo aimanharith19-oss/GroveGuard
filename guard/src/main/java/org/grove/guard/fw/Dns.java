@@ -551,6 +551,7 @@ public final class Dns {
                 wg = new org.grove.guard.fw.warp.WireGuard(org.grove.guard.fw.warp.Warp.priv(c), org.grove.guard.fw.warp.Warp.peer(c), org.grove.guard.fw.warp.Warp.endpoints(c),
                         null /* WARP's reserved bytes break the handshake */, new org.grove.guard.fw.warp.WireGuard.Sink() {
                             @Override public void packet(byte[] b, int off, int len) {
+                                if (warpDnsReply(b, off, len)) return;
                                 FileOutputStream o = tunOut;
                                 if (o != null) try { synchronized (o) { o.write(b, off, len); } } catch (Exception ignored) { }
                             }
@@ -758,7 +759,61 @@ public final class Dns {
         private volatile long lastFallbackNote;
 
         /** Sends the question encrypted to your provider; if it can't be reached, to Cloudflare, so the internet keeps working. */
+        // ---- lookups through WARP: Cloudflare's resolvers are asked inside the tunnel, like the official app does
+        private final java.util.concurrent.ConcurrentHashMap<Integer, java.util.concurrent.ArrayBlockingQueue<byte[]>> warpDns = new java.util.concurrent.ConcurrentHashMap<>();
+        private final java.util.Random rnd = new java.util.Random();
+        private boolean warpDnsLogged;
+
+        /** Cloudflare's plain resolver address for the chosen provider (same filtering), or null for other providers. */
+        private String warpResolver(String doh) {
+            if (doh == null) return "1.1.1.1";
+            if (doh.contains("//security.cloudflare-dns.com")) return "1.1.1.2";
+            if (doh.contains("//family.cloudflare-dns.com")) return "1.1.1.3";
+            if (doh.contains("//cloudflare-dns.com") || doh.contains("//1.1.1.1") || doh.contains("//one.one.one.one")) return "1.1.1.1";
+            return null;
+        }
+
+        private byte[] viaWarp(byte[] q, String ip) {
+            org.grove.guard.fw.warp.WireGuard w = wg;
+            if (w == null || !w.connected()) return null;
+            try {
+                byte[] src = java.net.InetAddress.getByName(org.grove.guard.fw.warp.Warp.v4(this)).getAddress(), dst = java.net.InetAddress.getByName(ip).getAddress();
+                int sport = 40000 + rnd.nextInt(20000);
+                java.util.concurrent.ArrayBlockingQueue<byte[]> box = new java.util.concurrent.ArrayBlockingQueue<>(1);
+                warpDns.put(sport, box);
+                byte[] p = new byte[28 + q.length];
+                p[0] = 0x45; p[2] = (byte) (p.length >> 8); p[3] = (byte) p.length; p[8] = 64; p[9] = 17;
+                System.arraycopy(src, 0, p, 12, 4); System.arraycopy(dst, 0, p, 16, 4);
+                int sum = 0; for (int i = 0; i < 20; i += 2) sum += ((p[i] & 0xFF) << 8) | (p[i + 1] & 0xFF);
+                while ((sum >> 16) != 0) sum = (sum & 0xFFFF) + (sum >> 16);
+                sum = ~sum & 0xFFFF; p[10] = (byte) (sum >> 8); p[11] = (byte) sum;
+                p[20] = (byte) (sport >> 8); p[21] = (byte) sport; p[23] = 53;
+                int ul = 8 + q.length; p[24] = (byte) (ul >> 8); p[25] = (byte) ul; // UDP checksum 0: allowed on IPv4
+                System.arraycopy(q, 0, p, 28, q.length);
+                w.send(p, 0, p.length);
+                byte[] a = box.poll(2500, java.util.concurrent.TimeUnit.MILLISECONDS);
+                warpDns.remove(sport);
+                return a;
+            } catch (Exception e) { return null; }
+        }
+
+        /** A packet from WARP: if it answers one of our lookups, take it (true); otherwise it's for an app. */
+        private boolean warpDnsReply(byte[] b, int off, int len) {
+            if (warpDns.isEmpty() || len < 28 || (b[off] & 0xF0) != 0x40 || (b[off + 9] & 0xFF) != 17) return false;
+            int h = (b[off] & 0xF) * 4;
+            if (len < h + 8 || (((b[off + h] & 0xFF) << 8) | (b[off + h + 1] & 0xFF)) != 53) return false;
+            int dport = ((b[off + h + 2] & 0xFF) << 8) | (b[off + h + 3] & 0xFF);
+            java.util.concurrent.ArrayBlockingQueue<byte[]> box = warpDns.get(dport);
+            if (box == null) return false;
+            box.offer(java.util.Arrays.copyOfRange(b, off + h + 8, off + len));
+            return true;
+        }
+
         private byte[] forward(byte[] q) {
+            if (warpMode) { // with WARP on, ask Cloudflare inside the tunnel ("DNS over WARP")
+                String ip = warpResolver(dohUrl(this));
+                if (ip != null) { byte[] a = viaWarp(q, ip); if (a != null) { if (!warpDnsLogged) { warpDnsLogged = true; android.util.Log.i("GroveWARP", "DNS over WARP ok via " + ip); } return a; } }
+            }
             String u = dohUrl(this);
             byte[] a = u == null || u.isEmpty() ? null : doh(u, q);
             if (a != null) return a;
