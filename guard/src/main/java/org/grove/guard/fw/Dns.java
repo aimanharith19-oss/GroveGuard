@@ -542,7 +542,7 @@ public final class Dns {
                 lastNet = key;
                 try { setUnderlyingNetworks(n == null ? null : new android.net.Network[]{n}); } catch (Exception ignored) { } // tells Android which network the VPN rides on
                 org.grove.guard.fw.warp.WireGuard w = wg;
-                if (w != null && n != null) { android.util.Log.i("GroveWARP", "network changed: reconnecting"); w.networkChanged(); }
+                if (w != null && n != null) { android.util.Log.i("GroveWARP", "network changed: reconnecting"); w.networkChanged(n); }
             }
         };
 

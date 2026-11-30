@@ -67,11 +67,12 @@ public final class WireGuard {
     public void close() { closed = true; sock.close(); }
 
     /** The phone switched networks (Wi-Fi ⇄ mobile): new socket on the new network and a fresh handshake right away. */
-    public void networkChanged() {
+    public void networkChanged(android.net.Network net) {
         if (closed) return;
         try {
             DatagramSocket old = sock, n = new DatagramSocket();
             if (protector != null) protector.protect(n);
+            if (net != null) try { net.bindSocket(n); } catch (Exception ignored) { } // pinned to the network that works
             sock = n;
             old.close(); // the receive loop picks up the new socket
         } catch (Exception ignored) { }
