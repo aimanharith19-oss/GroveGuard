@@ -204,7 +204,7 @@ public final class WireGuard {
             long now = System.currentTimeMillis();
             Session s = cur;
             if (s == null || now - s.born > REKEY_MS) initiate();
-            else if (now - lastRecv > 15_000 && now - lastSent < 5_000 && now - hsSent > RETRY_MS) { status = "Reconnecting"; initiate(); } // no answers lately
+            else if (now - lastRecv > 8_000 && now - lastSent < 4_000 && now - hsSent > RETRY_MS) { status = "Reconnecting"; initiate(); } // no answers lately
             else if (now - lastSent > KEEPALIVE_MS) try { transmit(s, new byte[0], 0, 0); } catch (Exception ignored) { }
         }
     }

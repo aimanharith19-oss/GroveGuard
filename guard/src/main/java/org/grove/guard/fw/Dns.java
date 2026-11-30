@@ -875,11 +875,13 @@ public final class Dns {
             android.net.Network found = null;
             try {
                 android.net.ConnectivityManager cm = getSystemService(android.net.ConnectivityManager.class);
-                for (android.net.Network n : cm.getAllNetworks()) {
+                int best = -1;
+                for (android.net.Network n : cm.getAllNetworks()) { // like Android: working Wi-Fi first, then wired, then mobile data
                     android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(n);
                     if (nc == null || nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) || !nc.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)) continue;
-                    found = n;
-                    if (nc.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)) break;
+                    int score = (nc.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) ? 10 : 0)
+                            + (nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ? 3 : nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) ? 2 : 1);
+                    if (score > best) { best = score; found = n; }
                 }
             } catch (Exception ignored) { }
             under = found; underAt = now;
