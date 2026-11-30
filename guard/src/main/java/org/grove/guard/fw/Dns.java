@@ -858,6 +858,7 @@ public final class Dns {
             byte[] a = u == null || u.isEmpty() ? null : doh(u, q);
             if (a != null) return a;
             a = doh("https://cloudflare-dns.com/dns-query", q);
+            if (a == null && System.currentTimeMillis() - lastFailLog > 10_000) { lastFailLog = System.currentTimeMillis(); android.util.Log.w("GroveDNS", "lookup failed on " + underlying()); }
             if (a != null && System.currentTimeMillis() - lastFallbackNote > 3600_000L) {
                 lastFallbackNote = System.currentTimeMillis();
                 Events.add(Events.ERROR, providerName(this) + " couldn't be reached", "Lookups went to Cloudflare meanwhile, so the internet kept working");
@@ -865,6 +866,7 @@ public final class Dns {
             return a;
         }
 
+        private long lastFailLog;
         private volatile android.net.Network under;
         private volatile long underAt;
 
@@ -891,7 +893,7 @@ public final class Dns {
         private byte[] doh(String url, byte[] q) {
             HttpURLConnection con = null;
             try {
-                android.net.Network net = warpMode ? underlying() : null;
+                android.net.Network net = underlying(); // per-network connections: after Wi-Fi ⇄ mobile no dead ones from the old network are reused
                 con = (HttpURLConnection) (net != null ? net.openConnection(new URL(url)) : new URL(url).openConnection());
                 con.setConnectTimeout(3000);
                 con.setReadTimeout(4000);
