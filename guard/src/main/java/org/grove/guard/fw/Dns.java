@@ -475,6 +475,7 @@ public final class Dns {
             reader.start();
             if (warpMode) new Thread(new Runnable() { @Override public void run() { startWarp(); } }, "warp-start").start(); // own thread: never waits behind downloads
             App.MAIN.postDelayed(dailyLists, 3 * 3600_000L);
+            unwatchNetwork(); watchNetwork();
             final Context ac = getApplicationContext();
             App.IO.execute(new Runnable() { @Override public void run() { adoptPrivateDns(ac); DnsLists.load(ac); DnsLists.addDefaults(ac); DnsLists.updateAll(ac, false); } });
             // Android's Private DNS switched on while the filter runs (Settings, a tile, another app)? Take it over.
@@ -518,6 +519,7 @@ public final class Dns {
             pdnsWatch = null;
             stop = true;
             App.MAIN.removeCallbacks(dailyLists);
+            unwatchNetwork();
             if (wg != null) { wg.close(); wg = null; }
             tunOut = null;
             if (instance == this) instance = null;
@@ -526,6 +528,44 @@ public final class Dns {
             pool.shutdownNow();
             synchronized (LOG) { flush(this); }
             stopForeground(true);
+        }
+
+        // Wi-Fi ⇄ mobile data: reconnect WARP on the new network and forget the old one
+        private android.net.ConnectivityManager.NetworkCallback netWatch;
+        private volatile String lastNet;
+        private final Runnable onNetChange = new Runnable() {
+            @Override public void run() {
+                under = null;
+                android.net.Network n = underlying();
+                String key = n == null ? "none" : n.toString();
+                if (key.equals(lastNet)) return;
+                lastNet = key;
+                try { setUnderlyingNetworks(n == null ? null : new android.net.Network[]{n}); } catch (Exception ignored) { } // tells Android which network the VPN rides on
+                org.grove.guard.fw.warp.WireGuard w = wg;
+                if (w != null && n != null) { android.util.Log.i("GroveWARP", "network changed: reconnecting"); w.networkChanged(); }
+            }
+        };
+
+        private void watchNetwork() {
+            try {
+                android.net.ConnectivityManager cm = getSystemService(android.net.ConnectivityManager.class);
+                android.net.NetworkRequest req = new android.net.NetworkRequest.Builder()
+                        .addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                        .addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build();
+                netWatch = new android.net.ConnectivityManager.NetworkCallback() {
+                    private void poke() { App.MAIN.removeCallbacks(onNetChange); App.MAIN.postDelayed(onNetChange, 800); }
+                    @Override public void onAvailable(android.net.Network n) { poke(); }
+                    @Override public void onLost(android.net.Network n) { poke(); }
+                    @Override public void onCapabilitiesChanged(android.net.Network n, android.net.NetworkCapabilities c) { poke(); }
+                };
+                cm.registerNetworkCallback(req, netWatch);
+            } catch (Exception ignored) { }
+        }
+
+        private void unwatchNetwork() {
+            try { if (netWatch != null) getSystemService(android.net.ConnectivityManager.class).unregisterNetworkCallback(netWatch); } catch (Exception ignored) { }
+            netWatch = null;
+            App.MAIN.removeCallbacks(onNetChange);
         }
 
         /** Block lists refresh themselves every day while the filter runs (checked every 3 hours). */

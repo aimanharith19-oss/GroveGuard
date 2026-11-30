@@ -35,7 +35,8 @@ public final class WireGuard {
     /** What it's doing, for the screen ("Connected via 162.159.192.1:2408", "Trying …"). */
     public volatile String status = "Starting";
     private final Sink sink;
-    private final DatagramSocket sock;
+    private volatile DatagramSocket sock;
+    private final Protector protector;
     private final SecureRandom rnd = new SecureRandom();
     private volatile boolean closed;
 
@@ -53,6 +54,7 @@ public final class WireGuard {
         this.reserved = reserved == null || reserved.length != 3 ? new byte[3] : reserved;
         this.sink = sink;
         this.mac1Key = Blake2s.hash(LABEL_MAC1, peer);
+        protector = p;
         sock = new DatagramSocket();
         if (p != null) p.protect(sock);
         Thread r = new Thread(new Runnable() { @Override public void run() { receiveLoop(); } }, "warp-rx"); r.setDaemon(true); r.start();
@@ -63,6 +65,20 @@ public final class WireGuard {
     public boolean connected() { Session s = cur; return s != null && System.currentTimeMillis() - lastRecv < 180_000; }
 
     public void close() { closed = true; sock.close(); }
+
+    /** The phone switched networks (Wi-Fi ⇄ mobile): new socket on the new network and a fresh handshake right away. */
+    public void networkChanged() {
+        if (closed) return;
+        try {
+            DatagramSocket old = sock, n = new DatagramSocket();
+            if (protector != null) protector.protect(n);
+            sock = n;
+            old.close(); // the receive loop picks up the new socket
+        } catch (Exception ignored) { }
+        synchronized (this) { hsEphPriv = null; hsSent = 0; attempts = 0; }
+        status = "Reconnecting";
+        initiate();
+    }
 
     /** One IP packet from the tunnel, to the internet through WARP. */
     public void send(byte[] p, int off, int len) {
@@ -173,11 +189,12 @@ public final class WireGuard {
         while (!closed) {
             try {
                 dp.setLength(buf.length);
-                sock.receive(dp);
+                DatagramSocket so = sock;
+                so.receive(dp);
                 int t = buf[0] & 0xFF;
                 if (t == 4) onData(buf, dp.getLength());
                 else if (t == 2) onResponse(java.util.Arrays.copyOf(buf, dp.getLength()), dp.getLength());
-            } catch (Exception e) { if (closed) return; }
+            } catch (Exception e) { if (closed) return; try { Thread.sleep(50); } catch (InterruptedException ie) { return; } }
         }
     }
 
@@ -187,6 +204,7 @@ public final class WireGuard {
             long now = System.currentTimeMillis();
             Session s = cur;
             if (s == null || now - s.born > REKEY_MS) initiate();
+            else if (now - lastRecv > 15_000 && now - lastSent < 5_000 && now - hsSent > RETRY_MS) { status = "Reconnecting"; initiate(); } // no answers lately
             else if (now - lastSent > KEEPALIVE_MS) try { transmit(s, new byte[0], 0, 0); } catch (Exception ignored) { }
         }
     }
