@@ -1,0 +1,14 @@
+example.com: 
+wikipedia.org: HTTP/1.1 301 Moved Permanently
+-- wifi off
+example.com: 
+wikipedia.org: HTTP/1.1 301 Moved Permanently
+-- wifi on
+example.com: 
+wikipedia.org: HTTP/1.1 301 Moved Permanently
+-- 30 s later
+example.com: 
+wikipedia.org: HTTP/1.1 301 Moved Permanently
+-- CPU after 30 s idle (2 samples)
+ 0.0   0:33.81 org.grove.guard
+ 0.0   0:33.81 org.grove.guard

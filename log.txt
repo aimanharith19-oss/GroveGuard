@@ -1,0 +1,60 @@
+--
+12-02 03:16:10.996  3532  3532 I GroveDNS: tunnel up
+12-02 03:16:11.009   335  3922 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-02 03:16:11.021  2112  2380 I HttpGrpcBindableService: Downloading requested for URL 'https://gstatic.com/webref-ondevice/aiai/19071200_pir/2/en-us/superpacks_manifest.zip'
+12-02 03:16:11.023   522   764 D ConnectivityService: [102 WIFI|VPN] EVENT_NETWORK_INFO_CHANGED, going from CONNECTED to DISCONNECTED
+12-02 03:16:11.029  3887  3887 W gs.intelligence: Unexpected CPU variant for x86: x86_64.
+12-02 03:16:11.029  3887  3887 W gs.intelligence: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-02 03:16:11.031   522   769 D VPN     : NetworkAgent: NetworkAgent channel lost
+12-02 03:16:11.034   335  3928 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-02 03:16:11.039   157   964 W keystore2: system/security/keystore2/src/watchdog.rs:114 - ### Keystore Watchdog report - BEGIN ###
+--
+12-02 03:16:11.195  3532  3927 I GroveWARP: WARP started
+12-02 03:16:11.208  1401  3148 W .gms.persistent: Long monitor contention with owner netscheduler-queue-handler (3272) at void bytb.o(int)(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4) waiters=0 in int bytb.r(byps) for 256ms
+12-02 03:16:11.210   522   764 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-02 03:16:11.211   522   764 D InetDiagMessage: Destroyed 1 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-02 03:16:11.211   522   764 D InetDiagMessage: Destroyed live tcp sockets for uids={[0, 10122], [10193, 20122], [10124, 10191], [20193, 99999], [20124, 20191]} exemptUids={1016, 10192} in 2ms
+12-02 03:16:11.211  3794  3871 E RkpdServerInterface: Failed to complete request from server.Software caused connection abort
+12-02 03:16:11.214   522   895 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10118; state: ENABLED
+12-02 03:16:11.220   522   764 D ConnectivityService: [102 WIFI|VPN] disconnected, was satisfying 47
+12-02 03:16:11.221  1442  2522 I Icing   : Post-init done
+--
+12-02 03:16:12.257  3532  3966 I GroveWARP: Connected via 162.159.192.1:2408
+12-02 03:16:12.258   336   336 D Zygote  : Forked child process 4036
+12-02 03:16:12.259  1588  1955 I SP.AiAi : Pausing download manifests:webref-2-en-us-19071200, reason: PREEMPTED
+12-02 03:16:12.266  4002  4002 V GraphicsEnvironment: Currently set values for:
+12-02 03:16:12.266  4002  4002 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-02 03:16:12.266  4002  4002 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-02 03:16:12.266  4002  4002 V GraphicsEnvironment: ANGLE GameManagerService for com.google.android.settings.intelligence: false
+12-02 03:16:12.266  4002  4002 V GraphicsEnvironment: com.google.android.settings.intelligence is not listed in per-application setting
+12-02 03:16:12.266  4002  4002 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+--
+12-02 03:16:12.543  3532  4069 I GroveWARP: DNS over WARP ok via 1.1.1.3
+12-02 03:16:12.545  1442  3867 W RecoverableKeyStoreGms: [RecoverableKeyStoreGmsInitOperation] Cannot initialize the RecoverableKeyStoreGms module - Android ID has not yet been set! [CONTEXT service_id=172 ]
+12-02 03:16:12.545   335  4067 I resolv  : res_nsend: used send_dg 152 terrno: 0
+12-02 03:16:12.545   335  4067 I resolv  : doQuery: rcode=0, ancount=4, return value=152
+12-02 03:16:12.547  1401  1401 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.usagereporting.service.START pkg=com.google.android.gms }
+12-02 03:16:12.547  1401  1401 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.usagereporting.service.START pkg=com.google.android.gms }
+12-02 03:16:12.548  1442  3867 I Auth    : [AuthManaged, AuthManagedModuleInitIntentOperation] enabling com.google.android.gms.auth.managed.ui.EmmActivity
+12-02 03:16:12.549   522   595 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-02 03:16:12.549   522   595 D PackageManager: Clear ephemeral installer activity
+--
+12-02 03:16:48.346  3532  3532 I GroveWARP: network changed: reconnecting
+12-02 03:16:48.346  3532  3532 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-02 03:16:48.356   522   764 D ConnectivityService: [103 CELLULAR|VPN] changed underlying networks to [101]
+12-02 03:16:48.362   522   522 I ExplicitHealthCheckController: Explicit health check service is bound
+12-02 03:16:48.365  1698  2298 W SearchServiceCore: Abort, client detached.
+12-02 03:16:48.366  1698  2633 I BgTaskExecutorImpl: Starting EXCLUSIVE background task FETCH_CONFIGS_FROM_PHENOTYPE.
+12-02 03:16:48.368   522   522 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-02 03:16:48.368   522   522 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-02 03:16:48.369   522   522 I PackageWatchdog: Syncing health check requests for packages: {com.android.phone}
+--
+12-02 03:17:07.238  3532  3532 I GroveWARP: network changed: reconnecting
+12-02 03:17:07.238   522   764 I ConnectivityService: Update capabilities for net 103 : +NOT_METERED
+12-02 03:17:07.238  3532  3532 D TrafficStats: tagSocket(100) with statsTag=0xffffffff, statsUid=-1
+12-02 03:17:07.238   522   764 I ConnectivityService: Update score for net 103 : +IS_UNMETERED
+12-02 03:17:07.239   522   764 D ConnectivityService: NetReassign [no changes] [c 0] [a 0] [i 1]
+12-02 03:17:07.241   522   541 I GnssNetworkConnectivityHandler: updateNetworkState, state=CLOSED, connected=true, network=103, capabilities=[ Transports: WIFI|VPN Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED LinkUpBandwidth>=12000Kbps LinkDnBandwidth>=30000Kbps TransportInfo: <VpnTransportInfo{type=1, sessionId=Groveguard DNS filter, bypassable=false longLivedTcpConnectionsExpensive=false}> Uids: <{0-10122, 10124-20122, 20124-99999}> AdminUids: [10192] UnderlyingNetworks: [104]], availableNetworkCount: 3
+12-02 03:17:07.246  1698  2519 D TrafficStats: tagSocket(99) with statsTag=0xffffffff, statsUid=-1
+12-02 03:17:07.246  1747  2311 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-02 03:17:07.248  1673  2616 D TrafficStats: tagSocket(143) with statsTag=0xffffffff, statsUid=-1
