@@ -1,0 +1,7 @@
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: /home/runner/work/GroveGuard/GroveGuard/guard/src/main/java/org/grove/guard/scan/PgpVerify.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+7 warnings
+
+> Task :guard:mergeReleaseGeneratedProguardFiles
