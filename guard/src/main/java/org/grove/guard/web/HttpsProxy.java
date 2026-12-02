@@ -147,16 +147,38 @@ public final class HttpsProxy {
                 String url = "https://" + host + (port == 443 ? "" : ":" + port) + (h.target.startsWith("/") ? h.target : "/" + h.target);
                 if (h.target.startsWith(GG_PATH)) { serveOwn(c, h, cout); skipBody(cin, h); continue; } // Groveguard's own ad-hiding script
                 if (blockedReq(c, h, url, cout)) { skipBody(cin, h); continue; }
-                if (up == null || up.isClosed()) {
-                    up = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault()).createSocket(connect(host, port), host, port, true); // SNI = host
-                    up.setSoTimeout(120_000);
-                    up.startHandshake();
-                    if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, up.getSession())) throw new IOException("bad certificate for " + host);
+                Context page = isPage(h) && WebFilter.enabled(c) ? c : null;
+                boolean reused = up != null && !up.isClosed();
+                if (!reused) { close(up); up = open(host, port); }
+                boolean ok;
+                try {
+                    ok = exchange(h, cin, cout, up.getInputStream(), up.getOutputStream(), page, host);
+                } catch (Stale e) { // the site had closed the connection we kept: open a new one and send the request again
+                    close(up);
+                    if (!reused) throw e;
+                    up = open(host, port);
+                    ok = exchange(h, cin, cout, up.getInputStream(), up.getOutputStream(), page, host);
                 }
-                if (!exchange(h, cin, cout, up.getInputStream(), up.getOutputStream(), isPage(h) && WebFilter.enabled(c) ? c : null, host)) { pipe(cl, up); return; }
+                if (!ok) { pipe(cl, up); return; }
+                if (Boolean.TRUE.equals(CLOSE.get())) { close(up); up = null; } // the site said it closes this connection
             }
         } finally { close(up); }
     }
+
+    private static SSLSocket open(String host, int port) throws IOException {
+        SSLSocket up = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault()).createSocket(connect(host, port), host, port, true); // SNI = host
+        up.setSoTimeout(120_000);
+        up.startHandshake();
+        if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, up.getSession())) { close(up); throw new IOException("bad certificate for " + host); }
+        return up;
+    }
+
+    /** The kept connection was already closed by the site before anything came back: safe to send again. */
+    private static final class Stale extends IOException { Stale() { super("stale connection"); } }
+
+    /** Whether the last response said the site closes the connection (per thread: one client connection per thread). */
+    private static final ThreadLocal<Boolean> CLOSE = new ThreadLocal<>();
+    private static void setClose(boolean v) { CLOSE.set(v); }
 
     /** Plain http:// through the proxy: one request, then close. */
     private static void plain(Context c, Socket cl, Head h) throws Exception {
@@ -244,12 +266,18 @@ public final class HttpsProxy {
         if (page != null) h.set("Accept-Encoding", "gzip"); // so the page can be read and cleaned
         boolean expect = h.get("expect") != null;
         if (expect) { h.remove("expect"); cout.write("HTTP/1.1 100 Continue\r\n\r\n".getBytes("US-ASCII")); cout.flush(); }
-        uout.write(h.bytes());
+        String cl0 = h.get("content-length"), te0 = h.get("transfer-encoding");
+        boolean hasBody = (cl0 != null && !cl0.trim().equals("0")) || te0 != null;
+        try { uout.write(h.bytes()); }
+        catch (IOException e) { if (!hasBody) throw new Stale(); throw e; }
         copyBody(cin, uout, h, false, false);
         uout.flush();
         Head r;
-        do { r = Head.read(uin); if (r == null) throw new IOException("no response"); }
-        while (r.status >= 100 && r.status < 200 && r.status != 101 && writeHead(cout, r));
+        try { r = Head.read(uin); } catch (IOException e) { if (!hasBody) throw new Stale(); throw e; }
+        if (r == null) { if (!hasBody) throw new Stale(); throw new IOException("no response"); }
+        while (r.status >= 100 && r.status < 200 && r.status != 101 && writeHead(cout, r)) { r = Head.read(uin); if (r == null) throw new IOException("no response"); }
+        String conn = r.get("connection");
+        setClose((conn != null && conn.toLowerCase(Locale.ROOT).contains("close")) || "HTTP/1.0".equals(r.version));
         if (r.status == 101) { cout.write(r.bytes()); cout.flush(); return false; }
         boolean noBody = "HEAD".equals(h.method) || r.status == 204 || r.status == 304;
         String ct = r.get("content-type"), ce = r.get("content-encoding");
@@ -258,9 +286,15 @@ public final class HttpsProxy {
             ByteArrayOutputStream body = new ByteArrayOutputStream();
             boolean closed = false;
             try { copyBody(uin, body, r, true, true); } catch (IOException e) { closed = true; } // body ran to the end of the connection
-            byte[] b = body.toByteArray();
-            if (ce != null && ce.equalsIgnoreCase("gzip")) b = gunzip(b);
-            if (b != null && b.length < MAX_PAGE) {
+            byte[] raw = body.toByteArray(), b = raw;
+            if (ce != null && ce.equalsIgnoreCase("gzip")) b = gunzip(raw);
+            if (b == null || b.length >= MAX_PAGE) { // can't clean this one: send it exactly as it came
+                r.remove("transfer-encoding"); r.set("Content-Length", String.valueOf(raw.length));
+                cout.write(r.bytes()); cout.write(raw); cout.flush();
+                if (closed) throw new IOException("closed");
+                return true;
+            }
+            {
                 b = addToHead(b, inject(page, host));
                 r.remove("content-encoding"); r.remove("transfer-encoding"); r.remove("content-length");
                 r.remove("content-security-policy"); r.remove("content-security-policy-report-only"); // so the cleaner may run
@@ -269,7 +303,6 @@ public final class HttpsProxy {
                 if (closed) throw new IOException("closed");
                 return true;
             }
-            throw new IOException("page too big to clean"); // rare: the browser retries
         }
         cout.write(r.bytes());
         if (!noBody) copyBody(uin, cout, r, true, true);
