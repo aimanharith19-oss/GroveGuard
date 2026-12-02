@@ -627,14 +627,19 @@ public final class Dns {
         }
 
         private void loop() {
-            FileInputStream in = new FileInputStream(tun.getFileDescriptor());
-            final FileOutputStream out = new FileOutputStream(tun.getFileDescriptor());
+            final ParcelFileDescriptor mine = tun; // this reader belongs to this tunnel only: it ends when the tunnel is replaced or closed
+            if (mine == null) return;
+            FileInputStream in = new FileInputStream(mine.getFileDescriptor());
+            final FileOutputStream out = new FileOutputStream(mine.getFileDescriptor());
             tunOut = out;
             byte[] buf = new byte[32767];
-            while (!stop) {
+            int empty = 0;
+            while (!stop && tun == mine) {
                 int n;
                 try { n = in.read(buf); } catch (Exception e) { break; }
-                if (n <= 0) continue;
+                if (n < 0) break; // closed: never spin on it
+                if (n == 0) { if (++empty > 50) try { Thread.sleep(20); } catch (InterruptedException e) { break; } continue; }
+                empty = 0;
                 if (warpMode && !isDns(buf, n)) { org.grove.guard.fw.warp.WireGuard w = wg; if (w != null) w.send(buf, 0, n); continue; } // through WARP, in order
                 final byte[] pkt = java.util.Arrays.copyOf(buf, n);
                 try { pool.execute(new Runnable() { @Override public void run() { handle(pkt, out); } }); } catch (Exception ignored) { }

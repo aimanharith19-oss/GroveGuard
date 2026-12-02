@@ -62,7 +62,10 @@ public final class WireGuard {
         initiate();
     }
 
-    public boolean connected() { Session s = cur; return s != null && System.currentTimeMillis() - lastRecv < 180_000; }
+    public boolean connected() {
+        Session s = cur; long now = System.currentTimeMillis();
+        return s != null && (now - lastRecv < 180_000 || now - lastSent > 120_000); // idle with a session = ready (it reconnects on the next packet)
+    }
 
     public void close() { closed = true; sock.close(); }
 
@@ -201,16 +204,20 @@ public final class WireGuard {
 
     private void timerLoop() {
         while (!closed) {
-            try { Thread.sleep(1000); } catch (InterruptedException e) { return; }
+            try { Thread.sleep(now0() - lastSent < 30_000 ? 1000 : 5000); } catch (InterruptedException e) { return; } // check less often when idle
             long now = System.currentTimeMillis();
             Session s = cur;
-            if (s == null || now - s.born > REKEY_MS) initiate();
+            boolean busy = now - lastSent < REKEY_MS; // only work while apps are using the network: an idle phone stays asleep
+            if (s == null) { if (busy) initiate(); }
+            else if (now - s.born > REKEY_MS) { if (busy) initiate(); }
             else if (now - lastRecv > 8_000 && now - lastSent < 4_000 && now - hsSent > RETRY_MS) { status = "Reconnecting"; initiate(); } // no answers lately
-            else if (now - lastSent > KEEPALIVE_MS) try { transmit(s, new byte[0], 0, 0); } catch (Exception ignored) { }
+            else if (lastRecv > lastSent && now - lastRecv > 10_000 && now - lastRecv < 12_000) try { transmit(s, new byte[0], 0, 0); } catch (Exception ignored) { } // one passive keepalive, like WireGuard
         }
     }
 
     // ------------------------------------------------------------ helpers
+
+    private static long now0() { return System.currentTimeMillis(); }
 
     private static byte[][] kdf(byte[] key, byte[] input, int n) {
         byte[] t0 = Blake2s.hmac(key, input);
