@@ -386,7 +386,18 @@ public final class Dns {
         logFile(c).delete();
     }
 
+    /** Told about every lookup as it happens (on the main thread): app package (or null) and whether it was blocked. */
+    public interface Live { void lookup(String pkg, boolean blocked); }
+    private static final java.util.concurrent.CopyOnWriteArrayList<Live> LIVE = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public static void listen(Live l) { LIVE.add(l); }
+    public static void unlisten(Live l) { LIVE.remove(l); }
+
     private static void add(Context c, Entry e) {
+        if (!LIVE.isEmpty()) {
+            final String pk = e.app == null ? null : PKG.get(e.app);
+            final boolean b = e.blocked;
+            App.MAIN.post(new Runnable() { @Override public void run() { for (Live l : LIVE) l.lookup(pk == null || pk.isEmpty() ? null : pk, b); } });
+        }
         synchronized (LOG) {
             if (!logLoaded) log(c);
             // the same name from the same app within 5 seconds counts once (apps repeat lookups a lot)

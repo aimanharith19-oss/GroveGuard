@@ -28,6 +28,9 @@ public final class FlowView extends View {
         public Lane riders(java.util.List<android.graphics.drawable.Drawable> r) { riders = r; return this; }
         /** App icons that drop into the red "blocked" pill. */
         public Lane blockedRiders(java.util.List<android.graphics.drawable.Drawable> r) { blockedRiders = r; return this; }
+        boolean live;
+        /** Show each lookup as it happens: the app's icon travels this line once (blocked ones drop into the red pill). */
+        public Lane live() { live = true; return this; }
         public Lane(String title, String detail, boolean on) { this.title = title; this.detail = detail; this.on = on; }
         /** App icons shown after the title (e.g. the apps that bypass). */
         public Lane icons(java.util.List<android.graphics.drawable.Drawable> i) { icons = i; return this; }
@@ -55,6 +58,33 @@ public final class FlowView extends View {
         dot.setColor(p.primary);
     }
 
+    // ---- live: one icon per lookup, as it happens
+    private static final class Rider { android.graphics.drawable.Drawable icon; long t0; boolean blocked; }
+    private final java.util.ArrayList<Rider> live = new java.util.ArrayList<>();
+    private final Path[] paths = new Path[2];
+    private final java.util.HashMap<String, android.graphics.drawable.Drawable> iconCache = new java.util.HashMap<>();
+    private static final long TRIP = 1600;
+    private final org.grove.guard.fw.Dns.Live listener = new org.grove.guard.fw.Dns.Live() {
+        @Override public void lookup(String pkg, boolean blocked) {
+            boolean any = false;
+            for (Lane l : lanes) if (l.live && l.on) any = true;
+            if (!any || live.size() > 14) return;
+            android.graphics.drawable.Drawable ic = null;
+            if (pkg != null) {
+                ic = iconCache.get(pkg);
+                if (ic == null) try { ic = getContext().getPackageManager().getApplicationIcon(pkg).mutate(); iconCache.put(pkg, ic); } catch (Exception ignored) { }
+            }
+            long now = android.os.SystemClock.uptimeMillis();
+            for (Rider r : live) if (r.icon == ic && now - r.t0 < 250) return; // same app twice in a blink: once
+            Rider r = new Rider(); r.icon = ic; r.t0 = now; r.blocked = blocked;
+            live.add(r);
+            invalidate();
+        }
+    };
+
+    @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); org.grove.guard.fw.Dns.listen(listener); }
+    @Override protected void onDetachedFromWindow() { org.grove.guard.fw.Dns.unlisten(listener); live.clear(); super.onDetachedFromWindow(); }
+
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) invalidate(); }
 
     @Override protected void onMeasure(int w, int h) {
@@ -77,7 +107,8 @@ public final class FlowView extends View {
             line.setColor(l.on ? p.primary : (p.line));
             line.setPathEffect(l.on ? null : new DashPathEffect(new float[]{4 * d, 5 * d}, 0));
             cv.drawPath(path, line);
-            if (l.on) {
+            paths[i] = path;
+            if (l.on && !l.live) {
                 any = true;
                 PathMeasure pm = new PathMeasure(path, false);
                 float len = pm.getLength(), gap = 34 * d; float[] pos = new float[2];
@@ -128,6 +159,34 @@ public final class FlowView extends View {
                 cv.drawRoundRect(new RectF(mx - bw / 2, cy - bh / 2, mx + bw / 2, cy + bh / 2), bh / 2, bh / 2, fill);
                 cv.drawText(l.badge, mx, cy + 4 * d, tNode);
             }
+        }
+        if (!live.isEmpty()) {
+            long now = android.os.SystemClock.uptimeMillis();
+            float mx = (lx + rx) / 2, sz = 9 * d; float[] pos = new float[2];
+            int li = lanes[0].live && lanes[0].on ? 0 : 1;
+            PathMeasure pm = paths[li] == null ? null : new PathMeasure(paths[li], false);
+            java.util.Iterator<Rider> it = live.iterator();
+            while (it.hasNext()) {
+                Rider r = it.next();
+                float t = (now - r.t0) / (float) TRIP;
+                if (t >= 1f || pm == null) { it.remove(); continue; }
+                float len = pm.getLength();
+                if (r.blocked && lanes[li].badge != null) { // travel to the middle, then drop into the red pill
+                    float yLane = li == 0 ? 30 * d : h - 30 * d;
+                    // find where the path reaches the middle
+                    float half = len / 2;
+                    if (t < 0.6f) { pm.getPosTan(half * (t / 0.6f), pos, null); }
+                    else { float k = (t - 0.6f) / 0.4f; pos[0] = mx; pos[1] = yLane + (cy - yLane) * k; }
+                } else pm.getPosTan(len * t, pos, null);
+                int a = t > 0.85f ? (int) (255 * (1 - t) / 0.15f) : 255;
+                if (r.icon != null) {
+                    fill.setColor(p.card); fill.setAlpha(a); cv.drawCircle(pos[0], pos[1], sz + 1.5f * d, fill); fill.setAlpha(255);
+                    r.icon.setAlpha(a);
+                    r.icon.setBounds((int) (pos[0] - sz), (int) (pos[1] - sz), (int) (pos[0] + sz), (int) (pos[1] + sz)); r.icon.draw(cv);
+                    r.icon.setAlpha(255);
+                } else { dot.setAlpha(a); cv.drawCircle(pos[0], pos[1], 3.5f * d, dot); dot.setAlpha(255); }
+            }
+            if (!live.isEmpty()) postInvalidateOnAnimation();
         }
         drawNode(cv, 0, cy - nh / 2, node, nh, src);
         drawNode(cv, w - node, cy - nh / 2, node, nh, dst);

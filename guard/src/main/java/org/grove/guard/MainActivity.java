@@ -1434,12 +1434,6 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             for (String pk : bp) try { bicons.add(getPackageManager().getApplicationIcon(pk)); } catch (Exception ignored) { } // not installed
             int nb = bicons.size();
             long[] dc = Stats.dnsCounts(this);
-            // the apps that actually looked something up ride the lines; blocked ones drop into the red pill
-            java.util.List<android.graphics.drawable.Drawable> riders = new java.util.ArrayList<>(), riders2 = new java.util.ArrayList<>(), blockedR = new java.util.ArrayList<>();
-            for (String pk : org.grove.guard.fw.Dns.recentApps(this, false, 8)) try {
-                riders.add(getPackageManager().getApplicationIcon(pk)); riders2.add(getPackageManager().getApplicationIcon(pk));
-            } catch (Exception ignored) { }
-            for (String pk : org.grove.guard.fw.Dns.recentApps(this, true, 6)) try { blockedR.add(getPackageManager().getApplicationIcon(pk)); } catch (Exception ignored) { }
             String nf = NumberFormat.getInstance().format(dc[0]), nbk = NumberFormat.getInstance().format(dc[1]) + " blocked";
             col.addView(Ui.section(this, "Connection"));
             LinearLayout cw = Ui.card(this), cc = Ui.col(this);
@@ -1462,12 +1456,12 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             }), 4));
             cc.addView(Ui.text(this, "Name lookups (DNS)", 12, p.sub));
             cc.addView(new org.grove.guard.ui.FlowView(this, "Phone", "Internet",
-                    new org.grove.guard.ui.FlowView.Lane("Filtered · " + nf, "Checked by Groveguard today", run).badge(run || dc[1] > 0 ? "✕ " + nbk : null).riders(riders).blockedRiders(blockedR),
+                    new org.grove.guard.ui.FlowView.Lane("Filtered · " + nf, "Checked by Groveguard today", run).badge(run || dc[1] > 0 ? "✕ " + nbk : null).live(),
                     new org.grove.guard.ui.FlowView.Lane("Not filtered", other, !run)));
             cc.addView(Ui.text(this, "Apps (VPN)", 12, p.sub));
             cc.addView(new org.grove.guard.ui.FlowView(this, "Apps", "Internet",
-                    new org.grove.guard.ui.FlowView.Lane("Through VPN", run ? (nb > 0 ? "All but " + nb + (nb == 1 ? " app" : " apps") : "All apps") : "VPN off", run).riders(riders2),
-                    new org.grove.guard.ui.FlowView.Lane(run ? "Bypass" : "No VPN", run ? (nb == 0 ? "No apps" : nb + (nb == 1 ? " app" : " apps") + " · not counted") : "All apps", !run || nb > 0).icons(run ? bicons : null).riders(run && nb > 0 ? bicons : null)));
+                    new org.grove.guard.ui.FlowView.Lane("Through VPN", run ? (nb > 0 ? "All but " + nb + (nb == 1 ? " app" : " apps") : "All apps") : "VPN off", run).live(),
+                    new org.grove.guard.ui.FlowView.Lane(run ? "Bypass" : "No VPN", run ? (nb == 0 ? "No apps" : nb + (nb == 1 ? " app" : " apps") + " · not counted") : "All apps", !run || nb > 0).icons(run ? bicons : null)));
             org.grove.guard.fw.warp.WireGuard wq = org.grove.guard.fw.Dns.warp();
             TextView l3 = Ui.text(this, wq != null && wq.connected() ? "Everything else goes through Cloudflare " + (org.grove.guard.fw.warp.Warp.plus(this) ? "WARP+" : "WARP") + "."
                     : "Only lookups pass through the VPN; the rest of your traffic goes straight to the internet.", 11, p.sub);
