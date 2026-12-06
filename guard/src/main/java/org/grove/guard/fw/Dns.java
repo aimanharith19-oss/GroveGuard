@@ -341,6 +341,26 @@ public final class Dns {
 
     private static File logFile(Context c) { return new File(c.getFilesDir(), "dns-log.jsonl"); }
 
+    /** App name → package, for showing app icons of who looked something up. */
+    static final java.util.concurrent.ConcurrentHashMap<String, String> PKG = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Packages of the apps that made the latest lookups (newest first, each once); blocked = only lookups that were blocked. */
+    public static List<String> recentApps(Context c, boolean blocked, int max) {
+        List<String> out = new ArrayList<>();
+        PackageManager pm = c.getPackageManager();
+        for (Entry e : log(c)) {
+            if (out.size() >= max) break;
+            if (blocked && !e.blocked || e.app == null || e.app.isEmpty()) continue;
+            String pk = PKG.get(e.app);
+            if (pk == null) { // after a restart: find the package by its name once
+                for (android.content.pm.ApplicationInfo ai : pm.getInstalledApplications(0)) if (e.app.contentEquals(pm.getApplicationLabel(ai))) { pk = ai.packageName; break; }
+                PKG.put(e.app, pk == null ? "" : pk);
+            }
+            if (pk != null && !pk.isEmpty() && !out.contains(pk)) out.add(pk);
+        }
+        return out;
+    }
+
     public static List<Entry> log(Context c) {
         synchronized (LOG) {
             if (!logLoaded) {
@@ -937,8 +957,8 @@ public final class Dns {
                 if (uid < 0) return "";
                 String[] pk = getPackageManager().getPackagesForUid(uid);
                 if (pk == null || pk.length == 0) return uid == 1000 ? "Android" : "";
-                try { return getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pk[0], 0)).toString(); }
-                catch (Exception e) { return pk[0]; }
+                try { String lb = getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pk[0], 0)).toString(); PKG.put(lb, pk[0]); return lb; }
+                catch (Exception e) { PKG.put(pk[0], pk[0]); return pk[0]; }
             } catch (Exception e) { return ""; }
         }
 

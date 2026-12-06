@@ -23,7 +23,11 @@ import android.view.View;
 public final class FlowView extends View {
     public static final class Lane {
         final String title, detail; final boolean on;
-        java.util.List<android.graphics.drawable.Drawable> icons; String badge;
+        java.util.List<android.graphics.drawable.Drawable> icons, riders, blockedRiders; String badge;
+        /** App icons that travel along the line (the apps actually using it), instead of plain dots. */
+        public Lane riders(java.util.List<android.graphics.drawable.Drawable> r) { riders = r; return this; }
+        /** App icons that drop into the red "blocked" pill. */
+        public Lane blockedRiders(java.util.List<android.graphics.drawable.Drawable> r) { blockedRiders = r; return this; }
         public Lane(String title, String detail, boolean on) { this.title = title; this.detail = detail; this.on = on; }
         /** App icons shown after the title (e.g. the apps that bypass). */
         public Lane icons(java.util.List<android.graphics.drawable.Drawable> i) { icons = i; return this; }
@@ -77,7 +81,16 @@ public final class FlowView extends View {
                 any = true;
                 PathMeasure pm = new PathMeasure(path, false);
                 float len = pm.getLength(), gap = 34 * d; float[] pos = new float[2];
-                for (float s = (phase * gap) % gap; s < len; s += gap) { pm.getPosTan(s, pos, null); cv.drawCircle(pos[0], pos[1], 2.6f * d, dot); }
+                if (l.riders != null && !l.riders.isEmpty()) { // the apps themselves ride the line, one after another
+                    float g2 = 46 * d, sz = 9 * d; int k = 0;
+                    int first = (int) Math.floor(phase * gap / g2);
+                    for (float s = (phase * gap) % g2; s < len; s += g2, k++) {
+                        pm.getPosTan(s, pos, null);
+                        android.graphics.drawable.Drawable ic = l.riders.get(Math.floorMod(k - first, l.riders.size()));
+                        fill.setColor(p.card); cv.drawCircle(pos[0], pos[1], sz + 1.5f * d, fill);
+                        ic.setBounds((int) (pos[0] - sz), (int) (pos[1] - sz), (int) (pos[0] + sz), (int) (pos[1] + sz)); ic.draw(cv);
+                    }
+                } else for (float s = (phase * gap) % gap; s < len; s += gap) { pm.getPosTan(s, pos, null); cv.drawCircle(pos[0], pos[1], 2.6f * d, dot); }
             }
             // lane label, centred above/below its line
             float tx = lx + 6 * d, avail = rx - lx - 12 * d;
@@ -103,6 +116,14 @@ public final class FlowView extends View {
                 float mx = (lx + rx) / 2, bw = tNode.measureText(l.badge) + 16 * d, bh = 20 * d;
                 line.setColor(p.danger); line.setPathEffect(new DashPathEffect(new float[]{3 * d, 3 * d}, 0));
                 cv.drawLine(mx, y, mx, cy + (i == 0 ? -bh / 2 : bh / 2), line);
+                if (l.blockedRiders != null && !l.blockedRiders.isEmpty() && l.on) { // a blocked app's icon drops into the pill
+                    float end = cy + (i == 0 ? -bh / 2 : bh / 2), fr = (phase * 0.6f) % 1f, sz = 8 * d;
+                    android.graphics.drawable.Drawable ic = l.blockedRiders.get((int) (phase * 0.6f) % l.blockedRiders.size());
+                    float yy = y + (end - y) * fr;
+                    ic.setAlpha((int) (255 * (1 - fr * 0.6f)));
+                    ic.setBounds((int) (mx - sz), (int) (yy - sz), (int) (mx + sz), (int) (yy + sz)); ic.draw(cv);
+                    ic.setAlpha(255);
+                }
                 fill.setColor(p.danger);
                 cv.drawRoundRect(new RectF(mx - bw / 2, cy - bh / 2, mx + bw / 2, cy + bh / 2), bh / 2, bh / 2, fill);
                 cv.drawText(l.badge, mx, cy + 4 * d, tNode);
