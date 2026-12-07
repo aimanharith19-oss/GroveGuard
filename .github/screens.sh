@@ -19,6 +19,11 @@ adb shell input swipe 160 560 160 160 400; sleep 2; shot home3
 adb shell am start -n org.grove.guard/.MainActivity --ei tab 20; sleep 6; shot battery
 adb shell am start -n org.grove.guard/.MainActivity --ei tab 3; sleep 4; shot act
 adb shell am start -n org.grove.guard/.MainActivity --ei tab 9; sleep 4; shot net
+adb shell am start -n org.grove.guard/.MainActivity --ei tab 0; sleep 6
+adb shell dumpsys gfxinfo org.grove.guard reset >/dev/null
+for i in 1 2 3; do for x in 145 300 50; do adb shell input tap $x 100; sleep 1.2; done; done
+echo "-- tab switching smoothness" >> lists.txt
+adb shell dumpsys gfxinfo org.grove.guard | grep -E "Total frames|Janky frames|50th|90th|95th|99th" >> lists.txt
 adb shell input keyevent KEYCODE_HOME; sleep 30
 echo "-- CPU after 30 s idle (2 samples)" >> lists.txt
 adb shell top -b -n 2 -d 5 -o %CPU,TIME+,ARGS | grep -i grove >> lists.txt
