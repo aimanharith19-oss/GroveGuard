@@ -48,6 +48,10 @@ public final class WireGuard {
     private final ArrayDeque<byte[]> waiting = new ArrayDeque<>();
     private volatile long lastSent, lastRecv;
     public volatile long rx, tx, handshakeAt;
+    /** The Rust engine (BoringTun), or 0 when running the Java one. */
+    private volatile long nh;
+    /** "Rust" or "Java": which engine runs this tunnel. */
+    public String engine() { return nh != 0 ? "Rust" : "Java"; }
 
     public WireGuard(byte[] privateKey, byte[] peerPublic, java.util.List<InetSocketAddress> endpoints, byte[] reserved, Sink sink, Protector p) throws Exception {
         this.priv = privateKey; this.pub = X25519.publicOf(privateKey); this.peer = peerPublic; this.endpoints = endpoints;
@@ -55,6 +59,7 @@ public final class WireGuard {
         this.sink = sink;
         this.mac1Key = Blake2s.hash(LABEL_MAC1, peer);
         protector = p;
+        if (Native.ok()) try { nh = Native.wgNew(privateKey, peerPublic, rnd.nextInt() >>> 8); } catch (Throwable t) { nh = 0; }
         sock = new DatagramSocket();
         if (p != null) p.protect(sock);
         Thread r = new Thread(new Runnable() { @Override public void run() { receiveLoop(); } }, "warp-rx"); r.setDaemon(true); r.start();
@@ -63,11 +68,20 @@ public final class WireGuard {
     }
 
     public boolean connected() {
-        Session s = cur; long now = System.currentTimeMillis();
+        long now = System.currentTimeMillis();
+        if (nh != 0) return handshakeAt > 0 && (now - lastRecv < 180_000 || now - lastSent > 120_000);
+        Session s = cur;
         return s != null && (now - lastRecv < 180_000 || now - lastSent > 120_000); // idle with a session = ready (it reconnects on the next packet)
     }
 
-    public void close() { closed = true; sock.close(); }
+    public void close() {
+        closed = true; sock.close();
+        final long h = nh; nh = 0;
+        if (h != 0) new Thread(new Runnable() { @Override public void run() { // free once the other threads are surely out of it
+            try { Thread.sleep(3000); } catch (InterruptedException ignored) { }
+            Native.wgFree(h);
+        } }).start();
+    }
 
     /** The phone switched networks (Wi-Fi ⇄ mobile): new socket on the new network and a fresh handshake right away. */
     public void networkChanged(android.net.Network net) {
@@ -80,12 +94,23 @@ public final class WireGuard {
             old.close(); // the receive loop picks up the new socket
         } catch (Exception ignored) { }
         synchronized (this) { hsEphPriv = null; hsSent = 0; attempts = 0; }
+        if (nh != 0) handshakeAt = 0;
         status = "Reconnecting";
         initiate();
     }
 
     /** One IP packet from the tunnel, to the internet through WARP. */
     public void send(byte[] p, int off, int len) {
+        long h = nh;
+        if (h != 0) {
+            try {
+                byte[] src = off == 0 ? p : java.util.Arrays.copyOfRange(p, off, off + len);
+                byte[] out = new byte[len + 160];
+                int r = Native.wgEncrypt(h, src, len, out);
+                if (Native.code(r) == 1) { sock.send(new DatagramPacket(out, Native.len(r), endpoints.get(epIdx))); lastSent = System.currentTimeMillis(); tx += len; }
+            } catch (Exception ignored) { }
+            return;
+        }
         Session s = cur;
         if (s == null || System.currentTimeMillis() - s.born > 180_000) {
             synchronized (waiting) { if (waiting.size() < 64) waiting.add(java.util.Arrays.copyOfRange(p, off, off + len)); }
@@ -116,6 +141,19 @@ public final class WireGuard {
 
     private synchronized void initiate() {
         long now = System.currentTimeMillis();
+        if (nh != 0) {
+            if (closed || now - hsSent < RETRY_MS) return;
+            try {
+                if (attempts >= 2 && endpoints.size() > 1 && handshakeAt == 0) { epIdx = (epIdx + 1) % endpoints.size(); attempts = 0; }
+                attempts++;
+                hsSent = now;
+                status = "Trying " + endpoints.get(epIdx).getAddress().getHostAddress() + ":" + endpoints.get(epIdx).getPort();
+                byte[] out = new byte[256];
+                int r = Native.wgHandshake(nh, out);
+                if (Native.code(r) == 1) sock.send(new DatagramPacket(out, Native.len(r), endpoints.get(epIdx)));
+            } catch (Exception ignored) { }
+            return;
+        }
         if (closed || (hsEphPriv != null && now - hsSent < RETRY_MS)) return;
         try {
             byte[] ck = Blake2s.hash(CONSTRUCTION), h = Blake2s.hash(Blake2s.hash(ck, IDENTIFIER), peer);
@@ -187,6 +225,27 @@ public final class WireGuard {
         sink.packet(plain, 0, n);
     }
 
+    private final byte[] nOut = new byte[65535 + 64];
+
+    /** A datagram for the Rust engine: packets for the phone go to the tunnel, replies go back out. */
+    private void onNative(byte[] buf, int len, int type) throws Exception {
+        long h = nh; if (h == 0) return;
+        int r = Native.wgDecrypt(h, java.util.Arrays.copyOf(buf, len), len, nOut);
+        while (true) {
+            int c = Native.code(r), n = Native.len(r);
+            if (c == 1) { sock.send(new DatagramPacket(nOut, n, endpoints.get(epIdx))); lastSent = System.currentTimeMillis(); r = Native.wgFlush(h, nOut); continue; }
+            if (c == 2) { lastRecv = System.currentTimeMillis(); rx += n; sink.packet(nOut, 0, n); }
+            break;
+        }
+        if (type == 2 || type == 4) {
+            lastRecv = System.currentTimeMillis();
+            if (type == 2 || handshakeAt == 0) {
+                handshakeAt = lastRecv; attempts = 0;
+                status = "Connected via " + endpoints.get(epIdx).getAddress().getHostAddress() + ":" + endpoints.get(epIdx).getPort() + " · Rust";
+            }
+        }
+    }
+
     private void receiveLoop() {
         byte[] buf = new byte[65535];
         DatagramPacket dp = new DatagramPacket(buf, buf.length);
@@ -196,6 +255,7 @@ public final class WireGuard {
                 DatagramSocket so = sock;
                 so.receive(dp);
                 int t = buf[0] & 0xFF;
+                if (nh != 0) { onNative(buf, dp.getLength(), t); continue; }
                 if (t == 4) onData(buf, dp.getLength());
                 else if (t == 2) onResponse(java.util.Arrays.copyOf(buf, dp.getLength()), dp.getLength());
             } catch (Exception e) { if (closed) return; try { Thread.sleep(50); } catch (InterruptedException ie) { return; } }
@@ -206,6 +266,17 @@ public final class WireGuard {
         while (!closed) {
             try { Thread.sleep(now0() - lastSent < 30_000 ? 1000 : 5000); } catch (InterruptedException e) { return; } // check less often when idle
             long now = System.currentTimeMillis();
+            if (nh != 0) {
+                try {
+                    byte[] out = new byte[256];
+                    int r = Native.wgTick(nh, out);
+                    if (Native.code(r) == 1) sock.send(new DatagramPacket(out, Native.len(r), endpoints.get(epIdx)));
+                } catch (Exception ignored) { }
+                boolean busy = now - lastSent < REKEY_MS;
+                if (handshakeAt == 0 && busy) initiate(); // not connected yet: keep trying (and move to the next address)
+                else if (now - lastRecv > 8_000 && now - lastSent < 4_000 && now - hsSent > RETRY_MS) { status = "Reconnecting"; initiate(); }
+                continue;
+            }
             Session s = cur;
             boolean busy = now - lastSent < REKEY_MS; // only work while apps are using the network: an idle phone stays asleep
             if (s == null) { if (busy) initiate(); }

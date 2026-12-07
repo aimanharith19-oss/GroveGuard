@@ -2,3 +2,5 @@ build/
 *.keystore
 *.jks
 /miuix/
+/guard/src/main/jniLibs/
+/rust/grovecore/target/
