@@ -24,8 +24,31 @@ import java.util.Locale;
  */
 public final class DomainSet {
     private long[] h = new long[0];
+    /** The Rust copy (outside Java's memory), or 0. */
+    private long nh;
 
-    public int size() { return h.length; }
+    public int size() { return nh != 0 ? org.grove.guard.scan.NativeSets.domainsSize(nh) : h.length; }
+
+    @Override protected void finalize() throws Throwable { long x = nh; nh = 0; if (x != 0) org.grove.guard.scan.NativeSets.domainsFree(x); super.finalize(); }
+
+    /**
+     * Reads a downloaded list and writes its compact file. Done in Rust when possible (much faster on big lists).
+     * Returns the number of sites.
+     */
+    public static int compile(java.io.InputStream in, File out) throws java.io.IOException {
+        if (org.grove.guard.scan.NativeSets.ok()) {
+            File txt = new File(out.getPath() + ".txt");
+            try (java.io.OutputStream o = new FileOutputStream(txt)) { byte[] b = new byte[1 << 16]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); }
+            long n = org.grove.guard.scan.NativeSets.compileList(txt.getAbsolutePath(), out.getAbsolutePath());
+            //noinspection ResultOfMethodCallIgnored
+            txt.delete();
+            if (n < 0) throw new java.io.IOException("couldn't read the list");
+            return (int) n;
+        }
+        DomainSet d = parse(new BufferedReader(new java.io.InputStreamReader(in, StandardCharsets.UTF_8), 1 << 16));
+        d.save(out);
+        return d.size();
+    }
 
     static long hash(String s) { // FNV-1a 64
         long x = 0xcbf29ce484222325L;
@@ -101,7 +124,9 @@ public final class DomainSet {
 
     /** The listed entry covering host (host itself or a parent domain), or null. */
     public String match(String host) {
-        if (host == null || h.length == 0) return null;
+        if (host == null) return null;
+        if (nh != 0) return org.grove.guard.scan.NativeSets.domainsFind(nh, host);
+        if (h.length == 0) return null;
         String s = host.toLowerCase(Locale.ROOT);
         while (true) {
             if (Arrays.binarySearch(h, hash(s)) >= 0) return s;
@@ -124,6 +149,10 @@ public final class DomainSet {
     }
 
     public static DomainSet load(File f) throws java.io.IOException {
+        if (org.grove.guard.scan.NativeSets.ok()) {
+            long x = org.grove.guard.scan.NativeSets.domainsLoad(f.getAbsolutePath());
+            if (x != 0) { DomainSet d = new DomainSet(); d.nh = x; return d; }
+        }
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(f), 1 << 16))) {
             if (in.readInt() != 0x47474453) throw new java.io.IOException("bad file");
             int n = in.readInt();

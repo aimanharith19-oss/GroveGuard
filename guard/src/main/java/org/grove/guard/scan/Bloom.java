@@ -20,6 +20,21 @@ public final class Bloom {
     private final long bitSize;
     private final int hashes;
     private final long approxCount;
+    /** The Rust copy (outside Java's memory), or 0. */
+    private long nh;
+
+    private Bloom(long nh) { this.nh = nh; bits = null; bitSize = 0; hashes = 0; approxCount = NativeSets.bloomCount(nh); }
+
+    /** Loads a filter file: in Rust when possible (tens of MB that Java no longer has to hold), else in Java. */
+    public static Bloom load(java.io.File f) throws IOException {
+        if (NativeSets.ok()) {
+            long h = NativeSets.bloomLoad(f.getAbsolutePath());
+            if (h != 0) return new Bloom(h);
+        }
+        try (InputStream in = new java.io.BufferedInputStream(new java.io.FileInputStream(f), 1 << 16)) { return read(in); }
+    }
+
+    @Override protected void finalize() throws Throwable { long h = nh; nh = 0; if (h != 0) NativeSets.bloomFree(h); super.finalize(); }
 
     private Bloom(long[] bits, int hashes) {
         this.bits = bits;
@@ -60,6 +75,7 @@ public final class Bloom {
     public long approximateCount() { return approxCount; }
 
     public boolean mightContain(String s) {
+        if (nh != 0) return NativeSets.bloomHas(nh, s);
         long[] h = murmur3x64_128(s.getBytes(StandardCharsets.US_ASCII));
         long combined = h[0];
         for (int i = 0; i < hashes; i++) {

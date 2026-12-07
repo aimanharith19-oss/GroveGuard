@@ -230,11 +230,15 @@ public final class WebFilter {
             con.setReadTimeout(60000);
             con.setRequestProperty("User-Agent", "Groveguard");
             if (con.getResponseCode() != 200) throw new Exception("HTTP " + con.getResponseCode());
-            DomainSet d;
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(con.getInputStream(), "UTF-8"), 1 << 16)) { d = DomainSet.parse(br); }
-            if (d.size() < 100) throw new Exception("the list looks empty (" + d.size() + " sites)");
-            d.save(file(c, l));
-            Prefs.sp(c).edit().putInt("web_count_" + l.id, d.size()).apply();
+            File tmp = new File(file(c, l).getPath() + ".new");
+            int count;
+            try (java.io.InputStream in = con.getInputStream()) { count = DomainSet.compile(in, tmp); }
+            if (count < 100) { //noinspection ResultOfMethodCallIgnored
+                tmp.delete(); throw new Exception("the list looks empty (" + count + " sites)"); }
+            //noinspection ResultOfMethodCallIgnored
+            file(c, l).delete();
+            if (!tmp.renameTo(file(c, l))) throw new Exception("couldn't save");
+            Prefs.sp(c).edit().putInt("web_count_" + l.id, count).apply();
             adultLoaded = false; // reload with the new list
             return null;
         } catch (Throwable e) {

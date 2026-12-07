@@ -24,6 +24,7 @@ jobs:
           cargo install cargo-ndk --locked --quiet || true
           cd rust/grovecore
           cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o ../../guard/src/main/jniLibs build --release 2>&1 | tail -20
+          rm -f ../../guard/src/main/jniLibs/*/libboringtun.so
           ls -la ../../guard/src/main/jniLibs/*/
       - name: Build
         env:

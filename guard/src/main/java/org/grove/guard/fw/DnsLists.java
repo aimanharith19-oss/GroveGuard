@@ -205,16 +205,16 @@ public final class DnsLists {
             con.setReadTimeout(60000);
             con.setRequestProperty("User-Agent", "Groveguard");
             if (con.getResponseCode() != 200) return l.name + ": HTTP " + con.getResponseCode();
-            DomainSet d;
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(con.getInputStream(), "UTF-8"), 1 << 16)) { d = DomainSet.parse(br); }
-            if (d.size() == 0) return l.name + ": the list was empty";
             File tmp = new File(dir(c), l.id + ".tmp");
-            d.save(tmp);
+            int count;
+            try (java.io.InputStream in = con.getInputStream()) { count = DomainSet.compile(in, tmp); }
+            if (count == 0) { //noinspection ResultOfMethodCallIgnored
+                tmp.delete(); return l.name + ": the list was empty"; }
             File f = file(c, l.id);
             //noinspection ResultOfMethodCallIgnored
             f.delete();
             if (!tmp.renameTo(f)) return l.name + ": couldn't save";
-            Prefs.sp(c).edit().putLong("dnsl_upd_" + l.id, System.currentTimeMillis()).putInt("dnsl_n_" + l.id, d.size()).apply();
+            Prefs.sp(c).edit().putLong("dnsl_upd_" + l.id, System.currentTimeMillis()).putInt("dnsl_n_" + l.id, count).apply();
             return null;
         } catch (Throwable e) {
             return l.name + ": " + (e.getMessage() == null ? e.toString() : e.getMessage());
