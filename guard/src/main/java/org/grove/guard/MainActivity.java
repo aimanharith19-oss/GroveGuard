@@ -42,7 +42,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         org.grove.guard.web.WebFilter.Listener {
     private static final String[] TABS = {"Home", "Network", "Apps", "Activity"};
     private static final int[] TAB_ICONS = {R.drawable.ic_shield, R.drawable.ic_globe, R.drawable.ic_apps, R.drawable.ic_history};
-    static final int TAB_SETTINGS = 7, TAB_WEB = 8, TAB_CHECKUP = 9, TAB_LOCKDOWN = 10, TAB_RISK = 11, TAB_DNS = 12;
+    public static final int TAB_SETTINGS = 7, TAB_WEB = 8, TAB_CHECKUP = 9, TAB_LOCKDOWN = 10, TAB_RISK = 11, TAB_DNS = 12;
     public static final int TAB_PDNS = 13, TAB_NEXTDNS = 14, TAB_INSTALLER = 15, TAB_DNSLISTS = 16, TAB_BYPASS = 17, TAB_FIREWALL = 18, TAB_SCANNING = 19, TAB_BATTERY = 20;
     private int subParent = 0, appsSub = 0; // where a sub-page goes back to; Apps tab: 0 installed, 1 background
     private String riskPkg;
@@ -970,6 +970,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 {"Install an app", "Installer", "apk apks xapk install file", "pick"},
                 {"Installer settings", "Installer", "shizuku root dhizuku downgrade grant permissions all users uninstall default installer", "installer"},
                 {"Lockdown", "Safety", "sms accessibility overlay installs chats", TAB_LOCKDOWN},
+                {"Pairing code (browser extension)", "Network › Browser protection", "pairing code pair link extension firefox chromium vivaldi browser code", TAB_WEB},
                 {"Cloudflare WARP", "Network", "warp warp+ vpn cloudflare 1.1.1.1 key license wireguard", 1},
                 {"HTTPS filtering", "Network", "https ssl certificate mitm adguard browser ads inside pages ca", 1},
                 {"Uninstall protection", "Settings", "device admin uninstall protect remove administrator", "look"},

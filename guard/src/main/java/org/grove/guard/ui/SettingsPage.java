@@ -179,6 +179,8 @@ public class SettingsPage {
         // ---------------- web
         col.addView(Ui.section(a, "Web protection"));
         LinearLayout web = Ui.card(a);
+        web.addView(Ui.item(a, R.drawable.ic_lock, "Pairing code", "The code to type into the Groveguard browser extension", null,
+                new View.OnClickListener() { @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(org.grove.guard.MainActivity.TAB_WEB); } }));
         web.addView(Ui.item(a, R.drawable.ic_globe, "Browser extension", "Save the Firefox or Chromium extension and see how to install it", null,
                 new View.OnClickListener() { @Override public void onClick(View v) { ((MainActivity) a).toggleWeb(); } }));
         final Set<String> allowed = Prefs.set(a, Prefs.WEB_ALLOW);
