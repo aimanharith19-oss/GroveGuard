@@ -713,7 +713,7 @@ public final class Ui {
         a.setContentView(root);
         root.setAlpha(0f);
         root.animate().alpha(1f).setDuration(167).start();
-        box.setScaleX(0.88f); box.setScaleY(0.88f); box.setAlpha(0f); box.setTranslationY(dp(c, 24));
+        box.setScaleX(0.88f); box.setScaleY(0.88f); box.setAlpha(0f); box.setTranslationY(dp(box.getContext(), 24));
         box.animate().scaleX(1f).scaleY(1f).translationY(0).setDuration(BOUNCY.ms).setInterpolator(BOUNCY).withLayer().start();
         box.animate().alpha(1f).setDuration(150).start();
         return col;
