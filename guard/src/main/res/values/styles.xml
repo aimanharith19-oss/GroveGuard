@@ -24,7 +24,7 @@
     </style>
     <!-- Dialogs: quick scale-and-fade in, shrink-and-fade out (no jump). -->
     <style name="GGDialogAnim">
-        <item name="android:windowEnterAnimation">@anim/gg_in</item>
+        <item name="android:windowEnterAnimation">@null</item>
         <item name="android:windowExitAnimation">@anim/gg_out</item>
     </style>
 </resources>

@@ -55,7 +55,43 @@ public final class Ui {
     public static final int DEFAULT_ACCENT = 0xFF00CC6A; // Windows "green", closest to Grove's green
     /** Fluent "fast out, decelerate" curve (0, 0, 0, 1). The old name is kept so every page picks it up. */
     public static final TimeInterpolator WP_EASE = new PathInterpolator(0f, 0f, 0f, 1f);
-    public static final TimeInterpolator FLUENT = WP_EASE;
+    /**
+     * Real spring physics (a damped harmonic oscillator), the way iOS animates: things move with momentum and settle
+     * naturally instead of following a fixed curve. response = how long one swing takes (s), damping 1 = no overshoot.
+     */
+    public static final class Spring implements TimeInterpolator {
+        private final double zeta, w0, wd, total; public final long ms;
+        public Spring(double response, double damping) {
+            zeta = damping; w0 = 2 * Math.PI / response; wd = w0 * Math.sqrt(Math.max(1e-6, 1 - zeta * zeta));
+            total = Math.log(1000) / (zeta * w0); // until it's within 0.1% of where it's going
+            ms = Math.round(total * 1000);
+        }
+        @Override public float getInterpolation(float f) {
+            if (f >= 1f) return 1f;
+            double t = f * total, e = Math.exp(-zeta * w0 * t);
+            return (float) (1 - e * (Math.cos(wd * t) + zeta * w0 / wd * Math.sin(wd * t)));
+        }
+    }
+    /** Smooth, no visible bounce: pages, lists, most movement. */
+    public static final Spring SPRING = new Spring(0.42, 0.88);
+    /** Quick and firm: pressing, small state changes. */
+    public static final Spring SNAPPY = new Spring(0.26, 0.92);
+    /** A little life: things that pop in (dialogs, tiles, released presses). */
+    public static final Spring BOUNCY = new Spring(0.38, 0.68);
+    public static final TimeInterpolator FLUENT = SPRING;
+
+    /** Animates a number up from 0 (or from what's shown) to its value. */
+    public static void countUp(final TextView t, final long to, final String suffix) {
+        if (to <= 0) { t.setText(java.text.NumberFormat.getInstance().format(to) + suffix); return; }
+        android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        va.setDuration(Math.min(900, SPRING.ms + 200)); va.setInterpolator(SPRING);
+        va.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
+                t.setText(java.text.NumberFormat.getInstance().format(Math.round(to * (float) a.getAnimatedValue())) + suffix);
+            }
+        });
+        va.start();
+    }
     /** Theme colours, set by {@link #apply} (dark or light Fluent): text, secondary text, Mica, card layers, hairline, control fill, press. */
     public static int FG = 0xFFFFFFFF, DIM = 0xFFC5C5C5, MICA = 0xFF202020, LAYER = 0xFF2B2B2B, LAYER_ALT = 0xFF323232,
             STROKE = 0x14FFFFFF, SUBTLE = 0x0FFFFFFF, CTRL_STROKE = 0x18FFFFFF, PRESS = 0x14FFFFFF, FIELD_FOCUS = 0xFF1F1F1F;
@@ -168,13 +204,13 @@ public final class Ui {
             @Override public boolean onTouch(View view, MotionEvent e) {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN: {
-                        float s = view.getWidth() > dp(view.getContext(), 240) ? 0.985f : 0.96f;
-                        view.animate().scaleX(s).scaleY(s).alpha(0.82f).setDuration(83).setInterpolator(FLUENT).start();
+                        float s = view.getWidth() > dp(view.getContext(), 240) ? 0.975f : 0.93f;
+                        view.animate().scaleX(s).scaleY(s).alpha(0.88f).setDuration(SNAPPY.ms).setInterpolator(SNAPPY).start();
                         break;
                     }
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
-                        view.animate().scaleX(1).scaleY(1).alpha(1f).setDuration(167).setInterpolator(FLUENT).start();
+                        view.animate().scaleX(1).scaleY(1).alpha(1f).setDuration(BOUNCY.ms).setInterpolator(BOUNCY).start(); // springs back
                         break;
                     default: break;
                 }
@@ -186,12 +222,13 @@ public final class Ui {
     /** Fluent entrance: items rise 24dp and fade in, one shortly after another. */
     public static void feather(ViewGroup g) {
         int n = Math.min(g.getChildCount(), 8); // only what's on screen: fewer animations, no stutter
-        float dy = dp(g.getContext(), 24);
+        float dy = dp(g.getContext(), 28);
         for (int i = 0; i < n; i++) {
             View v = g.getChildAt(i);
             v.setAlpha(0f);
-            v.setTranslationY(dy);
-            v.animate().alpha(1f).translationY(0).setStartDelay(i * 20L).setDuration(260).setInterpolator(FLUENT).withLayer().start();
+            v.setTranslationY(dy + i * dp(g.getContext(), 6)); // later items start a little further down: a wave, not a block
+            v.setScaleX(0.98f); v.setScaleY(0.98f);
+            v.animate().alpha(1f).translationY(0).scaleX(1f).scaleY(1f).setStartDelay(i * 24L).setDuration(SPRING.ms).setInterpolator(SPRING).withLayer().start();
         }
     }
 
@@ -481,7 +518,7 @@ public final class Ui {
                     w.setBackgroundDrawable(new android.graphics.drawable.InsetDrawable(layer(c, LAYER), dp(c, 20), 0, dp(c, 20), 0));
                     w.setGravity(Gravity.CENTER);
                     w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    w.setWindowAnimations(org.grove.guard.R.style.GGDialogAnim);
+                    w.setWindowAnimations(org.grove.guard.R.style.GGDialogAnim); // closing only: opening is the spring in style()
                     w.setDimAmount(0.55f);
                     w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                             | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
@@ -501,9 +538,10 @@ public final class Ui {
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             // Fluent dialog entrance: scales down from 105% while fading in
             View content = w.getDecorView();
-            content.setScaleX(1.05f); content.setScaleY(1.05f);
+            content.setScaleX(0.9f); content.setScaleY(0.9f);
             content.setAlpha(0f);
-            content.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(250).setInterpolator(FLUENT).start();
+            content.animate().scaleX(1f).scaleY(1f).setDuration(BOUNCY.ms).setInterpolator(BOUNCY).start();
+            content.animate().alpha(1f).setDuration(140).start(); // fades fast, settles with a spring
             int tid = c.getResources().getIdentifier("alertTitle", "id", "android");
             TextView title = tid != 0 ? (TextView) d.findViewById(tid) : null;
             if (title != null) {
@@ -675,8 +713,9 @@ public final class Ui {
         a.setContentView(root);
         root.setAlpha(0f);
         root.animate().alpha(1f).setDuration(167).start();
-        box.setScaleX(0.94f); box.setScaleY(0.94f); box.setAlpha(0f);
-        box.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(220).setInterpolator(FLUENT).withLayer().start();
+        box.setScaleX(0.88f); box.setScaleY(0.88f); box.setAlpha(0f); box.setTranslationY(dp(c, 24));
+        box.animate().scaleX(1f).scaleY(1f).translationY(0).setDuration(BOUNCY.ms).setInterpolator(BOUNCY).withLayer().start();
+        box.animate().alpha(1f).setDuration(150).start();
         return col;
     }
 

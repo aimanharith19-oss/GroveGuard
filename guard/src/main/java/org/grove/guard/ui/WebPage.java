@@ -62,10 +62,14 @@ public class WebPage {
                 ? "Installed · open it once and it links to Groveguard by itself"
                 : "Linked by itself · follows this tab's settings" + ("Grove Browser".equals(org.grove.guard.web.ExtSync.lastBrowser()) && seen > 0 ? " · last contact " + Events.ago(a, seen) : ""), null, null));
         st.addView(Ui.item(a, R.drawable.ic_link, "Browser extension", code.isEmpty()
-                ? "Not linked · install it in Firefox or Chromium, then link it in the history tab so this tab controls it"
+                ? "Not linked · install it in Firefox or Chromium, then tap Pairing code below and type it into the extension"
                 : "Linked (code " + code + ") · follows this tab's settings · " + (seen > 0 ? "last contact " + Events.ago(a, seen) : "not heard from yet since Groveguard started"),
                 null, new View.OnClickListener() {
             @Override public void onClick(View v) { ((MainActivity) a).toggleWeb(); }
+        }));
+        st.addView(Ui.item(a, R.drawable.ic_lock, "Pairing code", code.isEmpty() ? "Tap to get the code to type into the browser extension"
+                : "Code " + code + " · tap to copy it or make a new one", null, new View.OnClickListener() {
+            @Override public void onClick(View v) { linkDialog(); }
         }));
         col.addView(st);
 
@@ -236,5 +240,29 @@ public class WebPage {
                 redraw();
             }
         }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    /** The pairing code for the Firefox / Chromium extension: shown big, with copy, new code and unlink. */
+    private void linkDialog() {
+        String code = org.grove.guard.web.ExtSync.code(a);
+        if (code.isEmpty()) code = org.grove.guard.web.ExtSync.newCode(a);
+        final String fc = code;
+        Ui.dialog(a).setTitle("Pairing code: " + fc)
+                .setMessage("In your browser, open the Groveguard extension › history, type this code under \"Groveguard app\" and tap Link.\n\n"
+                        + "It only connects to this app on your phone (127.0.0.1, never over the internet).")
+                .setPositiveButton("Copy code", new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface d, int w) {
+                        android.content.ClipboardManager cm = a.getSystemService(android.content.ClipboardManager.class);
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("code", fc));
+                        Ui.toast(a, "Copied");
+                        redraw();
+                    }
+                })
+                .setNeutralButton("Unlink", new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface d, int w) { org.grove.guard.web.ExtSync.unlink(a); redraw(); }
+                })
+                .setNegativeButton("New code", new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface d, int w) { org.grove.guard.web.ExtSync.newCode(a); linkDialog(); }
+                }).show();
     }
 }

@@ -146,6 +146,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
 
     @Override protected void onResume() {
         super.onResume();
+        markStale(); // things may have changed while away: pages refresh as you reach them
         org.grove.guard.fw.Firewall.ensureLocked(this); // Reddit apps: always blocked
         Sigs.addListener(this); Scanner.addListener(this); Events.addListener(this); Firewall.addListener(this); Shizuku.addListener(this); org.grove.guard.web.WebFilter.addListener(this);
         App.IO.execute(new Runnable() { @Override public void run() { Detect.prune(getApplicationContext()); } });
@@ -242,7 +243,30 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         else if (tab == 0 || tab == TAB_SETTINGS) show();
     }
 
-    public void openTab(int t) { if (t != tab) { if (t == TAB_SETTINGS) lastTab = tab; tab = t; show(); } }
+    public void openTab(int t) { if (t != tab) { if (t == TAB_SETTINGS) lastTab = tab; tab = t; navigating = true; show(); } }
+
+    // ---- ready pages: the four main tabs are built once and kept, so switching is instant and smooth
+    private final android.util.SparseArray<ScrollView> pages = new android.util.SparseArray<>();
+    private final java.util.HashSet<Integer> stale = new java.util.HashSet<>();
+    private boolean navigating;
+
+    /** Pages whose data may have changed get rebuilt the next time they're needed (or quietly in the background). */
+    private void markStale() { for (int i = 0; i < pages.size(); i++) stale.add(pages.keyAt(i)); }
+
+    /** Builds the other main tabs a moment after the screen settles, one at a time, so they're ready before you tap. */
+    private final Runnable prebuild = new Runnable() {
+        @Override public void run() {
+            if (isFinishing()) return;
+            for (int t = 0; t < TABS.length; t++) {
+                if (t == tab || t == 2 || (pages.get(t) != null && !stale.contains(t))) continue; // Apps keeps its own lists
+                int real = tab;
+                tab = t;
+                try { pages.put(t, buildPage(t)); stale.remove(t); } catch (Exception ignored) { } finally { tab = real; }
+                App.MAIN.postDelayed(this, 120); // one page per pass: never a long freeze
+                return;
+            }
+        }
+    };
 
     @Override public void onBackPressed() {
         if (menu.getVisibility() == View.VISIBLE) { menu.setVisibility(View.GONE); return; }
@@ -293,7 +317,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 // the pill slides to the selected tab (Fluent selection indicator)
                 float x = fs.getLeft() + pivot.getPaddingLeft() * 0 + (fs.getWidth() - indicator.getWidth()) / 2f;
                 if (indicator.getTag() == null) { indicator.setTranslationX(x); indicator.setTag(1); }
-                else indicator.animate().translationX(x).setDuration(250).setInterpolator(Ui.FLUENT).start();
+                else indicator.animate().translationX(x).setDuration(Ui.BOUNCY.ms).setInterpolator(Ui.BOUNCY).start(); // the underline springs to the new tab
                 if (pivot.getWidth() > pivotScroll.getWidth()) pivotScroll.smoothScrollTo(Math.max(0, fs.getLeft() - Ui.dp(MainActivity.this, 40)), 0);
                 else pivotScroll.scrollTo(0, 0);
             } });
@@ -355,7 +379,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         menu.setVisibility(View.VISIBLE);
         menu.setTranslationY(-Ui.dp(this, 12));
         menu.setAlpha(0f);
-        menu.animate().translationY(0).alpha(1f).setDuration(167).setInterpolator(Ui.FLUENT).start();
+        menu.animate().translationY(0).alpha(1f).setDuration(Ui.SPRING.ms).setInterpolator(Ui.SPRING).start();
     }
 
     void checkLinkPrompt() {
@@ -398,7 +422,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 int thr = Ui.dp(MainActivity.this, 70);
                 if (dx < -thr) openTab((tab + 1) % TABS.length);
                 else if (dx > thr) openTab((tab + TABS.length - 1) % TABS.length);
-                else if (getChildCount() > 0) getChildAt(0).animate().translationX(0).setDuration(200).setInterpolator(Ui.WP_EASE).start();
+                else if (getChildCount() > 0) getChildAt(0).animate().translationX(0).setDuration(Ui.BOUNCY.ms).setInterpolator(Ui.BOUNCY).start();
             }
             return true;
         }
@@ -412,9 +436,10 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         int dir = shownTab < 0 ? 1 : (tab == TAB_SETTINGS || tab > shownTab || (shownTab == TABS.length - 1 && tab == 0)) ? 1 : -1;
         if (shownTab == 0 && tab == TABS.length - 1) dir = -1;
         shownTab = tab;
-        page.setTranslationX(dir * Ui.dp(this, 40)); // Fluent page slide: short, quick, decelerating
+        page.setTranslationX(dir * Ui.dp(this, 72)); // the new page glides in on a spring from the side you're heading to
         page.setAlpha(0f);
-        page.animate().translationX(0).alpha(1f).setDuration(200).setInterpolator(Ui.FLUENT).withLayer().start(); // drawn as one layer: no stutter
+        page.animate().translationX(0).setDuration(Ui.SPRING.ms).setInterpolator(Ui.SPRING).withLayer().start(); // one layer: no stutter
+        page.animate().alpha(1f).setDuration(160).start();
         if (items != null) Ui.feather(items);
     }
 
@@ -429,6 +454,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             return;
         }
         if (tab == 2) {
+            final boolean navA = navigating; navigating = false;
             // Apps: installed apps and what runs in the background, one tab with a switch at the top
             LinearLayout box = Ui.col(this);
             LinearLayout chips = Ui.row(this);
@@ -442,11 +468,11 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             View page;
             if (appsSub == 1) {
                 if (backgroundPage == null) backgroundPage = new org.grove.guard.ui.BackgroundPage(this);
-                else if (backgroundPage.view().getParent() == null) backgroundPage.reload();
+                else if (backgroundPage.view().getParent() == null && !navA) backgroundPage.reload();
                 page = backgroundPage.view();
             } else {
                 if (appsPage == null) appsPage = new org.grove.guard.ui.AppsPage(this);
-                else if (appsPage.view().getParent() == null) appsPage.reload();
+                else if (appsPage.view().getParent() == null && !navA) appsPage.reload();
                 page = appsPage.view();
             }
             if (page.getParent() != null) ((ViewGroup) page.getParent()).removeView(page);
@@ -454,6 +480,27 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             content.removeAllViews();
             content.addView(box);
             enter(box, null);
+            return;
+        }
+        boolean nav = navigating; navigating = false;
+        if (tab < TABS.length && tab != 2) {
+            ScrollView ready = pages.get(tab);
+            if (!(nav && ready != null && !stale.contains(tab))) { // rebuild this tab (its data changed, or first time)
+                if (!nav) markStale(); // something changed: the other tabs refresh when you get to them
+                int y0 = ready != null ? ready.getScrollY() : 0;
+                ready = buildPage(tab);
+                final ScrollView r0 = ready; final int y1 = y0;
+                if (y1 > 0) r0.post(new Runnable() { @Override public void run() { r0.scrollTo(0, y1); } });
+                pages.put(tab, ready); stale.remove(tab);
+            }
+            if (ready.getParent() != content) {
+                if (ready.getParent() != null) ((android.view.ViewGroup) ready.getParent()).removeView(ready);
+                content.removeAllViews();
+                content.addView(ready);
+                enter(ready, nav ? null : (android.view.ViewGroup) ready.getChildAt(0));
+            } else if (content.getChildCount() > 1) { content.removeAllViews(); content.addView(ready); }
+            App.MAIN.removeCallbacks(prebuild);
+            App.MAIN.postDelayed(prebuild, 700);
             return;
         }
         final ScrollView sv = new ScrollView(this);
@@ -494,6 +541,21 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         enter(sv, col);
         final int y = keepScroll;
         if (y > 0) sv.post(new Runnable() { @Override public void run() { sv.scrollTo(0, y); } });
+    }
+
+    /** One main tab's page, ready to show (not attached). */
+    private ScrollView buildPage(int t) {
+        ScrollView sv = new ScrollView(this);
+        sv.setFillViewport(true);
+        sv.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        LinearLayout col = Ui.col(this);
+        col.setPadding(0, 0, 0, Ui.dp(this, 24));
+        sv.addView(col);
+        sv.setTag(t);
+        if (t == 0) buildProtect(col);
+        else if (t == 1) buildNetwork(col);
+        else { if (activityPage == null) activityPage = new org.grove.guard.ui.ActivityPage(this); activityPage.build(col); }
+        return sv;
     }
 
     private View header(String subtitle) { return pageHeader(this, "Groveguard", subtitle); }
@@ -626,6 +688,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         t.addView(l);
         t.setContentDescription(label + (on ? ", on" : ", off"));
         t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); r.run(); } });
+        Ui.tilt(t);
         android.widget.GridLayout.LayoutParams gl = new android.widget.GridLayout.LayoutParams(android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f), android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f));
         gl.width = 0;
         gl.setMargins(Ui.dp(this, 2), Ui.dp(this, 2), Ui.dp(this, 2), Ui.dp(this, 2));
@@ -642,6 +705,8 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         c.addView(Ui.badge(this, icon, tn[0], tn[1], 28));
         TextView b = Ui.text(this, big, 18, p.text);
         b.setTypeface(Ui.semibold()); b.setPadding(0, Ui.dp(this, 6), 0, 0); b.setMaxLines(1);
+        try { long v = java.text.NumberFormat.getInstance().parse(big).longValue(); if (String.valueOf(v).length() <= big.replaceAll("[^0-9]", "").length()) Ui.countUp(b, v, ""); } catch (Exception ignored) { }
+        Ui.tilt(c);
         c.addView(b);
         c.addView(Ui.text(this, small, 11.5f, p.sub));
         LinearLayout.LayoutParams lp = Ui.lpW(1); lp.setMargins(Ui.dp(this, 2), 0, Ui.dp(this, 2), 0);
