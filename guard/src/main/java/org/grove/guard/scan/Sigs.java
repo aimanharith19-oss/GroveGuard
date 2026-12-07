@@ -176,7 +176,7 @@ public final class Sigs {
                     continue;
                 }
                 Bloom b;
-                b = Bloom.load(f);
+                try { b = Bloom.load(f); }
                 catch (OutOfMemoryError oom) { Events.add(Events.ERROR, "Not enough memory for " + name, "Turn off extended signatures."); continue; }
                 if (MD5.equals(name)) nMd5 = b;
                 else if (MD5X.equals(name)) nMd5x = b;
