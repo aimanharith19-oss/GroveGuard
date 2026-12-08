@@ -12,8 +12,9 @@ public class WgTest {
     h.getOutputStream().write(body.getBytes("UTF-8"));
     String r = new String(h.getInputStream().readAllBytes(), "UTF-8");
     String peer = get(r, "public_key");
-    for (int pass = 0; pass < 3; pass++) {
-      WireGuard.useJava = pass == 2;
+    for (int pass = 0; pass < 4; pass++) {
+      WireGuard.useJava = pass == 0;
+      if (pass == 3) Thread.sleep(20000);
       final byte[][] got = new byte[1][]; final Object lock = new Object();
       List<InetSocketAddress> eps = new ArrayList<>(); eps.add(new InetSocketAddress("162.159.192.1", 2408)); eps.add(new InetSocketAddress("162.159.192.1", 500));
       WireGuard wg = new WireGuard(pk, Base64.getDecoder().decode(peer), eps, null,
