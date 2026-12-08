@@ -152,6 +152,9 @@ public final class Dns {
     public static void warpRetry() { warpOff = false; warpProblem = null; Service.rustFailed = false; }
     public static boolean rustFailed() { return Service.rustFailed; }
 
+    /** Name of the WireGuard profile running now, or null (WARP or no tunnel). */
+    public static String profileName() { Service s = Service.instance; return s == null || s.profile == null || s.wg == null ? null : s.profile.name; }
+
     /** The running WARP tunnel, or null. */
     public static org.grove.guard.fw.warp.WireGuard warp() { Service s = Service.instance; return s == null ? null : s.wg; }
 
@@ -460,8 +463,9 @@ public final class Dns {
             try {
                 Builder b = new Builder();
                 b.setSession("Groveguard DNS filter");
-                warpMode = org.grove.guard.fw.warp.Warp.on(this) && org.grove.guard.fw.warp.Warp.registered(this) && !warpOff;
-                if (org.grove.guard.fw.warp.Warp.on(this) && !warpMode) { // first time: make the free WARP account, then restart with it
+                profile = org.grove.guard.fw.warp.Profiles.active(this);
+                warpMode = !warpOff && (profile != null || (org.grove.guard.fw.warp.Warp.on(this) && org.grove.guard.fw.warp.Warp.registered(this)));
+                if (profile == null && org.grove.guard.fw.warp.Warp.on(this) && !warpMode && !warpOff) { // first time: make the free WARP account, then restart with it
                     final Context ac0 = getApplicationContext();
                     App.IO.execute(new Runnable() { @Override public void run() {
                         String err = null;
@@ -474,7 +478,15 @@ public final class Dns {
                         if (err == null) restart(ac0); else Events.add(Events.ERROR, "WARP couldn't start", err);
                     } });
                 }
-                if (warpMode) { // everything goes through Groveguard: lookups are filtered here, the rest is sent through Cloudflare WARP
+                if (warpMode && profile != null) { // your own WireGuard tunnel: its addresses and routes; lookups still filtered here
+                    boolean v6ok = false;
+                    for (String a : profile.addresses) { String[] ap = a.split("/"); try { b.addAddress(ap[0], ap.length > 1 ? Integer.parseInt(ap[1]) : (ap[0].contains(":") ? 128 : 32)); if (ap[0].contains(":")) v6ok = true; } catch (Exception ignored) { } }
+                    if (profile.allowed.isEmpty()) b.addRoute("0.0.0.0", 0);
+                    for (String r : profile.allowed) { String[] rp = r.split("/"); try { if (rp[0].contains(":") && !v6ok) continue; b.addRoute(rp[0], rp.length > 1 ? Integer.parseInt(rp[1]) : (rp[0].contains(":") ? 128 : 32)); } catch (Exception ignored) { } }
+                    b.addDnsServer(V4_DNS);
+                    if (!profile.full()) { try { b.addAddress(V4_ADDR, 32); } catch (Exception ignored) { } b.addRoute(V4_DNS, 32); } // split tunnel: lookups still come here
+                    b.setMtu(profile.mtu);
+                } else if (warpMode) { // everything goes through Groveguard: lookups are filtered here, the rest is sent through Cloudflare WARP
                     b.addAddress(org.grove.guard.fw.warp.Warp.v4(this), 32);
                     b.addRoute("0.0.0.0", 0);
                     b.addDnsServer(V4_DNS);
@@ -583,7 +595,7 @@ public final class Dns {
                 if (before == null) return; // the first report after starting isn't a change
                 if (warpOff && n != null) { // new network: give WARP another go
                     warpOff = false; warpProblem = null;
-                    if (org.grove.guard.fw.warp.Warp.on(Service.this)) { rebuild(); return; }
+                    if (org.grove.guard.fw.warp.Warp.on(Service.this) || org.grove.guard.fw.warp.Profiles.activeName(Service.this) != null) { rebuild(); return; }
                 }
                 try { setUnderlyingNetworks(n == null ? null : new android.net.Network[]{n}); } catch (Exception ignored) { } // tells Android which network the VPN rides on
                 org.grove.guard.fw.warp.WireGuard w = wg;
@@ -627,6 +639,8 @@ public final class Dns {
         };
 
         private boolean warpMode;
+        /** Your own WireGuard profile when one is on (instead of WARP), or null. */
+        private org.grove.guard.fw.warp.Profiles.Profile profile;
         volatile org.grove.guard.fw.warp.WireGuard wg;
         private FileOutputStream tunOut;
 
@@ -637,6 +651,21 @@ public final class Dns {
             final Context c = getApplicationContext();
             org.grove.guard.fw.warp.WireGuard.useJava = !Prefs.on(c, "warp_rust", false) || rustFailed || !org.grove.guard.fw.warp.Native.ok();
             try {
+                final org.grove.guard.fw.warp.Profiles.Profile pf = profile;
+                org.grove.guard.fw.warp.WireGuard.Sink sink0 = new org.grove.guard.fw.warp.WireGuard.Sink() {
+                    @Override public void packet(byte[] b, int off, int len) {
+                        if (warpDnsReply(b, off, len)) return;
+                        FileOutputStream o = tunOut;
+                        if (o != null) try { synchronized (o) { o.write(b, off, len); } } catch (Exception ignored) { }
+                    }
+                };
+                if (pf != null) {
+                    java.util.List<java.net.InetSocketAddress> eps = org.grove.guard.fw.warp.Profiles.endpoints(pf);
+                    if (eps.isEmpty()) throw new Exception("Can't find the server " + pf.endpoint);
+                    wg = new org.grove.guard.fw.warp.WireGuard(pf.priv, pf.peer, eps, pf.psk, pf.keepalive, sink0, new org.grove.guard.fw.warp.WireGuard.Protector() {
+                        @Override public void protect(java.net.DatagramSocket s) { Service.this.protect(s); }
+                    });
+                } else
                 wg = new org.grove.guard.fw.warp.WireGuard(org.grove.guard.fw.warp.Warp.priv(c), org.grove.guard.fw.warp.Warp.peer(c), org.grove.guard.fw.warp.Warp.endpoints(c),
                         null /* WARP's reserved bytes break the handshake */, new org.grove.guard.fw.warp.WireGuard.Sink() {
                             @Override public void packet(byte[] b, int off, int len) {
@@ -670,12 +699,12 @@ public final class Dns {
                     } else {
                         android.util.Log.w("GroveWARP", "no answer: " + w0.status + " — DNS filter only for now");
                         warpOff = true;
-                        warpProblem = "Couldn't reach Cloudflare WARP on this network (" + w0.status + "). Using the DNS filter only so the internet keeps working — it tries again when the network changes.";
+                        warpProblem = "Couldn't reach " + (profile != null ? "your WireGuard server" : "Cloudflare WARP") + " on this network (" + w0.status + "). Using the DNS filter only so the internet keeps working — it tries again when the network changes.";
                         Events.add(Events.ERROR, "WARP couldn't connect", warpProblem);
                     }
                     App.MAIN.post(new Runnable() { @Override public void run() { if (instance == Service.this) rebuild(); } });
                 } }, "warp-watch").start();
-                Events.add(Events.FW, "WARP on", org.grove.guard.fw.warp.Warp.plus(c) ? "Cloudflare WARP+" : "Cloudflare WARP");
+                Events.add(Events.FW, pf != null ? "WireGuard on: " + pf.name : "WARP on", pf != null ? pf.endpoint : org.grove.guard.fw.warp.Warp.plus(c) ? "Cloudflare WARP+" : "Cloudflare WARP");
             } catch (Exception e) {
                 android.util.Log.w("GroveWARP", "WARP failed", e);
                 Events.add(Events.ERROR, "WARP couldn't start", String.valueOf(e.getMessage()));
@@ -917,7 +946,7 @@ public final class Dns {
         }
 
         private byte[] forward(byte[] q) {
-            if (warpMode) { // with WARP on, ask Cloudflare inside the tunnel ("DNS over WARP")
+            if (warpMode && profile == null) { // with WARP on, ask Cloudflare inside the tunnel ("DNS over WARP")
                 String ip = warpResolver(dohUrl(this));
                 if (ip != null) { byte[] a = viaWarp(q, ip); if (a != null) { if (!warpDnsLogged) { warpDnsLogged = true; android.util.Log.i("GroveWARP", "DNS over WARP ok via " + ip); } return a; } }
             }

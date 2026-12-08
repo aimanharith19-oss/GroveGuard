@@ -43,7 +43,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     private static final String[] TABS = {"Home", "Network", "Apps", "Activity"};
     private static final int[] TAB_ICONS = {R.drawable.ic_shield, R.drawable.ic_globe, R.drawable.ic_apps, R.drawable.ic_history};
     public static final int TAB_SETTINGS = 7, TAB_WEB = 8, TAB_CHECKUP = 9, TAB_LOCKDOWN = 10, TAB_RISK = 11, TAB_DNS = 12;
-    public static final int TAB_PDNS = 13, TAB_NEXTDNS = 14, TAB_INSTALLER = 15, TAB_DNSLISTS = 16, TAB_BYPASS = 17, TAB_FIREWALL = 18, TAB_SCANNING = 19, TAB_BATTERY = 20;
+    public static final int TAB_PDNS = 13, TAB_NEXTDNS = 14, TAB_INSTALLER = 15, TAB_DNSLISTS = 16, TAB_BYPASS = 17, TAB_FIREWALL = 18, TAB_SCANNING = 19, TAB_BATTERY = 20, TAB_WG = 21;
     private int subParent = 0, appsSub = 0; // where a sub-page goes back to; Apps tab: 0 installed, 1 background
     private String riskPkg;
     private org.grove.guard.ui.HistoryPage historyPage;
@@ -191,6 +191,19 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         if (req == 42) { // VPN consent for the DNS filter
             if (res == RESULT_OK && pendingDnsMode >= 0) setDnsMode(pendingDnsMode); else Ui.toast(this, "The DNS filter needs Android's VPN permission");
             pendingDnsMode = -1;
+            return;
+        }
+        if (req == PICK_CONF) {
+            if (res != RESULT_OK || data == null || data.getData() == null) return;
+            try (java.io.InputStream in = getContentResolver().openInputStream(data.getData())) {
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] b = new byte[4096]; int n;
+                while ((n = in.read(b)) > 0 && bo.size() < 65536) bo.write(b, 0, n);
+                String nm = null;
+                try (android.database.Cursor cu = getContentResolver().query(data.getData(), new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                    if (cu != null && cu.moveToFirst()) { nm = cu.getString(0); if (nm != null && nm.endsWith(".conf")) nm = nm.substring(0, nm.length() - 5); }
+                } catch (Exception ignored) { }
+                wgAdd(nm, bo.toString("UTF-8"));
+            } catch (Exception e) { Ui.toast(this, "Couldn't read the file"); }
             return;
         }
         if (req == REQ_ADMIN) { if (Admin.on(this)) Ui.toast(this, "Uninstall protection on"); show(); return; }
@@ -516,6 +529,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         else if (tab == 1) buildNetwork(col);
         else if (tab == TAB_SCANNING) buildScanning(col);
         else if (tab == TAB_BATTERY) buildBattery(col);
+        else if (tab == TAB_WG) buildWg(col);
         else if (tab == 3) { if (activityPage == null) activityPage = new org.grove.guard.ui.ActivityPage(this); activityPage.build(col); }
         else if (tab == TAB_WEB) { if (webPage == null) webPage = new org.grove.guard.ui.WebPage(this); webPage.build(col); }
         else if (tab == TAB_CHECKUP) buildCheckup(col);
@@ -632,6 +646,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         g.addView(iconTile(R.drawable.ic_globe, "WARP", warp, Ui.BLUE, new Runnable() { @Override public void run() {
             if (Build.VERSION.SDK_INT < 28) { Ui.toast(MainActivity.this, "WARP needs Android 9 or newer"); return; }
             Prefs.set(MainActivity.this, org.grove.guard.fw.warp.Warp.ON, !warp);
+            if (!warp) org.grove.guard.fw.warp.Profiles.setActive(MainActivity.this, null);
             org.grove.guard.fw.Dns.warpRetry();
             if (!warp && !dnsOn) setDnsMode(org.grove.guard.fw.Dns.FILTER); else org.grove.guard.fw.Dns.restart(MainActivity.this);
             show(); } }));
@@ -786,6 +801,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             @Override public void onClick(View v) {
                 if (Build.VERSION.SDK_INT < 28) { Ui.toast(MainActivity.this, "WARP needs Android 9 or newer"); return; }
                 Prefs.set(MainActivity.this, org.grove.guard.fw.warp.Warp.ON, !wOn);
+                if (!wOn) org.grove.guard.fw.warp.Profiles.setActive(MainActivity.this, null); // one tunnel at a time
                 org.grove.guard.fw.Dns.warpRetry();
                 if (!wOn && !filter) setDnsMode(org.grove.guard.fw.Dns.FILTER); else org.grove.guard.fw.Dns.restart(MainActivity.this);
                 show();
@@ -793,6 +809,11 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             }
         }));
         String k = org.grove.guard.fw.warp.Warp.key(this);
+        String act = org.grove.guard.fw.warp.Profiles.activeName(this);
+        int np = org.grove.guard.fw.warp.Profiles.all(this).size();
+        wc.addView(Ui.item(this, R.drawable.ic_lock, "WireGuard profiles", act != null ? "On: " + act + (wgt != null && wgt.connected() ? " · connected" : org.grove.guard.fw.Dns.warpOff() ? " · not connected" : " · connecting…")
+                : np == 0 ? "Add your own WireGuard tunnel (Mullvad, Proton, home server) from a .conf file" : np + (np == 1 ? " profile" : " profiles") + " · none on", null,
+                new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_WG); } }));
         final boolean rust = Prefs.on(this, "warp_rust", false);
         wc.addView(Ui.item(this, R.drawable.ic_bolt, "Use Rust engine (experimental)", !org.grove.guard.fw.warp.Native.ok() ? "Not available on this phone"
                 : !rust ? "Off · WARP runs on the Java engine (reliable)"
@@ -841,6 +862,79 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         l.addView(navItem(R.drawable.ic_link, "Browser protection", "Extension for Grove Browser, Firefox, Vivaldi", TAB_WEB));
         l.addView(navItem(R.drawable.ic_refresh, "More DNS options", "Always on, filter details", TAB_DNS));
         col.addView(l);
+    }
+
+    static final int PICK_CONF = 64;
+
+    /** Your WireGuard tunnels: tap one to turn it on or off, long-press to delete; add by pasting or importing a .conf file. */
+    private void buildWg(LinearLayout col) {
+        col.addView(pageHeader(this, "WireGuard", "Your own tunnels · one at a time, instead of WARP · lookups are still filtered by Groveguard"));
+        String act = org.grove.guard.fw.warp.Profiles.activeName(this);
+        java.util.List<org.grove.guard.fw.warp.Profiles.Profile> all = org.grove.guard.fw.warp.Profiles.all(this);
+        LinearLayout c = Ui.card(this);
+        for (final org.grove.guard.fw.warp.Profiles.Profile pf : all) {
+            final boolean on = pf.name.equals(act);
+            org.grove.guard.fw.warp.WireGuard w = org.grove.guard.fw.Dns.warp();
+            String sub = pf.endpoint + " · " + (pf.full() ? "all traffic" : pf.allowed.size() + " routes") + (on ? (w != null && w.connected() ? " · connected" : org.grove.guard.fw.Dns.warpOff() ? " · not connected" : " · connecting…") : "");
+            LinearLayout it = Ui.item(this, R.drawable.ic_globe, pf.name, sub, on, new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    org.grove.guard.fw.warp.Profiles.setActive(MainActivity.this, on ? null : pf.name);
+                    org.grove.guard.fw.Dns.warpRetry();
+                    if (!on && org.grove.guard.fw.Dns.mode(MainActivity.this) != org.grove.guard.fw.Dns.FILTER) setDnsMode(org.grove.guard.fw.Dns.FILTER);
+                    else org.grove.guard.fw.Dns.restart(MainActivity.this);
+                    show();
+                    App.MAIN.postDelayed(new Runnable() { @Override public void run() { if (tab == TAB_WG) show(); } }, 4000);
+                }
+            });
+            it.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override public boolean onLongClick(View v) {
+                    Ui.confirm(MainActivity.this, "Delete " + pf.name + "?", "The profile is removed from Groveguard.", "Delete", new Runnable() {
+                        @Override public void run() { org.grove.guard.fw.warp.Profiles.delete(MainActivity.this, pf.name); org.grove.guard.fw.Dns.restart(MainActivity.this); show(); }
+                    });
+                    return true;
+                }
+            });
+            c.addView(it);
+        }
+        if (all.isEmpty()) c.addView(Ui.item(this, R.drawable.ic_globe, "No profiles yet", "Get a WireGuard config (.conf) from your VPN provider or server, then add it below", null, null));
+        col.addView(c);
+        LinearLayout a = Ui.card(this);
+        a.addView(Ui.item(this, R.drawable.ic_folder, "Import a .conf file", "Pick the file your provider gave you", null, new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                try { startActivityForResult(i, PICK_CONF); } catch (Exception e) { Ui.toast(MainActivity.this, "No file picker on this phone"); }
+            }
+        }));
+        a.addView(Ui.item(this, R.drawable.ic_link, "Paste a config", "Copy the text of the .conf and paste it", null, new View.OnClickListener() {
+            @Override public void onClick(View v) { wgAdd(null, ""); }
+        }));
+        col.addView(a);
+        TextView n = Ui.text(this, "Tailscale can't be added here: it isn't a plain WireGuard config but needs Tailscale's own sign-in and servers. Android also allows only one VPN at a time.", 12, p.sub);
+        n.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), Ui.dp(this, 8));
+        col.addView(n);
+    }
+
+    /** Name + config dialog (config prefilled when imported from a file). */
+    private void wgAdd(String name, String conf) {
+        LinearLayout box = Ui.col(this);
+        int pd = Ui.dp(this, 20); box.setPadding(pd, Ui.dp(this, 8), pd, 0);
+        final android.widget.EditText nm = new android.widget.EditText(this);
+        nm.setHint("Name (e.g. Mullvad SG)"); nm.setSingleLine(true); if (name != null) nm.setText(name);
+        final android.widget.EditText cf = new android.widget.EditText(this);
+        cf.setHint("[Interface]\nPrivateKey = …\nAddress = …\n\n[Peer]\nPublicKey = …\nEndpoint = …\nAllowedIPs = 0.0.0.0/0");
+        cf.setMinLines(6); cf.setTextSize(12); cf.setText(conf);
+        cf.setTypeface(android.graphics.Typeface.MONOSPACE);
+        box.addView(nm); box.addView(cf);
+        Ui.dialog(this).setTitle("Add WireGuard profile").setView(box)
+                .setPositiveButton("Save", new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface d, int w) {
+                        String n0 = nm.getText().toString().trim();
+                        if (n0.isEmpty()) n0 = "WireGuard " + (org.grove.guard.fw.warp.Profiles.all(MainActivity.this).size() + 1);
+                        String err = org.grove.guard.fw.warp.Profiles.save(MainActivity.this, n0, cf.getText().toString());
+                        Ui.toast(MainActivity.this, err == null ? "Saved · tap it to turn it on" : "Can't use this config: " + err);
+                        show();
+                    }
+                }).setNegativeButton("Cancel", null).show();
     }
 
     private void warpKey() {
@@ -987,6 +1081,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 {"Installer settings", "Installer", "shizuku root dhizuku downgrade grant permissions all users uninstall default installer", "installer"},
                 {"Lockdown", "Safety", "sms accessibility overlay installs chats", TAB_LOCKDOWN},
                 {"Pairing code (browser extension)", "Network › Browser protection", "pairing code pair link extension firefox chromium vivaldi browser code", TAB_WEB},
+                {"WireGuard profiles", "Network › Cloudflare WARP", "wireguard wg conf profile vpn mullvad proton tunnel import", TAB_WG},
                 {"Cloudflare WARP", "Network", "warp warp+ vpn cloudflare 1.1.1.1 key license wireguard", 1},
                 {"HTTPS filtering", "Network", "https ssl certificate mitm adguard browser ads inside pages ca", 1},
                 {"Uninstall protection", "Settings", "device admin uninstall protect remove administrator", "look"},

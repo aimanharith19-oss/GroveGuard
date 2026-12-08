@@ -51,19 +51,35 @@ public final class WireGuard {
     /** Diagnostics: datagrams received by type, decrypt errors, handshakes sent. */
     public volatile int dRx1, dRx2, dRx3, dRx4, dErr, dHs;
     /** Set when the Rust engine couldn't connect on this phone: the next tunnel uses the Java engine. */
-    public static volatile boolean useJava = true; // Rust (BoringTun) handshakes were unreliable with Cloudflare in testing
+    public static volatile boolean useJava = true;
+    private boolean useJavaHere; // Rust (BoringTun) handshakes were unreliable with Cloudflare in testing
     /** The Rust engine (BoringTun), or 0 when running the Java one. */
     private volatile long nh;
     /** "Rust" or "Java": which engine runs this tunnel. */
     public String engine() { return nh != 0 ? "Rust" : "Java"; }
 
+    /** Pre-shared key (32 zero bytes = none) and keep-alive interval in seconds (0 = only when needed), for your own WireGuard servers. */
+    private byte[] psk = new byte[32];
+    private int keepaliveSec;
+
+    public WireGuard(byte[] privateKey, byte[] peerPublic, java.util.List<InetSocketAddress> endpoints, byte[] psk, int keepaliveSec, Sink sink, Protector p) throws Exception {
+        this(privateKey, peerPublic, endpoints, null, sink, p, psk, keepaliveSec);
+    }
+
     public WireGuard(byte[] privateKey, byte[] peerPublic, java.util.List<InetSocketAddress> endpoints, byte[] reserved, Sink sink, Protector p) throws Exception {
+        this(privateKey, peerPublic, endpoints, reserved, sink, p, null, 0);
+    }
+
+    private WireGuard(byte[] privateKey, byte[] peerPublic, java.util.List<InetSocketAddress> endpoints, byte[] reserved, Sink sink, Protector p, byte[] psk, int keepaliveSec) throws Exception {
+        if (psk != null && psk.length == 32) this.psk = psk;
+        this.keepaliveSec = keepaliveSec;
+        if (psk != null || keepaliveSec > 0) useJavaHere = true;
         this.priv = privateKey; this.pub = X25519.publicOf(privateKey); this.peer = peerPublic; this.endpoints = endpoints;
         this.reserved = reserved == null || reserved.length != 3 ? new byte[3] : reserved;
         this.sink = sink;
         this.mac1Key = Blake2s.hash(LABEL_MAC1, peer);
         protector = p;
-        if (!useJava && Native.ok()) try { nh = Native.wgNew(privateKey, peerPublic, rnd.nextInt() >>> 8); } catch (Throwable t) { nh = 0; }
+        if (!useJava && !useJavaHere && Native.ok()) try { nh = Native.wgNew(privateKey, peerPublic, rnd.nextInt() >>> 8); } catch (Throwable t) { nh = 0; }
         sock = new DatagramSocket();
         if (p != null) p.protect(sock);
         Thread r = new Thread(new Runnable() { @Override public void run() { receiveLoop(); } }, "warp-rx"); r.setDaemon(true); r.start();
@@ -205,7 +221,7 @@ public final class WireGuard {
         byte[] ck = kdf(hsCk, ephR, 1)[0], h = Blake2s.hash(hsH, ephR);
         ck = kdf(ck, X25519.mul(hsEphPriv, ephR), 1)[0];
         ck = kdf(ck, X25519.mul(priv, ephR), 1)[0];
-        byte[][] r = kdf(ck, new byte[32], 3); ck = r[0];
+        byte[][] r = kdf(ck, psk, 3); ck = r[0];
         h = Blake2s.hash(h, r[1]);
         aead(false, r[2], 0, empty, h); // throws if it doesn't check out
         byte[][] keys = kdf(ck, new byte[0], 2);
@@ -298,11 +314,12 @@ public final class WireGuard {
                 continue;
             }
             Session s = cur;
-            boolean busy = now - lastSent < REKEY_MS; // only work while apps are using the network: an idle phone stays asleep
+            boolean busy = now - lastSent < REKEY_MS || keepaliveSec > 0; // only work while apps are using the network (unless the profile asks for keep-alives)
             if (s == null) { if (busy) initiate(); }
             else if (now - s.born > REKEY_MS) { if (busy) initiate(); }
             else if (now - lastRecv > 8_000 && now - lastSent < 4_000 && now - hsSent > RETRY_MS) { status = "Reconnecting"; initiate(); } // no answers lately
             else if (lastRecv > lastSent && now - lastRecv > 10_000 && now - lastRecv < 12_000) try { transmit(s, new byte[0], 0, 0); } catch (Exception ignored) { } // one passive keepalive, like WireGuard
+            else if (keepaliveSec > 0 && now - lastSent > keepaliveSec * 1000L) try { transmit(s, new byte[0], 0, 0); } catch (Exception ignored) { } // PersistentKeepalive from your profile
         }
     }
 
