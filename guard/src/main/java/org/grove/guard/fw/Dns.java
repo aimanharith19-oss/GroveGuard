@@ -149,7 +149,8 @@ public final class Dns {
     public static volatile String warpProblem;
     public static boolean warpOff() { return warpOff; }
     /** Switching WARP by hand clears a fallback. */
-    public static void warpRetry() { warpOff = false; warpProblem = null; }
+    public static void warpRetry() { warpOff = false; warpProblem = null; Service.rustFailed = false; }
+    public static boolean rustFailed() { return Service.rustFailed; }
 
     /** The running WARP tunnel, or null. */
     public static org.grove.guard.fw.warp.WireGuard warp() { Service s = Service.instance; return s == null ? null : s.wg; }
@@ -629,8 +630,12 @@ public final class Dns {
         volatile org.grove.guard.fw.warp.WireGuard wg;
         private FileOutputStream tunOut;
 
+        /** The Rust engine got no answer earlier: stay on Java until you switch the Rust option again. */
+        static volatile boolean rustFailed;
+
         private void startWarp() {
             final Context c = getApplicationContext();
+            org.grove.guard.fw.warp.WireGuard.useJava = !Prefs.on(c, "warp_rust", false) || rustFailed || !org.grove.guard.fw.warp.Native.ok();
             try {
                 wg = new org.grove.guard.fw.warp.WireGuard(org.grove.guard.fw.warp.Warp.priv(c), org.grove.guard.fw.warp.Warp.peer(c), org.grove.guard.fw.warp.Warp.endpoints(c),
                         null /* WARP's reserved bytes break the handshake */, new org.grove.guard.fw.warp.WireGuard.Sink() {
@@ -660,7 +665,8 @@ public final class Dns {
                     // never leave the phone without internet: try the other engine once, then fall back to the DNS filter alone
                     if (!org.grove.guard.fw.warp.WireGuard.useJava && !"Java".equals(w0.engine())) {
                         android.util.Log.w("GroveWARP", "Rust engine got no answer (" + w0.status + "): trying the Java engine");
-                        org.grove.guard.fw.warp.WireGuard.useJava = true;
+                        org.grove.guard.fw.warp.WireGuard.useJava = true; rustFailed = true;
+                        Events.add(Events.ERROR, "Rust engine couldn't connect", "Cloudflare didn't answer BoringTun · switched to the Java engine");
                     } else {
                         android.util.Log.w("GroveWARP", "no answer: " + w0.status + " — DNS filter only for now");
                         warpOff = true;

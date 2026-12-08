@@ -793,6 +793,19 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             }
         }));
         String k = org.grove.guard.fw.warp.Warp.key(this);
+        final boolean rust = Prefs.on(this, "warp_rust", false);
+        wc.addView(Ui.item(this, R.drawable.ic_bolt, "Use Rust engine (experimental)", !org.grove.guard.fw.warp.Native.ok() ? "Not available on this phone"
+                : !rust ? "Off · WARP runs on the Java engine (reliable)"
+                : org.grove.guard.fw.Dns.rustFailed() ? "On, but Cloudflare didn't answer it · fell back to Java · switch off and on to try again"
+                : "On · Cloudflare's BoringTun · falls back to Java if it can't connect", rust, new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Prefs.set(MainActivity.this, "warp_rust", !rust);
+                org.grove.guard.fw.Dns.warpRetry();
+                org.grove.guard.fw.Dns.restart(MainActivity.this);
+                show();
+                App.MAIN.postDelayed(new Runnable() { @Override public void run() { if (tab == 1) show(); } }, 4000);
+            }
+        }));
         wc.addView(Ui.item(this, R.drawable.ic_lock, "WARP+ key", k.isEmpty() ? "Add your key — Groveguard switches to WARP+ by itself"
                 : (org.grove.guard.fw.warp.Warp.plus(this) ? "WARP+ active · " : "Saved · ") + k.substring(0, Math.min(8, k.length())) + "…", null, new View.OnClickListener() {
             @Override public void onClick(View v) { warpKey(); }
