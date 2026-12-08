@@ -11,10 +11,10 @@ jobs:
           set -x
           sudo apt-get install -y -qq wireguard-tools 2>&1 | tail -2
           S=$(wg genkey); C=$(wg genkey); P=$(wg genpsk)
-          echo "$P" | sudo tee /etc/wgpsk >/dev/null; echo "$S" | sudo tee /etc/wgkey >/dev/null
+          CP=$(echo "$C" | wg pubkey)
           sudo modprobe wireguard || true
           sudo ip link add wg0 type wireguard
-          sudo wg set wg0 listen-port 51820 private-key /etc/wgkey peer $(echo "$C" | wg pubkey) preshared-key /etc/wgpsk allowed-ips 10.9.0.2/32
+          printf "[Interface]\nListenPort = 51820\nPrivateKey = %s\n[Peer]\nPublicKey = %s\nPresharedKey = %s\nAllowedIPs = 10.9.0.2/32\n" "$S" "$CP" "$P" | sudo wg setconf wg0 /dev/stdin
           sudo ip addr add 10.9.0.1/24 dev wg0 && sudo ip link set wg0 up
           mkdir c; W=guard/src/main/java/org/grove/guard/fw/warp
           javac -d c .github/wgtest/android/net/Network.java $W/Blake2s.java $W/X25519.java $W/Native.java $W/WireGuard.java .github/wgtest/WgPsk.java
