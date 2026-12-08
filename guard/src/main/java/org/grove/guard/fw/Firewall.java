@@ -114,7 +114,8 @@ public final class Firewall {
         if (own(c, pkg, label)) return null;
         String low = pkg.toLowerCase(java.util.Locale.ROOT), l = label == null ? "" : label.toLowerCase(java.util.Locale.ROOT);
         if (REDDIT.contains(pkg) || low.contains("reddit") || l.contains("reddit")) return "Reddit";
-        return null; // manga readers (Tachiyomi, Mihon and forks) are allowed again
+        if (isManga(c, pkg)) return "Manga reader"; // Tachiyomi, Mihon and every fork: always blocked, for good (Grove Media is never touched)
+        return null;
     }
 
     private static boolean isManga(Context c, String pkg) {
@@ -125,19 +126,6 @@ public final class Firewall {
         return false;
     }
 
-    /** Once: gives internet back to manga readers that the old always-block cut off (unless you blocked them yourself). */
-    private static void unlockManga(Context c) {
-        if (Prefs.on(c, "fw_manga_unlocked", false)) return;
-        Set<String> mine = selected(c);
-        StringBuilder sh = new StringBuilder();
-        for (ApplicationInfo ai : candidates(c, true))
-            if (isManga(c, ai.packageName) && !mine.contains(ai.packageName) && validPkg(ai.packageName))
-                sh.append("cmd connectivity set-package-networking-enabled true ").append(ai.packageName).append('\n');
-        if (sh.length() == 0) { Prefs.set(c, "fw_manga_unlocked", true); return; }
-        if (Shell.run(c, sh.toString()) == null) return; // no Shizuku yet: try again when it connects
-        Prefs.set(c, "fw_manga_unlocked", true);
-        Events.add(Events.FW, "Manga readers allowed", "Tachiyomi, Mihon and other forks can use the internet again");
-    }
 
     public static boolean isReddit(Context c, String pkg) { return lockKind(c, pkg) != null; }
 
@@ -547,14 +535,13 @@ public final class Firewall {
         final Context c = ctx.getApplicationContext();
         App.IO.execute(new Runnable() {
             @Override public void run() {
-                unlockManga(c);
                 Set<String> l = lockedInstalled(c);
                 if (l.isEmpty()) return;
                 boolean fresh = Prefs.sp(c).getInt("fw_applied_boot", -2) == bootCount(c);
                 if (fresh && applied(c).containsAll(l)) return; // already blocked since this restart
                 if (Shell.run(c, "true") == null) { NotificationManagerHolder.needsBackend(c); changed(c); return; }
                 String[] r = applyNow(c);
-                Events.add(r[0] == null ? Events.FW : Events.ERROR, r[0] == null ? "Always-blocked apps blocked" : "Couldn't block Reddit apps",
+                Events.add(r[0] == null ? Events.FW : Events.ERROR, r[0] == null ? "Always-blocked apps blocked" : "Couldn't block Reddit / manga reader apps",
                         r[0] == null ? l.size() + (l.size() == 1 ? " app" : " apps") + " never get internet access · " + r[1] : r[0]);
                 changed(c);
             }
