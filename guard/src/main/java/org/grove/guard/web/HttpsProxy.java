@@ -285,7 +285,8 @@ public final class HttpsProxy {
                 && (ce == null || ce.equalsIgnoreCase("gzip") || ce.equalsIgnoreCase("identity"))) {
             ByteArrayOutputStream body = new ByteArrayOutputStream();
             boolean closed = false;
-            try { copyBody(uin, body, r, true, true); } catch (IOException e) { closed = true; } // body ran to the end of the connection
+            try { copyBody(uin, body, r, true, true, true); } // just the data, without chunk framing
+            catch (IOException e) { if (!"closed".equals(e.getMessage())) throw e; closed = true; } // body ran to the end of the connection; a cut-off body is never sent as if whole
             byte[] raw = body.toByteArray(), b = raw;
             if (ce != null && ce.equalsIgnoreCase("gzip")) b = gunzip(raw);
             if (b == null || b.length >= MAX_PAGE) { // can't clean this one: send it exactly as it came
@@ -339,23 +340,29 @@ public final class HttpsProxy {
 
     /** Copies a message body (Content-Length, chunked, or — for responses — until the connection closes). */
     private static void copyBody(InputStream in, OutputStream out, Head h, boolean response, boolean untilClose) throws IOException {
+        copyBody(in, out, h, response, untilClose, false);
+    }
+
+    /** With dataOnly, chunk sizes and trailers are left out, so out gets just the body. */
+    private static void copyBody(InputStream in, OutputStream out, Head h, boolean response, boolean untilClose, boolean dataOnly) throws IOException {
+        OutputStream frame = dataOnly ? null : out;
         String te = h.get("transfer-encoding"), cl = h.get("content-length");
         byte[] buf = new byte[16384];
         if (te != null && te.toLowerCase(Locale.ROOT).contains("chunked")) {
             while (true) {
                 String line = readLine(in);
                 if (line == null) throw new IOException("eof");
-                if (out != null) out.write((line + "\r\n").getBytes("US-ASCII"));
+                if (frame != null) frame.write((line + "\r\n").getBytes("US-ASCII"));
                 int semi = line.indexOf(';');
                 long n = Long.parseLong((semi >= 0 ? line.substring(0, semi) : line).trim(), 16);
                 if (n == 0) { // trailers until an empty line
                     String t;
-                    do { t = readLine(in); if (t == null) break; if (out != null) out.write((t + "\r\n").getBytes("US-ASCII")); } while (!t.isEmpty());
+                    do { t = readLine(in); if (t == null) break; if (frame != null) frame.write((t + "\r\n").getBytes("US-ASCII")); } while (!t.isEmpty());
                     return;
                 }
                 copyN(in, out, n, buf);
                 String crlf = readLine(in);
-                if (out != null) out.write("\r\n".getBytes("US-ASCII"));
+                if (frame != null) frame.write("\r\n".getBytes("US-ASCII"));
                 if (crlf == null) throw new IOException("eof");
             }
         } else if (cl != null) {
