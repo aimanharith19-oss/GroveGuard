@@ -48,6 +48,8 @@ public final class WireGuard {
     private final ArrayDeque<byte[]> waiting = new ArrayDeque<>();
     private volatile long lastSent, lastRecv;
     public volatile long rx, tx, handshakeAt;
+    /** Diagnostics: datagrams received by type, decrypt errors, handshakes sent. */
+    public volatile int dRx1, dRx2, dRx3, dRx4, dErr, dHs;
     /** Set when the Rust engine couldn't connect on this phone: the next tunnel uses the Java engine. */
     public static volatile boolean useJava;
     /** The Rust engine (BoringTun), or 0 when running the Java one. */
@@ -152,6 +154,7 @@ public final class WireGuard {
                 status = "Trying " + endpoints.get(epIdx).getAddress().getHostAddress() + ":" + endpoints.get(epIdx).getPort();
                 byte[] out = new byte[256];
                 int r = Native.wgHandshake(nh, out);
+                if (Native.code(r) == 1) dHs++;
                 if (Native.code(r) == 1) sock.send(new DatagramPacket(out, Native.len(r), endpoints.get(epIdx)));
             } catch (Exception ignored) { }
             return;
@@ -232,7 +235,9 @@ public final class WireGuard {
     /** A datagram for the Rust engine: packets for the phone go to the tunnel, replies go back out. */
     private void onNative(byte[] buf, int len, int type) throws Exception {
         long h = nh; if (h == 0) return;
+        if (type == 1) dRx1++; else if (type == 2) dRx2++; else if (type == 3) dRx3++; else if (type == 4) dRx4++;
         int r = Native.wgDecrypt(h, java.util.Arrays.copyOf(buf, len), len, nOut);
+        if (Native.code(r) < 0) dErr++;
         while (true) {
             int c = Native.code(r), n = Native.len(r);
             if (c == 1) { sock.send(new DatagramPacket(nOut, n, endpoints.get(epIdx))); lastSent = System.currentTimeMillis(); r = Native.wgFlush(h, nOut); continue; }

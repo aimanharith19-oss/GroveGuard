@@ -7,7 +7,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
+      - run: cd rust/grovecore && cargo build --release -q
       - run: |
           mkdir c
-          javac -d c guard/src/main/java/org/grove/guard/fw/warp/Blake2s.java guard/src/main/java/org/grove/guard/fw/warp/X25519.java guard/src/main/java/org/grove/guard/fw/warp/WireGuard.java .github/wgtest/WgTest.java
-          timeout 60 java -cp c org.grove.guard.fw.warp.WgTest
+          W=guard/src/main/java/org/grove/guard/fw/warp
+          javac -d c .github/wgtest/android/net/Network.java $W/Blake2s.java $W/X25519.java $W/Native.java $W/WireGuard.java .github/wgtest/WgTest.java
+          timeout 120 java -Djava.library.path=rust/grovecore/target/release -cp c org.grove.guard.fw.warp.WgTest
