@@ -14,7 +14,7 @@ jobs:
           CP=$(echo "$C" | wg pubkey)
           sudo modprobe wireguard || true
           sudo ip link add wg0 type wireguard
-          printf "[Interface]\nListenPort = 51820\nPrivateKey = %s\n[Peer]\nPublicKey = %s\nPresharedKey = %s\nAllowedIPs = 10.9.0.2/32\n" "$S" "$CP" "$P" | sudo wg setconf wg0 /dev/stdin
+          printf "[Interface]\nListenPort = 51820\nPrivateKey = %s\n[Peer]\nPublicKey = %s\nPresharedKey = %s\nAllowedIPs = 10.9.0.2/32\n" "$S" "$CP" "$P" | sudo tee /etc/wireguard/t.conf >/dev/null; sudo wg setconf wg0 /etc/wireguard/t.conf
           sudo ip addr add 10.9.0.1/24 dev wg0 && sudo ip link set wg0 up
           mkdir c; W=guard/src/main/java/org/grove/guard/fw/warp
           javac -d c .github/wgtest/android/net/Network.java $W/Blake2s.java $W/X25519.java $W/Native.java $W/WireGuard.java .github/wgtest/WgPsk.java
