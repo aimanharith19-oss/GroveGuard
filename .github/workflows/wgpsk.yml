@@ -8,11 +8,13 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - run: |
-          sudo apt-get install -y -qq wireguard-tools >/dev/null
+          set -x
+          sudo apt-get install -y -qq wireguard-tools 2>&1 | tail -2
           S=$(wg genkey); C=$(wg genkey); P=$(wg genpsk)
-          echo "$P" > /tmp/psk
+          echo "$P" > /tmp/psk; echo "$S" > /tmp/skey
+          sudo modprobe wireguard || true
           sudo ip link add wg0 type wireguard
-          sudo wg set wg0 listen-port 51820 private-key <(echo "$S") peer $(echo "$C" | wg pubkey) preshared-key /tmp/psk allowed-ips 10.9.0.2/32
+          sudo wg set wg0 listen-port 51820 private-key /tmp/skey peer $(echo "$C" | wg pubkey) preshared-key /tmp/psk allowed-ips 10.9.0.2/32
           sudo ip addr add 10.9.0.1/24 dev wg0 && sudo ip link set wg0 up
           mkdir c; W=guard/src/main/java/org/grove/guard/fw/warp
           javac -d c .github/wgtest/android/net/Network.java $W/Blake2s.java $W/X25519.java $W/Native.java $W/WireGuard.java .github/wgtest/WgPsk.java
