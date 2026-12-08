@@ -108,8 +108,11 @@ public final class WireGuard {
                 int r = Native.wgEncrypt(h, new byte[0], 0, out);
                 if (Native.code(r) == 1) sock.send(new DatagramPacket(out, Native.len(r), endpoints.get(epIdx)));
             } else if (cur != null) transmit(cur, new byte[0], 0, 0);
-            else initiate();
         } catch (Exception ignored) { }
+        // Cloudflare ties a session to the address it came from, so a new network needs a new handshake. If one was made
+        // moments ago Cloudflare ignores the next for a short while: the timer keeps retrying every few seconds until it answers.
+        synchronized (this) { hsEphPriv = null; hsSent = 0; }
+        initiate();
     }
 
     /** One IP packet from the tunnel, to the internet through WARP. */
