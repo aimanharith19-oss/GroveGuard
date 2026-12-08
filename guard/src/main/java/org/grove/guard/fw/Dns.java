@@ -149,7 +149,7 @@ public final class Dns {
     public static volatile String warpProblem;
     public static boolean warpOff() { return warpOff; }
     /** Switching WARP by hand clears a fallback. */
-    public static void warpRetry() { warpOff = false; warpProblem = null; org.grove.guard.fw.warp.WireGuard.useJava = false; }
+    public static void warpRetry() { warpOff = false; warpProblem = null; }
 
     /** The running WARP tunnel, or null. */
     public static org.grove.guard.fw.warp.WireGuard warp() { Service s = Service.instance; return s == null ? null : s.wg; }
@@ -581,7 +581,7 @@ public final class Dns {
                 lastNet = key;
                 if (before == null) return; // the first report after starting isn't a change
                 if (warpOff && n != null) { // new network: give WARP another go
-                    warpOff = false; warpProblem = null; org.grove.guard.fw.warp.WireGuard.useJava = false;
+                    warpOff = false; warpProblem = null;
                     if (org.grove.guard.fw.warp.Warp.on(Service.this)) { rebuild(); return; }
                 }
                 try { setUnderlyingNetworks(n == null ? null : new android.net.Network[]{n}); } catch (Exception ignored) { } // tells Android which network the VPN rides on

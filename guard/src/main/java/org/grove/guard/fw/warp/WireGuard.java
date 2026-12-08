@@ -51,7 +51,7 @@ public final class WireGuard {
     /** Diagnostics: datagrams received by type, decrypt errors, handshakes sent. */
     public volatile int dRx1, dRx2, dRx3, dRx4, dErr, dHs;
     /** Set when the Rust engine couldn't connect on this phone: the next tunnel uses the Java engine. */
-    public static volatile boolean useJava;
+    public static volatile boolean useJava = true; // Rust (BoringTun) handshakes were unreliable with Cloudflare in testing
     /** The Rust engine (BoringTun), or 0 when running the Java one. */
     private volatile long nh;
     /** "Rust" or "Java": which engine runs this tunnel. */
