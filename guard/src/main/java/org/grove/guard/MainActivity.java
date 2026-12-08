@@ -632,6 +632,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         g.addView(iconTile(R.drawable.ic_globe, "WARP", warp, Ui.BLUE, new Runnable() { @Override public void run() {
             if (Build.VERSION.SDK_INT < 28) { Ui.toast(MainActivity.this, "WARP needs Android 9 or newer"); return; }
             Prefs.set(MainActivity.this, org.grove.guard.fw.warp.Warp.ON, !warp);
+            org.grove.guard.fw.Dns.warpRetry();
             if (!warp && !dnsOn) setDnsMode(org.grove.guard.fw.Dns.FILTER); else org.grove.guard.fw.Dns.restart(MainActivity.this);
             show(); } }));
         g.addView(iconTile(R.drawable.ic_lock, "HTTPS", https, Ui.VIOLET, new Runnable() { @Override public void run() { openTab(1); } }));
@@ -778,12 +779,14 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         org.grove.guard.fw.warp.WireGuard wgt = org.grove.guard.fw.Dns.warp();
         String plusTxt = org.grove.guard.fw.warp.Warp.plus(this) ? "WARP+" : "WARP";
         String wsub = !wOn ? "Off — send all your traffic through Cloudflare WARP, still filtered by Groveguard"
-                : wgt != null && wgt.connected() ? "Connected · " + plusTxt + " · ↓ " + android.text.format.Formatter.formatShortFileSize(this, wgt.rx) + " ↑ " + android.text.format.Formatter.formatShortFileSize(this, wgt.tx)
+                : org.grove.guard.fw.Dns.warpOff() ? "Not connected · " + org.grove.guard.fw.Dns.warpProblem + " Tap twice to try again."
+                : wgt != null && wgt.connected() ? "Connected (" + wgt.engine() + ") · " + plusTxt + " · ↓ " + android.text.format.Formatter.formatShortFileSize(this, wgt.rx) + " ↑ " + android.text.format.Formatter.formatShortFileSize(this, wgt.tx)
                 : !filter ? "Waiting for the DNS filter" : wgt != null ? wgt.status + "…" : "Connecting…";
         wc.addView(Ui.item(this, R.drawable.ic_globe, "Use WARP", wsub, wOn, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (Build.VERSION.SDK_INT < 28) { Ui.toast(MainActivity.this, "WARP needs Android 9 or newer"); return; }
                 Prefs.set(MainActivity.this, org.grove.guard.fw.warp.Warp.ON, !wOn);
+                org.grove.guard.fw.Dns.warpRetry();
                 if (!wOn && !filter) setDnsMode(org.grove.guard.fw.Dns.FILTER); else org.grove.guard.fw.Dns.restart(MainActivity.this);
                 show();
                 App.MAIN.postDelayed(new Runnable() { @Override public void run() { if (tab == 1) show(); } }, 4000);

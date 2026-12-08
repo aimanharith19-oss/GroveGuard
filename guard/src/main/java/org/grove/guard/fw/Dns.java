@@ -144,6 +144,13 @@ public final class Dns {
         return out.toArray(new java.net.InetAddress[0]);
     }
 
+    /** WARP couldn't connect on this network: running the DNS filter alone until the network changes or you switch WARP again. */
+    static volatile boolean warpOff;
+    public static volatile String warpProblem;
+    public static boolean warpOff() { return warpOff; }
+    /** Switching WARP by hand clears a fallback. */
+    public static void warpRetry() { warpOff = false; warpProblem = null; org.grove.guard.fw.warp.WireGuard.useJava = false; }
+
     /** The running WARP tunnel, or null. */
     public static org.grove.guard.fw.warp.WireGuard warp() { Service s = Service.instance; return s == null ? null : s.wg; }
 
@@ -452,7 +459,7 @@ public final class Dns {
             try {
                 Builder b = new Builder();
                 b.setSession("Groveguard DNS filter");
-                warpMode = org.grove.guard.fw.warp.Warp.on(this) && org.grove.guard.fw.warp.Warp.registered(this);
+                warpMode = org.grove.guard.fw.warp.Warp.on(this) && org.grove.guard.fw.warp.Warp.registered(this) && !warpOff;
                 if (org.grove.guard.fw.warp.Warp.on(this) && !warpMode) { // first time: make the free WARP account, then restart with it
                     final Context ac0 = getApplicationContext();
                     App.IO.execute(new Runnable() { @Override public void run() {
@@ -571,6 +578,10 @@ public final class Dns {
                 String key = n == null ? "none" : n.toString();
                 if (key.equals(lastNet)) return;
                 lastNet = key;
+                if (warpOff && n != null) { // new network: give WARP another go
+                    warpOff = false; warpProblem = null; org.grove.guard.fw.warp.WireGuard.useJava = false;
+                    if (org.grove.guard.fw.warp.Warp.on(Service.this)) { rebuild(); return; }
+                }
                 try { setUnderlyingNetworks(n == null ? null : new android.net.Network[]{n}); } catch (Exception ignored) { } // tells Android which network the VPN rides on
                 org.grove.guard.fw.warp.WireGuard w = wg;
                 if (w != null && n != null) { android.util.Log.i("GroveWARP", "network changed: reconnecting"); w.networkChanged(n); }
@@ -633,16 +644,28 @@ public final class Dns {
                 android.util.Log.i("GroveWARP", "WARP started");
                 final org.grove.guard.fw.warp.WireGuard w0 = wg;
                 new Thread(new Runnable() { @Override public void run() {
-                    for (int i = 0; i < 120 && !stop && w0 == wg; i++) { // remember the address that answered, try it first next time
+                    for (int i = 0; i < 25 && !stop && w0 == wg; i++) { // remember the address that answered, try it first next time
                         if (w0.connected()) {
                             String st = w0.status;
-                            if (st.startsWith("Connected via ")) Prefs.sp(c).edit().putString("warp_ok_ep", st.substring(14)).apply();
+                            if (st.startsWith("Connected via ")) { String ep = st.substring(14); int k = ep.indexOf(' '); Prefs.sp(c).edit().putString("warp_ok_ep", k > 0 ? ep.substring(0, k) : ep).apply(); }
                             android.util.Log.i("GroveWARP", st);
+                            warpProblem = null;
                             return;
                         }
                         try { Thread.sleep(1000); } catch (InterruptedException e) { return; }
                     }
-                    android.util.Log.w("GroveWARP", "no answer: " + w0.status);
+                    if (stop || w0 != wg) return;
+                    // never leave the phone without internet: try the other engine once, then fall back to the DNS filter alone
+                    if (!org.grove.guard.fw.warp.WireGuard.useJava && !"Java".equals(w0.engine())) {
+                        android.util.Log.w("GroveWARP", "Rust engine got no answer (" + w0.status + "): trying the Java engine");
+                        org.grove.guard.fw.warp.WireGuard.useJava = true;
+                    } else {
+                        android.util.Log.w("GroveWARP", "no answer: " + w0.status + " — DNS filter only for now");
+                        warpOff = true;
+                        warpProblem = "Couldn't reach Cloudflare WARP on this network (" + w0.status + "). Using the DNS filter only so the internet keeps working — it tries again when the network changes.";
+                        Events.add(Events.ERROR, "WARP couldn't connect", warpProblem);
+                    }
+                    App.MAIN.post(new Runnable() { @Override public void run() { if (instance == Service.this) rebuild(); } });
                 } }, "warp-watch").start();
                 Events.add(Events.FW, "WARP on", org.grove.guard.fw.warp.Warp.plus(c) ? "Cloudflare WARP+" : "Cloudflare WARP");
             } catch (Exception e) {

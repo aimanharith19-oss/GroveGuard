@@ -48,6 +48,8 @@ public final class WireGuard {
     private final ArrayDeque<byte[]> waiting = new ArrayDeque<>();
     private volatile long lastSent, lastRecv;
     public volatile long rx, tx, handshakeAt;
+    /** Set when the Rust engine couldn't connect on this phone: the next tunnel uses the Java engine. */
+    public static volatile boolean useJava;
     /** The Rust engine (BoringTun), or 0 when running the Java one. */
     private volatile long nh;
     /** "Rust" or "Java": which engine runs this tunnel. */
@@ -59,7 +61,7 @@ public final class WireGuard {
         this.sink = sink;
         this.mac1Key = Blake2s.hash(LABEL_MAC1, peer);
         protector = p;
-        if (Native.ok()) try { nh = Native.wgNew(privateKey, peerPublic, rnd.nextInt() >>> 8); } catch (Throwable t) { nh = 0; }
+        if (!useJava && Native.ok()) try { nh = Native.wgNew(privateKey, peerPublic, rnd.nextInt() >>> 8); } catch (Throwable t) { nh = 0; }
         sock = new DatagramSocket();
         if (p != null) p.protect(sock);
         Thread r = new Thread(new Runnable() { @Override public void run() { receiveLoop(); } }, "warp-rx"); r.setDaemon(true); r.start();
