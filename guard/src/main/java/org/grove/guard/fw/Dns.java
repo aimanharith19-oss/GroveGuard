@@ -577,7 +577,9 @@ public final class Dns {
                 android.net.Network n = underlying();
                 String key = n == null ? "none" : n.toString();
                 if (key.equals(lastNet)) return;
+                String before = lastNet;
                 lastNet = key;
+                if (before == null) return; // the first report after starting isn't a change
                 if (warpOff && n != null) { // new network: give WARP another go
                     warpOff = false; warpProblem = null; org.grove.guard.fw.warp.WireGuard.useJava = false;
                     if (org.grove.guard.fw.warp.Warp.on(Service.this)) { rebuild(); return; }
@@ -644,7 +646,7 @@ public final class Dns {
                 android.util.Log.i("GroveWARP", "WARP started");
                 final org.grove.guard.fw.warp.WireGuard w0 = wg;
                 new Thread(new Runnable() { @Override public void run() {
-                    for (int i = 0; i < 25 && !stop && w0 == wg; i++) { // remember the address that answered, try it first next time
+                    for (int i = 0; i < 45 && !stop && w0 == wg; i++) { // remember the address that answered, try it first next time
                         if (w0.connected()) {
                             String st = w0.status;
                             if (st.startsWith("Connected via ")) { String ep = st.substring(14); int k = ep.indexOf(' '); Prefs.sp(c).edit().putString("warp_ok_ep", k > 0 ? ep.substring(0, k) : ep).apply(); }

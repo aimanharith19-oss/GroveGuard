@@ -12,8 +12,9 @@ public class WgTest {
     h.getOutputStream().write(body.getBytes("UTF-8"));
     String r = new String(h.getInputStream().readAllBytes(), "UTF-8");
     String peer = get(r, "public_key");
-    for (int pass = 0; pass < 4; pass++) {
-      WireGuard.useJava = pass == 3;
+    for (int pass = 0; pass < 2; pass++) {
+      WireGuard.useJava = pass == 1;
+      if (pass == 1) Thread.sleep(40000);
       final byte[][] got = new byte[1][]; final Object lock = new Object();
       List<InetSocketAddress> eps = new ArrayList<>(); eps.add(new InetSocketAddress("162.159.192.1", 2408)); eps.add(new InetSocketAddress("162.159.192.1", 500));
       WireGuard wg = new WireGuard(pk, Base64.getDecoder().decode(peer), eps, null,
@@ -25,6 +26,10 @@ public class WgTest {
       got[0] = null; wg.send(pkt, 0, pkt.length);
       synchronized (lock) { if (got[0] == null) lock.wait(5000); }
       System.out.println("  dns reply: " + (got[0] == null ? "NONE" : got[0].length + " bytes"));
+      wg.networkChanged(null); // like switching Wi-Fi -> mobile
+      got[0] = null; wg.send(pkt, 0, pkt.length);
+      synchronized (lock) { if (got[0] == null) lock.wait(5000); }
+      System.out.println("  after network change: " + (got[0] == null ? "NONE" : got[0].length + " bytes") + " status=" + wg.status);
       wg.close();
     }
     System.exit(0);

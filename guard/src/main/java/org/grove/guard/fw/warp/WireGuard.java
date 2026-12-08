@@ -97,10 +97,19 @@ public final class WireGuard {
             sock = n;
             old.close(); // the receive loop picks up the new socket
         } catch (Exception ignored) { }
-        synchronized (this) { hsEphPriv = null; hsSent = 0; attempts = 0; }
-        if (nh != 0) handshakeAt = 0;
+        // Like WireGuard's roaming: keep the session and just say hello from the new network (a keepalive).
+        // Cloudflare ignores a new handshake that comes soon after the last one, so forcing one here cut the internet.
         status = "Reconnecting";
-        initiate();
+        lastSent = System.currentTimeMillis();
+        long h = nh;
+        try {
+            if (h != 0) {
+                byte[] out = new byte[64];
+                int r = Native.wgEncrypt(h, new byte[0], 0, out);
+                if (Native.code(r) == 1) sock.send(new DatagramPacket(out, Native.len(r), endpoints.get(epIdx)));
+            } else if (cur != null) transmit(cur, new byte[0], 0, 0);
+            else initiate();
+        } catch (Exception ignored) { }
     }
 
     /** One IP packet from the tunnel, to the internet through WARP. */
@@ -148,7 +157,7 @@ public final class WireGuard {
         if (nh != 0) {
             if (closed || now - hsSent < RETRY_MS) return;
             try {
-                if (attempts >= 2 && endpoints.size() > 1 && handshakeAt == 0) { epIdx = (epIdx + 1) % endpoints.size(); attempts = 0; }
+                if (attempts >= 3 && endpoints.size() > 1 && handshakeAt == 0) { epIdx = (epIdx + 1) % endpoints.size(); attempts = 0; } // only while never connected
                 attempts++;
                 hsSent = now;
                 status = "Trying " + endpoints.get(epIdx).getAddress().getHostAddress() + ":" + endpoints.get(epIdx).getPort();
@@ -220,6 +229,7 @@ public final class WireGuard {
             s.dec.doFinal(m, 16, len - 16, plain, 0);
         }
         lastRecv = System.currentTimeMillis();
+        if (status.startsWith("Reconnecting")) status = "Connected via " + endpoints.get(epIdx).getAddress().getHostAddress() + ":" + endpoints.get(epIdx).getPort();
         if (plain.length == 0) return; // keepalive
         int v = (plain[0] >> 4) & 0xF, n;
         if (v == 4) n = ((plain[2] & 0xFF) << 8) | (plain[3] & 0xFF);
@@ -246,7 +256,7 @@ public final class WireGuard {
         }
         if (type == 2 || type == 4) {
             lastRecv = System.currentTimeMillis();
-            if (type == 2 || handshakeAt == 0) {
+            if (type == 2 || handshakeAt == 0 || status.startsWith("Reconnecting")) {
                 handshakeAt = lastRecv; attempts = 0;
                 status = "Connected via " + endpoints.get(epIdx).getAddress().getHostAddress() + ":" + endpoints.get(epIdx).getPort() + " · Rust";
             }
