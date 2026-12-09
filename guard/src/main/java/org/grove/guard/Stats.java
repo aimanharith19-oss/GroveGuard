@@ -99,7 +99,7 @@ public final class Stats {
                 synchronized (Stats.class) { flushPending = false; save(c); }
                 StatusProvider.changed(c);
             }
-        }, 5000);
+        }, 60_000); // once a minute is plenty: fewer wake-ups for the widget and launcher
     }
 
     private static void save(Context c) {

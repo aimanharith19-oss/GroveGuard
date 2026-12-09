@@ -344,6 +344,7 @@ public final class Dns {
     private static final int KEEP = 5000;
     private static boolean logLoaded;
     private static int sinceFlush;
+    private static long lastFlush = System.currentTimeMillis();
     private static long queries, blockedTotal;
 
     public static long queries() { return queries; }
@@ -416,7 +417,13 @@ public final class Dns {
             if (last != null && last.host.equals(e.host) && last.app.equals(e.app) && e.time - last.time < 5000) return;
             LOG.addFirst(e);
             if (LOG.size() > KEEP) LOG.removeLast();
-            if (++sinceFlush >= 25) { sinceFlush = 0; flush(c); }
+            sinceFlush++;
+            long now = System.currentTimeMillis();
+            if (now - lastFlush > 120_000L) { // the whole log is written at most every 2 minutes (was every 25 lookups: lots of CPU and disk)
+                lastFlush = now; sinceFlush = 0;
+                final Context ac = c.getApplicationContext();
+                App.IO.execute(new Runnable() { @Override public void run() { synchronized (LOG) { flush(ac); } } });
+            }
         }
     }
 
@@ -763,10 +770,13 @@ public final class Dns {
         byte[] resolve(byte[] q, String host, String type, String app) {
                 // 1. ask your DNS provider first (its own blocking applies), 2. then Groveguard's filter checks the
                 //    name and every name the answer points to (trackers hidden behind a CNAME)
-                byte[] up = cached(q);
-                if (up == null) { up = forward(q); if (up != null) remember(q, up); }
                 queries++; lastQuery = System.currentTimeMillis();
                 WebFilter.Verdict v = WebFilter.decideDns(this, host);
+                byte[] up = null;
+                if (!v.block) { // blocked names never go out: no radio wake-up, no data, for every ad request apps repeat
+                    up = cached(q);
+                    if (up == null) { up = forward(q); if (up != null) remember(q, up); }
+                }
                 boolean byProvider = false;
                 if (up != null) {
                     Answer an = parse(up);
@@ -881,10 +891,53 @@ public final class Dns {
 
         private static void remember(byte[] q, byte[] a) {
             if (a.length < 12 || (a[3] & 0x0F) != 0) return; // only good answers
-            synchronized (CACHE) { CACHE.put(key(q), new Object[]{a, System.currentTimeMillis() + 60_000L}); }
+            long ttl = Math.max(120, Math.min(3600, minTtl(a))); // the answer's own lifetime (2 min – 1 h): fewer trips over the radio
+            synchronized (CACHE) { CACHE.put(key(q), new Object[]{a, System.currentTimeMillis() + ttl * 1000L}); }
+        }
+
+        /** Smallest TTL among the answer's records (seconds), or 300 if it can't be read. */
+        private static long minTtl(byte[] m) {
+            try {
+                int qd = ((m[4] & 0xFF) << 8) | (m[5] & 0xFF), an = ((m[6] & 0xFF) << 8) | (m[7] & 0xFF), i = 12;
+                for (int k = 0; k < qd; k++) i = skipName(m, i) + 4;
+                long min = Long.MAX_VALUE;
+                for (int k = 0; k < an; k++) {
+                    i = skipName(m, i);
+                    long ttl = ((long) (m[i + 4] & 0xFF) << 24) | ((m[i + 5] & 0xFF) << 16) | ((m[i + 6] & 0xFF) << 8) | (m[i + 7] & 0xFF);
+                    int rd = ((m[i + 8] & 0xFF) << 8) | (m[i + 9] & 0xFF);
+                    min = Math.min(min, ttl);
+                    i += 10 + rd;
+                }
+                return min == Long.MAX_VALUE ? 300 : min;
+            } catch (Exception e) { return 300; }
+        }
+
+        private static int skipName(byte[] m, int i) {
+            while (true) {
+                int l = m[i] & 0xFF;
+                if (l == 0) return i + 1;
+                if ((l & 0xC0) == 0xC0) return i + 2;
+                i += 1 + l;
+            }
         }
 
         private static byte[] blockedAnswer(byte[] q) {
+            try { // header + question + an SOA (minimum 1 h): Android caches "no such site" and apps stop asking every few seconds
+                int end = skipName(q, 12) + 4;
+                byte[] r = new byte[end + 2 + 10 + 22];
+                System.arraycopy(q, 0, r, 0, end);
+                r[2] = (byte) (0x80 | (q[2] & 0x79)); r[3] = (byte) 0x83;
+                r[4] = 0; r[5] = 1; r[6] = r[7] = 0; r[8] = 0; r[9] = 1; r[10] = r[11] = 0;
+                int i = end;
+                r[i++] = (byte) 0xC0; r[i++] = 12;         // the asked name
+                r[i++] = 0; r[i++] = 6; r[i++] = 0; r[i++] = 1; // SOA, IN
+                r[i++] = 0; r[i++] = 0; r[i++] = 0x0E; r[i++] = 0x10; // TTL 3600
+                r[i++] = 0; r[i++] = 22;
+                r[i++] = 0; r[i++] = 0;                     // mname ".", rname "."
+                int[] v = {1, 3600, 600, 86400, 3600};      // serial, refresh, retry, expire, minimum
+                for (int x : v) { r[i++] = (byte) (x >> 24); r[i++] = (byte) (x >> 16); r[i++] = (byte) (x >> 8); r[i++] = (byte) x; }
+                return r;
+            } catch (Exception e) { /* odd question: plain NXDOMAIN below */ }
             byte[] r = q.clone();
             r[2] = (byte) (0x80 | (q[2] & 0x79)); // QR=1, keep opcode + RD
             r[3] = (byte) 0x83;                    // RA=1, rcode 3
