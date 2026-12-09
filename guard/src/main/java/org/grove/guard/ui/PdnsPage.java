@@ -50,7 +50,7 @@ public class PdnsPage {
     }
 
     public void build(LinearLayout col) {
-        col.addView(MainActivity.pageHeader(a, "Private DNS", ""));
+        col.addView(MainActivity.pageHeader(a, "Provider & Private DNS", ""));
         final boolean on = PrivateDns.on(a);
         String mode = Dns.mode(a) == Dns.FILTER ? (PrivateDns.viaFilter(a) ? PrivateDns.HOST : PrivateDns.OFF) : PrivateDns.mode(a);
 
@@ -111,14 +111,15 @@ public class PdnsPage {
         LinearLayout pc = Ui.card(a);
         final int cur = Dns.provider(a);
         for (int i = 0; i < Dns.PROVIDERS.length; i++) {
-            if (Dns.PROVIDERS[i][3] == null) continue; // DNS-over-HTTPS only: not usable as Private DNS
             final int idx = i;
+            final boolean dohOnly = Dns.PROVIDERS[i][3] == null; // DNS-over-HTTPS only: the filter can use it, Android's Private DNS can't
             String sub = i == Dns.NEXT ? (Prefs.str(a, Dns.NEXTDNS, "").isEmpty() ? "Add your profile ID" : "Profile " + Prefs.str(a, Dns.NEXTDNS, ""))
                     : i == Dns.CUSTOM ? (Prefs.str(a, Dns.CUSTOM_DOT, "").isEmpty() ? "Your own host name" : Prefs.str(a, Dns.CUSTOM_DOT, ""))
-                    : Dns.PROVIDERS[i][1];
+                    : Dns.PROVIDERS[i][1] + (dohOnly ? " · DNS filter only" : "");
             LinearLayout it = Ui.item(a, 0, Dns.PROVIDERS[i][0], sub, cur == i, null);
             it.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
+                    if (dohOnly && on) { Ui.toast(a, "This one works with the DNS filter only — turn Private DNS off first"); return; }
                     if (idx == Dns.NEXT && Prefs.str(a, Dns.NEXTDNS, "").isEmpty()) { askNext(); return; }
                     if (idx == Dns.CUSTOM && Prefs.str(a, Dns.CUSTOM_DOT, "").isEmpty()) { askCustom(); return; }
                     Prefs.sp(a).edit().putInt(Dns.PROVIDER, idx).apply();

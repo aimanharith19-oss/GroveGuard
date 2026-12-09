@@ -899,13 +899,12 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         col.addView(hc);
         LinearLayout l = Ui.card(this);
         int nl = org.grove.guard.fw.DnsLists.added(this).size(), nb = org.grove.guard.fw.Dns.bypass(this).size(), fwn = org.grove.guard.fw.Firewall.blockedCount(this);
-        l.addView(navItem(R.drawable.ic_settings, "Provider", org.grove.guard.fw.Dns.providerName(this), TAB_PDNS));
+        l.addView(navItem(R.drawable.ic_settings, "DNS settings", "Mode, always on, stop apps skipping the filter", TAB_DNS));
+        l.addView(navItem(R.drawable.ic_globe, "Provider & Private DNS", org.grove.guard.fw.Dns.providerName(this) + " · Wi-Fi rules, NextDNS, quick tile", TAB_PDNS));
         l.addView(navItem(R.drawable.ic_shield, "Block lists", nl == 0 ? "None added yet — pick what the filter blocks" : nl + " added", TAB_DNSLISTS));
         l.addView(navItem(R.drawable.ic_wall, "Firewall", fwn + (fwn == 1 ? " app" : " apps") + " cut off from the internet", TAB_FIREWALL));
         l.addView(navItem(R.drawable.ic_apps, "Apps that skip the VPN", nb == 0 ? "None" : nb + (nb == 1 ? " app" : " apps") + " (e.g. Android Auto)", TAB_BYPASS));
-        l.addView(navItem(R.drawable.ic_globe, "Wi-Fi rules, NextDNS, quick tile", "Private DNS options", TAB_PDNS));
         l.addView(navItem(R.drawable.ic_link, "Browser protection", "Extension for Grove Browser, Firefox, Vivaldi", TAB_WEB));
-        l.addView(navItem(R.drawable.ic_refresh, "More DNS options", "Always on, filter details", TAB_DNS));
         col.addView(l);
     }
 
@@ -1109,14 +1108,15 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     private Object[][] settingsIndex() {
         return new Object[][]{
                 {"DNS filter", "Network", "vpn ads trackers block filter on off", 1},
+                {"DNS settings", "Network", "mode always on stop apps skipping encrypted dns", TAB_DNS},
                 {"Private DNS", "Network", "encrypted dot doh provider adguard cloudflare nextdns", TAB_PDNS},
-                {"DNS provider", "Network › Provider", "adguard cloudflare quad9 google mullvad nextdns custom", TAB_PDNS},
+                {"DNS provider", "Network › Provider & Private DNS", "adguard cloudflare quad9 google mullvad nextdns custom", TAB_PDNS},
                 {"Block lists", "Network", "hagezi oisd adguard stevenblack lists ads malware gambling social", TAB_DNSLISTS},
                 {"Firewall", "Network", "internet block app cut off reddit manga", TAB_FIREWALL},
                 {"Apps that skip the VPN", "Network", "bypass android auto exclude vpn", TAB_BYPASS},
-                {"Wi-Fi rules", "Network › Private DNS", "wifi ssid home network rule", TAB_PDNS},
-                {"NextDNS account", "Network › Private DNS", "nextdns api key profile stats", TAB_NEXTDNS},
-                {"Quick settings tile", "Network › Private DNS", "tile notification shade", TAB_PDNS},
+                {"Wi-Fi rules", "Network › Provider & Private DNS", "wifi ssid home network rule", TAB_PDNS},
+                {"NextDNS account", "Network › Provider & Private DNS", "nextdns api key profile stats", TAB_NEXTDNS},
+                {"Quick settings tile", "Network › Provider & Private DNS", "tile notification shade", TAB_PDNS},
                 {"Always on", "Network › More DNS options", "always-on vpn restart boot", TAB_DNS},
                 {"Browser protection", "Network", "extension firefox vivaldi chrome grove browser ad blocker web", TAB_WEB},
                 {"Realtime scanning", "Scanning", "realtime background new files apps", TAB_SCANNING},
@@ -1399,7 +1399,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         String[] titles = {"Off", "Groveguard filter (recommended)", "Private DNS only"};
         String[] subs = {"Apps use your network's DNS",
                 "Blocks ads, trackers, dangerous and 18+ sites in every app, and logs every lookup in Activity. Uses a tiny local VPN that carries only DNS, so battery use stays low.",
-                "Android's own Private DNS points to the provider below (like ADNS). The provider does the blocking; nothing is logged on your phone."};
+                "Android's own Private DNS points to your provider (Network → Provider & Private DNS). The provider does the blocking; nothing is logged on your phone."};
         for (int i = 0; i < 3; i++) {
             final int m = i;
             LinearLayout it = Ui.item(this, i == 0 ? R.drawable.ic_close : i == 1 ? R.drawable.ic_shield_check : R.drawable.ic_globe, titles[i], subs[i], mode == i, null);
@@ -1410,9 +1410,6 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         col.addView(c);
         col.addView(Ui.section(this, "Filter"));
         LinearLayout fc = Ui.card(this);
-        int nl = org.grove.guard.fw.DnsLists.added(this).size();
-        fc.addView(Ui.item(this, R.drawable.ic_shield_check, "Block lists", nl == 0 ? "Choose what the filter blocks — ads, malware, trackers, gambling, social media…" : nl + " added · tap to add or remove", null,
-                new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_DNSLISTS); } }));
         final boolean bd = Prefs.on(this, "block_doh", true);
         fc.addView(Ui.item(this, R.drawable.ic_lock, "Stop apps skipping the filter", bd ? "On · apps and browsers can't use their own encrypted DNS (Google, Cloudflare, Quad9…)" : "Off · apps may use their own encrypted DNS and get ads", bd,
                 new View.OnClickListener() { @Override public void onClick(View v) { Prefs.set(MainActivity.this, "block_doh", !bd); show(); } }));
@@ -1437,9 +1434,6 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             }
         });
         fc.addView(aoi);
-        int nb = org.grove.guard.fw.Dns.bypass(this).size();
-        fc.addView(Ui.item(this, R.drawable.ic_apps, "Apps that skip the filter", nb == 0 ? "For apps that don't work with a VPN on, like Android Auto" : nb + " app" + (nb == 1 ? "" : "s") + " skip it · tap to change", null,
-                new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_BYPASS); } }));
         col.addView(fc);
         if (mode == org.grove.guard.fw.Dns.FILTER) {
             TextView st = Ui.text(this, org.grove.guard.fw.Dns.running()
@@ -1448,28 +1442,6 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             st.setPadding(Ui.dp(this, 20), Ui.dp(this, 4), Ui.dp(this, 20), 0);
             col.addView(st);
         }
-        col.addView(Ui.section(this, "Provider"));
-        TextView pn = Ui.text(this, "Where allowed lookups go, encrypted (DNS-over-HTTPS).", 13, p.sub);
-        pn.setPadding(Ui.dp(this, 20), 0, Ui.dp(this, 20), Ui.dp(this, 6));
-        col.addView(pn);
-        LinearLayout pc = Ui.card(this);
-        final int cur = org.grove.guard.fw.Dns.provider(this);
-        for (int i = 0; i < org.grove.guard.fw.Dns.PROVIDERS.length; i++) {
-            final int idx = i;
-            LinearLayout it = Ui.item(this, 0, org.grove.guard.fw.Dns.PROVIDERS[i][0], i == cur ? "In use" : null, cur == i, null);
-            it.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    Prefs.sp(MainActivity.this).edit().putInt(org.grove.guard.fw.Dns.PROVIDER, idx).apply();
-                    if (idx == org.grove.guard.fw.Dns.PROVIDERS.length - 1 && Prefs.str(MainActivity.this, org.grove.guard.fw.Dns.NEXTDNS, "").isEmpty()) askNextDns();
-                    else if (mode != org.grove.guard.fw.Dns.OFF) setDnsMode(mode); else show();
-                }
-            });
-            it.setForeground(Ui.ripple(this, 0, Ui.dp(this, 8)));
-            pc.addView(it);
-        }
-        pc.addView(Ui.item(this, R.drawable.ic_settings, "NextDNS profile ID", Prefs.str(this, org.grove.guard.fw.Dns.NEXTDNS, "").isEmpty() ? "Not set" : Prefs.str(this, org.grove.guard.fw.Dns.NEXTDNS, ""), null,
-                new View.OnClickListener() { @Override public void onClick(View v) { askNextDns(); } }));
-        col.addView(pc);
         TextView note = Ui.text(this, "Only one VPN can run at a time on Android. If you use another VPN, choose \u201CPrivate DNS only\u201D instead.", 12, p.sub);
         note.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), 0);
         col.addView(note);

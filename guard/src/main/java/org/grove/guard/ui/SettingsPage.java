@@ -51,15 +51,8 @@ public class SettingsPage {
         secCard.addView(Ui.item(a, R.drawable.ic_globe, "Web protection", "Block lists, your own rules, browser extension", null, new View.OnClickListener() {
             @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(8); }
         }));
-        secCard.addView(Ui.item(a, R.drawable.ic_link, "DNS protection", "Check every app's lookups, block ads and scams phone-wide", null, new View.OnClickListener() {
-            @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(12); }
-        }));
-        secCard.addView(Ui.item(a, R.drawable.ic_shield_check, "DNS block lists", org.grove.guard.fw.DnsLists.added(a).isEmpty() ? "Pick what the DNS filter blocks: " + org.grove.guard.fw.DnsLists.CATALOG.length + " lists" : org.grove.guard.fw.DnsLists.added(a).size() + " added", null, new View.OnClickListener() {
-            @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(org.grove.guard.MainActivity.TAB_DNSLISTS); }
-        }));
-        int nb = org.grove.guard.fw.Dns.bypass(a).size();
-        secCard.addView(Ui.item(a, R.drawable.ic_apps, "Apps that skip the VPN", nb + " app" + (nb == 1 ? "" : "s") + " · e.g. Android Auto", null, new View.OnClickListener() {
-            @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(org.grove.guard.MainActivity.TAB_BYPASS); }
+        secCard.addView(Ui.item(a, R.drawable.ic_link, "Network & DNS", "DNS filter, block lists, provider, Private DNS, firewall", null, new View.OnClickListener() {
+            @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openTab(1); }
         }));
         secCard.addView(Ui.item(a, R.drawable.ic_shield_check, "Security checkup", "Update age, screen lock, apps with powerful access", null, new View.OnClickListener() {
             @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(9); }
