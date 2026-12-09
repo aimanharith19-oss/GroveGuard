@@ -912,15 +912,6 @@ public final class Dns {
             } catch (Exception e) { return 300; }
         }
 
-        private static int skipName(byte[] m, int i) {
-            while (true) {
-                int l = m[i] & 0xFF;
-                if (l == 0) return i + 1;
-                if ((l & 0xC0) == 0xC0) return i + 2;
-                i += 1 + l;
-            }
-        }
-
         private static byte[] blockedAnswer(byte[] q) {
             try { // header + question + an SOA (minimum 1 h): Android caches "no such site" and apps stop asking every few seconds
                 int end = skipName(q, 12) + 4;
