@@ -230,33 +230,76 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
 
     // ---------------------------------------------------------------- listeners
 
-    @Override public void onSigsChanged() { if (tab == 0 || tab == TAB_SETTINGS) show(); }
+    @Override public void onSigsChanged() { if (tab == 0 || tab == TAB_SETTINGS) refreshSoon(); }
 
     @Override public void onProgress(int done, int total, String current) {
         if (tab != 0) return;
-        if (scanBar == null) { show(); return; }
+        if (scanBar == null) { refreshSoon(); return; }
         scanBar.setIndeterminate(total == 0);
         if (total > 0) { scanBar.setMax(total); scanBar.setProgress(done); }
         scanFile.setText(current);
         scanCount.setText(total > 0 ? NumberFormat.getInstance().format(done) + " of " + NumberFormat.getInstance().format(total) + " files" : "");
     }
 
-    @Override public void onFinished(Scanner.Result r) { if (tab == 0) show(); }
+    @Override public void onFinished(Scanner.Result r) { if (tab == 0) refreshSoon(); }
 
-    @Override public void onEvent(Events.Event e) { if (tab == 4 || (tab == 0 && e != null && (Events.THREAT.equals(e.kind)))) show(); }
+    @Override public void onEvent(Events.Event e) { if (tab == 0 && e != null && Events.THREAT.equals(e.kind)) refreshSoon(); else if (tab != 3) stale.add(3); }
 
-    @Override public void onWebChanged() { if (tab == 5 || tab == 6) show(); }
+    @Override public void onWebChanged() { if (tab == TAB_WEB) refreshSoon(); }
 
-    @Override public void onFirewallChanged() { if (tab == TAB_FIREWALL && firewallPage != null) firewallPage.refreshHeader(); else if (tab == 1) show(); }
+    @Override public void onFirewallChanged() { if (tab == TAB_FIREWALL && firewallPage != null) firewallPage.refreshHeader(); else if (tab == 1) refreshSoon(); }
 
     @Override public void onShizukuChanged() {
         if (tab == TAB_FIREWALL && firewallPage != null) firewallPage.refreshHeader();
         else if (tab == 2 && backgroundPage != null) backgroundPage.reload();
         else if (tab == 3 && appsPage != null) appsPage.refreshHeader();
-        else if (tab == 0 || tab == TAB_SETTINGS) show();
+        else if (tab == 0 || tab == TAB_SETTINGS) refreshSoon();
     }
 
-    public void openTab(int t) { if (t != tab) { if (t == TAB_SETTINGS) lastTab = tab; tab = t; navigating = true; show(); } }
+    public void openTab(int t) {
+        if (t == tab) { ScrollView sv = curScroll(); if (sv != null) sv.smoothScrollTo(0, 0); return; } // tapping the open tab: back to its top
+        if (t == TAB_SETTINGS) { lastTab = tab; push(); } else backStack.clear();
+        tab = t; navigating = true; show();
+    }
+
+    // ---- back stack: every sub-page remembers the page it was opened from and where that page was scrolled to
+    private final java.util.ArrayDeque<int[]> backStack = new java.util.ArrayDeque<>();
+    private int restoreY = -1;
+
+    private ScrollView curScroll() {
+        View v = content.getChildCount() > 0 ? content.getChildAt(0) : null;
+        return v instanceof ScrollView ? (ScrollView) v : null;
+    }
+
+    private void push() { ScrollView sv = curScroll(); backStack.push(new int[]{tab, sv != null ? sv.getScrollY() : 0}); }
+
+    private boolean pop() {
+        int[] e = backStack.poll();
+        if (e == null) return false;
+        tab = e[0]; restoreY = e[1];
+        if (tab < TABS.length) navigating = true; // a main tab comes back exactly as it was
+        show();
+        return true;
+    }
+
+    /** Scrolls to y right after layout and before the first frame is drawn, so the page never flashes at the top. */
+    private static void keepY(final ScrollView sv, final int y) {
+        if (y <= 0) return;
+        sv.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+            @Override public boolean onPreDraw() {
+                if (sv.getChildCount() > 0 && sv.getChildAt(0).getHeight() == 0) return true; // not laid out yet
+                sv.getViewTreeObserver().removeOnPreDrawListener(this);
+                sv.scrollTo(0, y);
+                return true;
+            }
+        });
+    }
+
+    /** Data changed in the background: refresh the open page once things settle (many changes = one refresh). */
+    private final Runnable refresh = new Runnable() { @Override public void run() { if (!isFinishing()) show(); } };
+    private void refreshSoon() { App.MAIN.removeCallbacks(refresh); App.MAIN.postDelayed(refresh, 400); }
+    private long lastTouch;
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) { lastTouch = android.os.SystemClock.uptimeMillis(); return super.dispatchTouchEvent(e); }
 
     // ---- ready pages: the four main tabs are built once and kept, so switching is instant and smooth
     private final android.util.SparseArray<ScrollView> pages = new android.util.SparseArray<>();
@@ -271,7 +314,8 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         @Override public void run() {
             if (isFinishing()) return;
             for (int t = 0; t < TABS.length; t++) {
-                if (t == tab || t == 2 || (pages.get(t) != null && !stale.contains(t))) continue; // Apps keeps its own lists
+                if (t == tab || t == 2 || pages.get(t) != null) continue; // Apps keeps its own lists; changed pages rebuild when you open them
+                if (android.os.SystemClock.uptimeMillis() - lastTouch < 1500) { App.MAIN.postDelayed(this, 800); return; } // never while you scroll
                 int real = tab;
                 tab = t;
                 try { pages.put(t, buildPage(t)); stale.remove(t); } catch (Exception ignored) { } finally { tab = real; }
@@ -284,9 +328,10 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     @Override public void onBackPressed() {
         if (menu.getVisibility() == View.VISIBLE) { menu.setVisibility(View.GONE); return; }
         if (tab == TAB_NEXTDNS && nextDnsPage != null && nextDnsPage.back()) return;
+        if (tab >= TAB_SETTINGS && pop()) return;
         if (tab == TAB_NEXTDNS) { tab = TAB_PDNS; show(); return; }
         if (tab > TAB_SETTINGS) { tab = subParent; show(); return; }
-        if (tab == TAB_SETTINGS) { tab = lastTab; show(); return; }
+        if (tab == TAB_SETTINGS) { tab = lastTab; navigating = true; show(); return; }
         super.onBackPressed();
     }
 
@@ -458,7 +503,6 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
 
     void show() {
         buildNav();
-        scanBar = null;
         if (tab == TAB_FIREWALL) {
             if (firewallPage == null) firewallPage = new FirewallPage(this);
             if (firewallPage.view().getParent() != content) { content.removeAllViews(); content.addView(firewallPage.view()); }
@@ -497,13 +541,13 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         }
         boolean nav = navigating; navigating = false;
         if (tab < TABS.length && tab != 2) {
+            if (nav && restoreY >= 0 && pages.get(tab) != null && !stale.contains(tab)) keepY(pages.get(tab), restoreY);
             ScrollView ready = pages.get(tab);
             if (!(nav && ready != null && !stale.contains(tab))) { // rebuild this tab (its data changed, or first time)
                 if (!nav) markStale(); // something changed: the other tabs refresh when you get to them
-                int y0 = ready != null ? ready.getScrollY() : 0;
+                int y0 = restoreY >= 0 ? restoreY : ready != null ? ready.getScrollY() : 0;
                 ready = buildPage(tab);
-                final ScrollView r0 = ready; final int y1 = y0;
-                if (y1 > 0) r0.post(new Runnable() { @Override public void run() { r0.scrollTo(0, y1); } });
+                keepY(ready, y0);
                 pages.put(tab, ready); stale.remove(tab);
             }
             if (ready.getParent() != content) {
@@ -512,8 +556,9 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 content.addView(ready);
                 enter(ready, nav ? null : (android.view.ViewGroup) ready.getChildAt(0));
             } else if (content.getChildCount() > 1) { content.removeAllViews(); content.addView(ready); }
+            restoreY = -1;
             App.MAIN.removeCallbacks(prebuild);
-            App.MAIN.postDelayed(prebuild, 700);
+            App.MAIN.postDelayed(prebuild, 1200);
             return;
         }
         final ScrollView sv = new ScrollView(this);
@@ -524,6 +569,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         int keepScroll = 0;
         if (content.getChildCount() > 0 && content.getChildAt(0) instanceof ScrollView && content.getChildAt(0).getTag() != null
                 && content.getChildAt(0).getTag().equals(tab)) keepScroll = content.getChildAt(0).getScrollY();
+        if (restoreY >= 0) { keepScroll = restoreY; restoreY = -1; }
         sv.setTag(tab);
         if (tab == 0) buildProtect(col);
         else if (tab == 1) buildNetwork(col);
@@ -553,8 +599,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         content.removeAllViews();
         content.addView(sv);
         enter(sv, col);
-        final int y = keepScroll;
-        if (y > 0) sv.post(new Runnable() { @Override public void run() { sv.scrollTo(0, y); } });
+        keepY(sv, keepScroll);
     }
 
     /** One main tab's page, ready to show (not attached). */
@@ -566,7 +611,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         col.setPadding(0, 0, 0, Ui.dp(this, 24));
         sv.addView(col);
         sv.setTag(t);
-        if (t == 0) buildProtect(col);
+        if (t == 0) { scanBar = null; buildProtect(col); }
         else if (t == 1) buildNetwork(col);
         else { if (activityPage == null) activityPage = new org.grove.guard.ui.ActivityPage(this); activityPage.build(col); }
         return sv;
@@ -601,7 +646,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     }
 
     /** Opens a sub-page (checkup, Lockdown, web protection, a risky app); Back returns to where it was opened from. */
-    public void openSub(int t) { if (tab != t) { subParent = tab > TAB_SETTINGS ? subParent : tab; tab = t; show(); } }
+    public void openSub(int t) { if (tab != t) { push(); subParent = tab > TAB_SETTINGS ? subParent : tab; tab = t; show(); } }
 
     void openRisk(String pkg) { riskPkg = pkg; openSub(TAB_RISK); }
 

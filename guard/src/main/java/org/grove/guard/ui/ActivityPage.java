@@ -41,7 +41,7 @@ public class ActivityPage {
     private final Activity a;
     private final Ui.Pal p;
     private String filter = "all", query = "";
-    private int limit = 250;
+    private int limit = 80;
     private LinearLayout list;
     private List<Row> rows;
 
@@ -54,7 +54,7 @@ public class ActivityPage {
         Events.Event event;
     }
 
-    public void setFilter(String f) { filter = f; limit = 250; }
+    public void setFilter(String f) { filter = f; limit = 80; }
 
     public ActivityPage(Activity a) { this.a = a; this.p = Ui.pal(a); }
 
@@ -134,7 +134,7 @@ public class ActivityPage {
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int st, int c, int af) { }
             @Override public void onTextChanged(CharSequence s, int st, int b, int c) { }
-            @Override public void afterTextChanged(Editable s) { query = s.toString().trim().toLowerCase(Locale.ROOT); limit = 250; fill(); }
+            @Override public void afterTextChanged(Editable s) { query = s.toString().trim().toLowerCase(Locale.ROOT); limit = 80; fill(); }
         });
         top.addView(search);
         LinearLayout chips = new MainActivity.FlowLayout(a);
@@ -143,7 +143,7 @@ public class ActivityPage {
         for (int i = 0; i < ids.length; i++) {
             final String id = ids[i];
             chips.addView(Ui.chip(a, names[i], id.equals(filter), new View.OnClickListener() {
-                @Override public void onClick(View v) { filter = id; limit = 250; ((MainActivity) a).recreateTab(); }
+                @Override public void onClick(View v) { filter = id; limit = 80; ((MainActivity) a).recreateTab(); }
             }));
         }
         top.addView(chips);
@@ -199,7 +199,7 @@ public class ActivityPage {
         if (more > 0) {
             LinearLayout c = Ui.card(a);
             c.addView(Ui.button(a, "Show more (" + more + ")", 1, new View.OnClickListener() {
-                @Override public void onClick(View v) { limit += 250; fill(); }
+                @Override public void onClick(View v) { limit += 150; fill(); }
             }));
             list.addView(c);
         }
