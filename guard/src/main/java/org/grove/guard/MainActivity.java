@@ -1117,7 +1117,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 {"Wi-Fi rules", "Network › Provider & Private DNS", "wifi ssid home network rule", TAB_PDNS},
                 {"NextDNS account", "Network › Provider & Private DNS", "nextdns api key profile stats", TAB_NEXTDNS},
                 {"Quick settings tile", "Network › Provider & Private DNS", "tile notification shade", TAB_PDNS},
-                {"Always on", "Network › More DNS options", "always-on vpn restart boot", TAB_DNS},
+                {"Always on", "Network › DNS settings", "always-on vpn restart boot", TAB_DNS},
                 {"Browser protection", "Network", "extension firefox vivaldi chrome grove browser ad blocker web", TAB_WEB},
                 {"Realtime scanning", "Scanning", "realtime background new files apps", TAB_SCANNING},
                 {"What Scan now checks", "Scanning", "sd card usb storage system apps app data", TAB_SCANNING},
