@@ -43,7 +43,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     private static final String[] TABS = {"Home", "Network", "Apps", "Activity"};
     private static final int[] TAB_ICONS = {R.drawable.ic_shield, R.drawable.ic_globe, R.drawable.ic_apps, R.drawable.ic_history};
     public static final int TAB_SETTINGS = 7, TAB_WEB = 8, TAB_CHECKUP = 9, TAB_LOCKDOWN = 10, TAB_RISK = 11, TAB_DNS = 12;
-    public static final int TAB_PDNS = 13, TAB_NEXTDNS = 14, TAB_INSTALLER = 15, TAB_DNSLISTS = 16, TAB_BYPASS = 17, TAB_FIREWALL = 18, TAB_SCANNING = 19, TAB_BATTERY = 20, TAB_WG = 21, TAB_RULES = 22;
+    public static final int TAB_PDNS = 13, TAB_NEXTDNS = 14, TAB_INSTALLER = 15, TAB_DNSLISTS = 16, TAB_BYPASS = 17, TAB_FIREWALL = 18, TAB_SCANNING = 19, TAB_BATTERY = 20, TAB_WG = 21, TAB_RULES = 22, TAB_STATS = 23;
     private int subParent = 0, appsSub = 0; // where a sub-page goes back to; Apps tab: 0 installed, 1 background
     private String riskPkg;
     private org.grove.guard.ui.HistoryPage historyPage;
@@ -576,6 +576,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         else if (tab == TAB_SCANNING) buildScanning(col);
         else if (tab == TAB_BATTERY) buildBattery(col);
         else if (tab == TAB_WG) buildWg(col);
+        else if (tab == TAB_STATS) buildStats(col);
         else if (tab == TAB_RULES) new org.grove.guard.ui.WebPage(this).buildRules(col);
         else if (tab == 3) { if (activityPage == null) activityPage = new org.grove.guard.ui.ActivityPage(this); activityPage.build(col); }
         else if (tab == TAB_WEB) { if (webPage == null) webPage = new org.grove.guard.ui.WebPage(this); webPage.build(col); }
@@ -732,8 +733,143 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         for (Object[] t : Stats.top(this, 3)) { if (top.length() > 0) top.append(" · "); top.append(t[0]).append(' ').append(NumberFormat.getInstance().format(t[1])); }
         if (top.length() > 0) { TextView tt = Ui.text(this, "Top: " + top, 11.5f, p.sub); tt.setPadding(0, Ui.dp(this, 4), 0, 0); chIn.addView(tt); }
         else if (!dnsOn) { TextView tt = Ui.text(this, "Turn on the DNS filter to start blocking.", 11.5f, p.sub); chIn.addView(tt); }
+        TextView more = Ui.text(this, "See all stats \u203A", 12.5f, p.primary); more.setTypeface(Ui.semibold()); more.setPadding(0, Ui.dp(this, 8), 0, 0);
+        chIn.addView(more);
         ch.addView(chIn);
+        ch.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_STATS); } });
+        ch.setForeground(Ui.ripple(this, 0, Ui.dp(this, 12)));
         col.addView(ch);
+    }
+
+    /** Blocking stats: totals, by hour, by day, top blocked sites, apps, reasons and most visited sites. */
+    private void buildStats(LinearLayout col) {
+        final NumberFormat nf = NumberFormat.getInstance();
+        col.addView(pageHeader(this, "Blocking stats", "What Groveguard stopped, where it came from, and when"));
+        long[] d = Stats.dnsCounts(this);
+        LinearLayout nums = Ui.row(this);
+        nums.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
+        nums.addView(statTile(R.drawable.ic_block, Ui.RED, nf.format(d[3]), "blocked ever"));
+        nums.addView(statTile(R.drawable.ic_shield_check, Ui.ORANGE, nf.format(d[1]), "blocked today"));
+        nums.addView(statTile(R.drawable.ic_globe, Ui.GREEN, (d[0] == 0 ? 0 : Math.round(d[1] * 100.0 / d[0])) + "%", "of today's lookups"));
+        col.addView(nums);
+
+        // from the lookup log (newest few thousand lookups)
+        java.util.List<org.grove.guard.fw.Dns.Entry> log = org.grove.guard.fw.Dns.log(this);
+        java.util.Map<String, long[]> sites = new java.util.HashMap<>(), apps = new java.util.HashMap<>(), visited = new java.util.HashMap<>();
+        long[] days = new long[7], daysAll = new long[7];
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 0); cal.set(java.util.Calendar.MINUTE, 0); cal.set(java.util.Calendar.SECOND, 0); cal.set(java.util.Calendar.MILLISECOND, 0);
+        long today0 = cal.getTimeInMillis(), oldest = Long.MAX_VALUE;
+        for (org.grove.guard.fw.Dns.Entry e : log) {
+            oldest = Math.min(oldest, e.time);
+            String site = siteOf(e.host);
+            int ago = e.time >= today0 ? 0 : (int) ((today0 - e.time) / 86_400_000L) + 1;
+            if (ago < 7) { daysAll[6 - ago]++; if (e.blocked) days[6 - ago]++; }
+            if (e.blocked) {
+                bump(sites, site);
+                bump(apps, e.app == null || e.app.isEmpty() ? "Unknown app" : e.app);
+            } else bump(visited, site);
+        }
+        int[] fam = {Ui.RED, Ui.ORANGE, Ui.VIOLET, Ui.BLUE, Ui.GREEN};
+
+        col.addView(Ui.section(this, "Blocked today, by hour"));
+        long[] hr = Stats.hourly(this), two = new long[12];
+        for (int i = 0; i < 24; i++) two[i / 2] += hr[i];
+        col.addView(chartCard(new org.grove.guard.ui.Charts.Bars(this, two, new String[]{"12 am", "6 am", "12 pm", "6 pm"}, Ui.tone(Ui.GREEN)[0], Ui.tone(Ui.RED)[0]), null));
+
+        // days, months and overall, from the per-day history (kept from now on; older days come from the lookup log)
+        java.util.Map<String, Long> hist = Stats.daily(this);
+        java.text.SimpleDateFormat key = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT);
+        for (int i = 0; i < 6; i++) { String k = key.format(new java.util.Date(today0 - (6 - i) * 86_400_000L)); Long hv = hist.get(k); if (hv != null && hv > days[i]) days[i] = hv; }
+        Long tv = hist.get(key.format(new java.util.Date(today0))); days[6] = Math.max(days[6], tv == null ? d[1] : tv);
+        long[] month = new long[30];
+        long monthSum = 0;
+        for (int i = 0; i < 30; i++) { Long hv = hist.get(key.format(new java.util.Date(today0 - (29 - i) * 86_400_000L))); month[i] = hv == null ? 0 : hv; }
+        for (int i = 0; i < 7; i++) month[23 + i] = Math.max(month[23 + i], days[i]);
+        for (long v : month) monthSum += v;
+        long[] months = new long[12];
+        String[] ml = new String[12];
+        java.util.Calendar mc = java.util.Calendar.getInstance();
+        java.text.SimpleDateFormat mf = new java.text.SimpleDateFormat("MMM", java.util.Locale.getDefault()), ym = new java.text.SimpleDateFormat("yyyyMM", java.util.Locale.ROOT);
+        String[] mk = new String[12];
+        for (int i = 11; i >= 0; i--) { mk[i] = ym.format(mc.getTime()); ml[i] = mf.format(mc.getTime()); mc.add(java.util.Calendar.MONTH, -1); }
+        for (java.util.Map.Entry<String, Long> e : hist.entrySet()) for (int i = 0; i < 12; i++) if (e.getKey().startsWith(mk[i])) months[i] += e.getValue();
+        months[11] = Math.max(months[11], 0);
+        LinearLayout big = Ui.row(this);
+        big.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), 0);
+        big.addView(statTile(R.drawable.ic_block, Ui.VIOLET, nf.format(days[0] + days[1] + days[2] + days[3] + days[4] + days[5] + days[6]), "last 7 days"));
+        big.addView(statTile(R.drawable.ic_block, Ui.BLUE, nf.format(monthSum), "last 30 days"));
+        big.addView(statTile(R.drawable.ic_block, Ui.RED, nf.format(d[3]), "overall"));
+        col.addView(big);
+
+        col.addView(Ui.section(this, "Blocked, last 7 days"));
+        String[] dl = new String[7];
+        java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("EEE", java.util.Locale.getDefault());
+        for (int i = 0; i < 7; i++) dl[i] = i == 6 ? "Today" : df.format(new java.util.Date(today0 - (6 - i) * 86_400_000L));
+        col.addView(chartCard(new org.grove.guard.ui.Charts.Bars(this, days, new String[]{dl[0], dl[2], dl[4], dl[6]}, Ui.tone(Ui.ORANGE)[0], Ui.tone(Ui.RED)[0]),
+                oldest == Long.MAX_VALUE ? "No lookups logged yet" : "From the lookup log, which keeps the newest " + nf.format(log.size()) + " lookups (since " + Events.ago(this, oldest) + ")"));
+
+        col.addView(Ui.section(this, "Blocked, last 30 days"));
+        col.addView(chartCard(new org.grove.guard.ui.Charts.Bars(this, month, new String[]{"30 days ago", "", "", "Today"}, Ui.tone(Ui.BLUE)[0], Ui.tone(Ui.RED)[0]), nf.format(monthSum) + " blocked in 30 days"));
+        col.addView(Ui.section(this, "Blocked by month"));
+        col.addView(chartCard(new org.grove.guard.ui.Charts.Bars(this, months, new String[]{ml[0], ml[4], ml[8], ml[11]}, Ui.tone(Ui.VIOLET)[0], Ui.tone(Ui.RED)[0]),
+                nf.format(d[3]) + " blocked overall · months fill in as you use Groveguard"));
+
+        col.addView(Ui.section(this, "Most blocked sites"));
+        col.addView(rankCard(sites, false, fam, "Nothing blocked yet"));
+        col.addView(Ui.section(this, "Apps with the most blocks"));
+        col.addView(rankCard(apps, true, fam, "Nothing blocked yet"));
+
+        col.addView(Ui.section(this, "Blocked by"));
+        java.util.Map<String, long[]> why = new java.util.LinkedHashMap<>();
+        for (Object[] t : Stats.top(this, 8)) why.put(String.valueOf(t[0]), new long[]{(Long) t[2]});
+        col.addView(rankCard(why, false, fam, "Nothing blocked yet"));
+
+        col.addView(Ui.section(this, "Most visited sites"));
+        col.addView(rankCard(visited, false, new int[]{Ui.GREEN, Ui.BLUE}, "No lookups logged yet"));
+        TextView t = Ui.text(this, "Tap a site in Activity to always block or allow it. Totals count every lookup since you installed or reset; the lists count the lookup log.", 12, p.sub);
+        t.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), 0);
+        col.addView(t);
+    }
+
+    private static void bump(java.util.Map<String, long[]> m, String k) { long[] v = m.get(k); if (v == null) m.put(k, new long[]{1}); else v[0]++; }
+
+    /** example.co.uk / ads.tiktok.com → the site a person would name (tiktok.com). */
+    private static String siteOf(String h) {
+        if (h == null) return "";
+        String[] p = h.split("\\.");
+        if (p.length <= 2) return h;
+        String last2 = p[p.length - 2] + "." + p[p.length - 1];
+        boolean cc = p[p.length - 1].length() == 2 && p[p.length - 2].length() <= 3; // co.uk, com.my
+        return cc ? p[p.length - 3] + "." + last2 : last2;
+    }
+
+    private LinearLayout chartCard(View chart, String note) {
+        LinearLayout c = Ui.card(this), in = Ui.col(this);
+        in.setBackground(Ui.layer(this, Ui.LAYER));
+        in.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
+        in.addView(chart);
+        if (note != null) { TextView n = Ui.text(this, note, 11.5f, Ui.pal(this).sub); n.setPadding(0, Ui.dp(this, 6), 0, 0); in.addView(n); }
+        c.addView(in);
+        return c;
+    }
+
+    private LinearLayout rankCard(java.util.Map<String, long[]> m, boolean appIcons, int[] fam, String empty) {
+        java.util.List<java.util.Map.Entry<String, long[]>> l = new java.util.ArrayList<>(m.entrySet());
+        java.util.Collections.sort(l, new java.util.Comparator<java.util.Map.Entry<String, long[]>>() {
+            @Override public int compare(java.util.Map.Entry<String, long[]> x, java.util.Map.Entry<String, long[]> y) { return Long.compare(y.getValue()[0], x.getValue()[0]); }
+        });
+        if (l.isEmpty()) { LinearLayout c = Ui.card(this); c.addView(Ui.text(this, empty, 13, Ui.pal(this).sub)); return c; }
+        java.util.List<org.grove.guard.ui.Charts.Ranked.Row> rows = new java.util.ArrayList<>();
+        NumberFormat nf = NumberFormat.getInstance();
+        for (int i = 0; i < l.size() && i < 8; i++) {
+            String name = l.get(i).getKey(); long v = l.get(i).getValue()[0];
+            android.graphics.drawable.Drawable ic = null;
+            if (appIcons) { String pk = org.grove.guard.fw.Dns.pkgFor(name); if (pk != null) try { ic = getPackageManager().getApplicationIcon(pk); } catch (Exception ignored) { } }
+            if (ic == null) ic = Ui.badgeDrawable(this, appIcons ? R.drawable.ic_apps : R.drawable.ic_globe, Ui.tone(fam[i % fam.length]));
+            rows.add(new org.grove.guard.ui.Charts.Ranked.Row(ic, name, (float) v, nf.format(v), Ui.tone(fam[i % fam.length])[0]));
+        }
+        return chartCard(new org.grove.guard.ui.Charts.Ranked(this, rows), null);
     }
 
     /** A square switch tile: coloured icon, label underneath; faded when off. */
@@ -1114,6 +1250,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 {"DNS settings", "Network", "mode always on stop apps skipping encrypted dns", TAB_DNS},
                 {"Private DNS", "Network", "encrypted dot doh provider adguard cloudflare nextdns", TAB_PDNS},
                 {"DNS provider", "Network › Provider & Private DNS", "adguard cloudflare quad9 google mullvad nextdns custom", TAB_PDNS},
+                {"Blocking stats", "Home", "stats statistics graph chart most blocked site app total today week", TAB_STATS},
                 {"Allow & block sites", "Network", "allow block site website domain manual whitelist blacklist my rules", TAB_RULES},
                 {"Block lists", "Network", "hagezi oisd adguard stevenblack lists ads malware gambling social", TAB_DNSLISTS},
                 {"Firewall", "Network", "internet block app cut off reddit manga", TAB_FIREWALL},

@@ -355,6 +355,8 @@ public final class Dns {
 
     /** App name → package, for showing app icons of who looked something up. */
     static final java.util.concurrent.ConcurrentHashMap<String, String> PKG = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The package behind an app name seen in the log, if known. */
+    public static String pkgFor(String label) { return label == null ? null : PKG.get(label); }
 
     /** Packages of the apps that made the latest lookups (newest first, each once); blocked = only lookups that were blocked. */
     public static List<String> recentApps(Context c, boolean blocked, int max) {

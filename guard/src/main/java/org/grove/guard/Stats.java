@@ -32,7 +32,7 @@ public final class Stats {
     private static boolean loaded;
     private static String day = "";
     private static long queriesToday, blockedToday, queriesTotal, blockedTotal;
-    private static final Map<String, Long> srcToday = new HashMap<>(), srcTotal = new HashMap<>();
+    private static final Map<String, Long> srcToday = new HashMap<>(), srcTotal = new HashMap<>(), daily = new HashMap<>(); // daily: yyyyMMdd → blocked
     private static boolean flushPending;
     /** Blocked lookups per hour of today (for the Home chart). */
     private static final long[] hours = new long[24];
@@ -50,6 +50,8 @@ public final class Stats {
         queriesTotal = s.getLong("q_total", 0); blockedTotal = s.getLong("b_total", 0);
         read(s.getString("src_today", "{}"), srcToday);
         read(s.getString("src_total", "{}"), srcTotal);
+        read(s.getString("daily", "{}"), daily);
+        if (daily.isEmpty() && blockedToday > 0) daily.put(day, blockedToday); // first run with day history: start from today's count
         String hs = s.getString("hours", "");
         String[] hp = hs.split(",");
         for (int i = 0; i < 24 && i < hp.length; i++) try { hours[i] = Long.parseLong(hp[i]); } catch (Exception ignored) { }
@@ -83,6 +85,7 @@ public final class Stats {
         queriesToday++; queriesTotal++;
         if (blocked) {
             blockedToday++; blockedTotal++;
+            inc(daily, day);
             hours[java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)]++;
             if (source != null) { inc(srcToday, source); inc(srcTotal, source); }
         }
@@ -107,7 +110,8 @@ public final class Stats {
                 .putLong("q_total", queriesTotal).putLong("b_total", blockedTotal)
                 .putString("src_today", new JSONObject(new HashMap<String, Object>(srcToday)).toString())
                 .putString("src_total", new JSONObject(new HashMap<String, Object>(srcTotal)).toString())
-                .putString("hours", joinHours()).apply();
+                .putString("hours", joinHours())
+                .putString("daily", new JSONObject(new HashMap<String, Object>(trim(daily))).toString()).apply();
     }
 
     private static String joinHours() {
@@ -148,10 +152,19 @@ public final class Stats {
 
     private static long val(Map<String, Long> m, String k) { Long v = m.get(k); return v == null ? 0 : v; }
 
+    /** Keeps about two years of days. */
+    private static Map<String, Long> trim(Map<String, Long> m) {
+        if (m.size() > 800) { List<String> k = new ArrayList<>(m.keySet()); Collections.sort(k); for (int i = 0; i < k.size() - 800; i++) m.remove(k.get(i)); }
+        return m;
+    }
+
+    /** Blocked per day (yyyyMMdd → count), kept since 3.6.0. */
+    public static synchronized Map<String, Long> daily(Context c) { load(c); roll(); return new HashMap<>(daily); }
+
     public static synchronized void reset(Context c) {
         load(c);
         queriesToday = blockedToday = queriesTotal = blockedTotal = 0;
-        srcToday.clear(); srcTotal.clear(); java.util.Arrays.fill(hours, 0);
+        srcToday.clear(); srcTotal.clear(); daily.clear(); java.util.Arrays.fill(hours, 0);
         save(c);
         StatusProvider.changed(c);
     }
