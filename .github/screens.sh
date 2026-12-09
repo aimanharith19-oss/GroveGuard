@@ -11,3 +11,4 @@ adb shell input keyevent KEYCODE_HOME; sleep 60
 echo "-- CPU idle (2 samples)" >> lists.txt
 adb shell top -b -n 2 -d 5 -o %CPU,TIME+,ARGS | grep -i grove >> lists.txt
 adb logcat -d | grep -iE "AndroidRuntime|FATAL|GroveDNS" -A8 | grep -v "RuntimeInit\|nativeloader\|Monkey" | tail -30 > log.txt || true
+touch none.png
