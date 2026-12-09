@@ -1368,6 +1368,9 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         int nl = org.grove.guard.fw.DnsLists.added(this).size();
         fc.addView(Ui.item(this, R.drawable.ic_shield_check, "Block lists", nl == 0 ? "Choose what the filter blocks — ads, malware, trackers, gambling, social media…" : nl + " added · tap to add or remove", null,
                 new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_DNSLISTS); } }));
+        final boolean bd = Prefs.on(this, "block_doh", true);
+        fc.addView(Ui.item(this, R.drawable.ic_lock, "Stop apps skipping the filter", bd ? "On · apps and browsers can't use their own encrypted DNS (Google, Cloudflare, Quad9…)" : "Off · apps may use their own encrypted DNS and get ads", bd,
+                new View.OnClickListener() { @Override public void onClick(View v) { Prefs.set(MainActivity.this, "block_doh", !bd); show(); } }));
         final boolean ao = org.grove.guard.fw.Dns.alwaysOn(this);
         LinearLayout aoi = Ui.item(this, R.drawable.ic_refresh, "Always on", "Android starts the filter after a restart and keeps it running. Groveguard also checks every 15 minutes.", ao, null);
         aoi.setOnClickListener(new View.OnClickListener() {

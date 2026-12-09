@@ -235,6 +235,15 @@ public final class DnsLists {
         for (String id : new String[]{"hz-multi", "hz-tif-mini", "hz-popupads-r"}) { L l = find(c, id); if (l != null) add(c, l, null); }
     }
 
+    /** Stronger ad blocking in apps (3.4.0), once: HaGeZi Pro++ and OISD Big replace Multi NORMAL; apps' own encrypted DNS is blocked. */
+    public static void boost(Context c) {
+        if (Prefs.on(c, "dnsl_boost_done", false)) return;
+        Prefs.set(c, "dnsl_boost_done", true);
+        Set<String> a = added(c);
+        for (String id : new String[]{"hz-pro-plus", "oisd-big", "hz-bypass", "hz-popupads-r"}) if (!a.contains(id)) { L l = find(c, id); if (l != null) add(c, l, null); }
+        if (a.contains("hz-multi")) remove(c, "hz-multi"); // covered by Pro++
+    }
+
     public static void add(final Context ctx, final L l, final Done done) {
         final Context c = ctx.getApplicationContext();
         Set<String> a = added(c); a.add(l.id); Prefs.set(c, ADDED, a);

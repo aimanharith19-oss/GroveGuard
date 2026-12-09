@@ -92,7 +92,7 @@ public final class Dns {
 
     private static String device(Context c) { return Prefs.str(c, DEVICE, "").trim().replaceAll("[^A-Za-z0-9-]", "-"); }
 
-    static String dohUrl(Context c) {
+    public static String dohUrl(Context c) {
         int p = provider(c);
         if (p == NEXT) {
             String d = device(c);
@@ -528,7 +528,7 @@ public final class Dns {
             App.MAIN.postDelayed(dailyLists, 3 * 3600_000L);
             unwatchNetwork(); watchNetwork();
             final Context ac = getApplicationContext();
-            App.IO.execute(new Runnable() { @Override public void run() { adoptPrivateDns(ac); DnsLists.load(ac); DnsLists.addDefaults(ac); DnsLists.updateAll(ac, false); } });
+            App.IO.execute(new Runnable() { @Override public void run() { adoptPrivateDns(ac); DnsLists.load(ac); DnsLists.addDefaults(ac); DnsLists.boost(ac); DnsLists.updateAll(ac, false); } });
             // Android's Private DNS switched on while the filter runs (Settings, a tile, another app)? Take it over.
             pdnsWatch = new android.database.ContentObserver(new android.os.Handler(android.os.Looper.getMainLooper())) {
                 @Override public void onChange(boolean self) { App.IO.execute(new Runnable() { @Override public void run() { adoptPrivateDns(ac); } }); }

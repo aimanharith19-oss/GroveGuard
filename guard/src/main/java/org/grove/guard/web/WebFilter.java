@@ -63,7 +63,10 @@ public final class WebFilter {
             new ListInfo("ubo-quick", "uBlock filters", "uBlock filters – Quick fixes", UBO + "filters/quick-fixes.txt", true, false),
             new ListInfo("ubo-unbreak", "uBlock filters", "uBlock filters – Unbreak", UBO + "filters/unbreak.txt", true, false),
             new ListInfo("easylist", "Ads", "EasyList", UBO + "thirdparties/easylist/easylist.txt", true, false),
-            new ListInfo("adguard-mobile", "Ads", "AdGuard – Mobile Ads", "https://filters.adtidy.org/extension/ublock/filters/11.txt", false, false),
+            new ListInfo("adguard-mobile", "Ads", "AdGuard – Mobile Ads", "https://filters.adtidy.org/extension/ublock/filters/11.txt", true, false),
+            new ListInfo("adguard-base", "Ads", "AdGuard – Base", "https://filters.adtidy.org/extension/ublock/filters/2_without_easylist.txt", true, false),
+            new ListInfo("adguard-tracking", "Privacy", "AdGuard – Tracking protection", "https://filters.adtidy.org/extension/ublock/filters/3.txt", true, false),
+            new ListInfo("adguard-urltrack", "Privacy", "AdGuard – URL tracking", "https://filters.adtidy.org/extension/ublock/filters/17.txt", true, false),
             new ListInfo("easyprivacy", "Privacy", "EasyPrivacy", UBO + "thirdparties/easylist/easyprivacy.txt", true, false),
             new ListInfo("pgl", "Multipurpose", "Peter Lowe's Ad and tracking server list", UBO + "thirdparties/pgl.yoyo.org/as/serverlist", true, false),
             new ListInfo("urlhaus", "Malware protection", "Online Malicious URL Blocklist", "https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-ag-online.txt", true, false),
@@ -75,6 +78,21 @@ public final class WebFilter {
             new ListInfo("oisd-nsfw", "Adult content (18+)", "OISD NSFW", "https://nsfw.oisd.nl/", false, true),
             new ListInfo("blp-porn", "Adult content (18+)", "Block List Project – Porn", "https://blocklistproject.github.io/Lists/porn.txt", false, true),
     };
+
+    /** Public encrypted-DNS servers apps and browsers use to go around the filter. Groveguard's own DoH runs outside the filter. */
+    static final java.util.Set<String> DOH = new java.util.HashSet<>(java.util.Arrays.asList(
+            "dns.google", "dns.google.com", "8888.google", "cloudflare-dns.com", "mozilla.cloudflare-dns.com", "chrome.cloudflare-dns.com",
+            "one.one.one.one", "1dot1dot1dot1.cloudflare-dns.com", "security.cloudflare-dns.com", "family.cloudflare-dns.com",
+            "dns.quad9.net", "dns9.quad9.net", "dns10.quad9.net", "dns11.quad9.net", "doh.opendns.com", "doh.familyshield.opendns.com",
+            "dns.adguard.com", "dns.adguard-dns.com", "unfiltered.adguard-dns.com", "family.adguard-dns.com", "dns.nextdns.io",
+            "doh.cleanbrowsing.org", "doh.dns.sb", "dns.controld.com", "freedns.controld.com", "doh.mullvad.net", "dns.mullvad.net",
+            "dns.alidns.com", "doh.pub", "doh.360.cn", "dns.twnic.tw", "doh.xfinity.com", "doh-01.spectrum.com", "dns.brahma.world",
+            "chromium.dns.nextdns.io", "firefox.dns.nextdns.io", "dns.digitale-gesellschaft.ch", "doh.applied-privacy.net"));
+
+    /** Groveguard's own encrypted-DNS server stays reachable. */
+    private static boolean ownDoh(Context c, String host) {
+        try { String u = org.grove.guard.fw.Dns.dohUrl(c); return u != null && host.equals(new java.net.URL(u).getHost()); } catch (Exception e) { return false; }
+    }
 
     public static final String ENABLED = "web_blocking", MY_BLOCK = "web_my_block", MY_ALLOW = "web_my_allow", PAUSED = "web_paused";
 
@@ -405,6 +423,8 @@ public final class WebFilter {
         }
         if (inList(Prefs.set(c, MY_ALLOW), host)) return new Verdict(false, "you", "your allow list");
         if (inList(Prefs.set(c, MY_BLOCK), host)) return new Verdict(true, "you", "your block list");
+        if (Prefs.on(c, "block_doh", true) && (host.equals("use-application-dns.net") || (inList(DOH, host) && !ownDoh(c, host))))
+            return new Verdict(true, "bypass", "own encrypted DNS (would skip the filter)");
         WebCheck.Hit hit = Sigs.domainsLoaded() ? WebCheck.check(c, host) : null;
         if (hit != null) return new Verdict(true, "danger", "dangerous-site list");
         String list = org.grove.guard.fw.DnsLists.match(c, host);
