@@ -43,7 +43,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     private static final String[] TABS = {"Home", "Network", "Apps", "Activity"};
     private static final int[] TAB_ICONS = {R.drawable.ic_shield, R.drawable.ic_globe, R.drawable.ic_apps, R.drawable.ic_history};
     public static final int TAB_SETTINGS = 7, TAB_WEB = 8, TAB_CHECKUP = 9, TAB_LOCKDOWN = 10, TAB_RISK = 11, TAB_DNS = 12;
-    public static final int TAB_PDNS = 13, TAB_NEXTDNS = 14, TAB_INSTALLER = 15, TAB_DNSLISTS = 16, TAB_BYPASS = 17, TAB_FIREWALL = 18, TAB_SCANNING = 19, TAB_BATTERY = 20, TAB_WG = 21;
+    public static final int TAB_PDNS = 13, TAB_NEXTDNS = 14, TAB_INSTALLER = 15, TAB_DNSLISTS = 16, TAB_BYPASS = 17, TAB_FIREWALL = 18, TAB_SCANNING = 19, TAB_BATTERY = 20, TAB_WG = 21, TAB_RULES = 22;
     private int subParent = 0, appsSub = 0; // where a sub-page goes back to; Apps tab: 0 installed, 1 background
     private String riskPkg;
     private org.grove.guard.ui.HistoryPage historyPage;
@@ -576,6 +576,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         else if (tab == TAB_SCANNING) buildScanning(col);
         else if (tab == TAB_BATTERY) buildBattery(col);
         else if (tab == TAB_WG) buildWg(col);
+        else if (tab == TAB_RULES) new org.grove.guard.ui.WebPage(this).buildRules(col);
         else if (tab == 3) { if (activityPage == null) activityPage = new org.grove.guard.ui.ActivityPage(this); activityPage.build(col); }
         else if (tab == TAB_WEB) { if (webPage == null) webPage = new org.grove.guard.ui.WebPage(this); webPage.build(col); }
         else if (tab == TAB_CHECKUP) buildCheckup(col);
@@ -901,6 +902,8 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         int nl = org.grove.guard.fw.DnsLists.added(this).size(), nb = org.grove.guard.fw.Dns.bypass(this).size(), fwn = org.grove.guard.fw.Firewall.blockedCount(this);
         l.addView(navItem(R.drawable.ic_settings, "DNS settings", "Mode, always on, stop apps skipping the filter", TAB_DNS));
         l.addView(navItem(R.drawable.ic_globe, "Provider & Private DNS", org.grove.guard.fw.Dns.providerName(this) + " · Wi-Fi rules, NextDNS, quick tile", TAB_PDNS));
+        int nr = org.grove.guard.web.WebFilter.myBlock(this).size() + org.grove.guard.web.WebFilter.myAllow(this).size();
+        l.addView(navItem(R.drawable.ic_check, "Allow & block sites", nr == 0 ? "Type any site to always allow or block it" : nr + (nr == 1 ? " rule" : " rules") + " of your own", TAB_RULES));
         l.addView(navItem(R.drawable.ic_shield, "Block lists", nl == 0 ? "None added yet — pick what the filter blocks" : nl + " added", TAB_DNSLISTS));
         l.addView(navItem(R.drawable.ic_wall, "Firewall", fwn + (fwn == 1 ? " app" : " apps") + " cut off from the internet", TAB_FIREWALL));
         l.addView(navItem(R.drawable.ic_apps, "Apps that skip the VPN", nb == 0 ? "None" : nb + (nb == 1 ? " app" : " apps") + " (e.g. Android Auto)", TAB_BYPASS));
@@ -1111,6 +1114,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 {"DNS settings", "Network", "mode always on stop apps skipping encrypted dns", TAB_DNS},
                 {"Private DNS", "Network", "encrypted dot doh provider adguard cloudflare nextdns", TAB_PDNS},
                 {"DNS provider", "Network › Provider & Private DNS", "adguard cloudflare quad9 google mullvad nextdns custom", TAB_PDNS},
+                {"Allow & block sites", "Network", "allow block site website domain manual whitelist blacklist my rules", TAB_RULES},
                 {"Block lists", "Network", "hagezi oisd adguard stevenblack lists ads malware gambling social", TAB_DNSLISTS},
                 {"Firewall", "Network", "internet block app cut off reddit manga", TAB_FIREWALL},
                 {"Apps that skip the VPN", "Network", "bypass android auto exclude vpn", TAB_BYPASS},

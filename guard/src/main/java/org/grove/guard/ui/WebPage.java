@@ -73,32 +73,11 @@ public class WebPage {
         }));
         col.addView(st);
 
-        // your rules
-        col.addView(Ui.section(a, "My rules"));
+        // your rules have their own page (Network → Allow & block sites)
+        int nr = WebFilter.myBlock(a).size() + WebFilter.myAllow(a).size();
         LinearLayout mr = Ui.card(a);
-        TextView note = Ui.text(a, "Your rules win over every list and cover sub-domains (blocking example.com also blocks ads.example.com).", 13, p.sub);
-        mr.addView(note);
-        final EditText field = Ui.field(a, "example.com", "");
-        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        flp.topMargin = Ui.dp(a, 8);
-        mr.addView(field, flp);
-        LinearLayout btns = Ui.row(a);
-        btns.setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 4));
-        TextView blk = Ui.button(a, "Block", 0, new View.OnClickListener() {
-            @Override public void onClick(View v) { add(field.getText().toString(), "block"); }
-        });
-        TextView alw = Ui.button(a, "Allow", 1, new View.OnClickListener() {
-            @Override public void onClick(View v) { add(field.getText().toString(), "allow"); }
-        });
-        btns.addView(blk, new LinearLayout.LayoutParams(0, Ui.dp(a, 52), 1));
-        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(0, Ui.dp(a, 52), 1);
-        alp.leftMargin = Ui.dp(a, 10);
-        btns.addView(alw, alp);
-        mr.addView(btns);
-        for (final String h : WebFilter.myBlock(a)) mr.addView(ruleRow(h, "Blocked by you"));
-        for (final String h : WebFilter.myAllow(a)) mr.addView(ruleRow(h, "Allowed by you"));
-        for (final String h : new java.util.TreeSet<>(Prefs.set(a, WebFilter.PAUSED))) mr.addView(Ui.item(a, 0, h, "Paused · nothing blocked on this site · tap to resume", null,
-                new View.OnClickListener() { @Override public void onClick(View v) { WebFilter.setPaused(a, h, false); redraw(); } }));
+        mr.addView(Ui.item(a, R.drawable.ic_shield, "Allow & block sites", nr == 0 ? "Type any site to always allow or always block it" : nr + (nr == 1 ? " rule" : " rules"), null,
+                new View.OnClickListener() { @Override public void onClick(View v) { ((MainActivity) a).openSub(MainActivity.TAB_RULES); } }));
         col.addView(mr);
 
         // log
@@ -209,6 +188,56 @@ public class WebPage {
         col.addView(fl);
     }
 
+    /** Allow & block sites: type sites (several at once, separated by spaces, commas or new lines). Works in every app and browser. */
+    public void buildRules(LinearLayout col) {
+        col.addView(MainActivity.pageHeader(a, "Allow & block sites", "Your rules win over every list, in every app and browser"));
+        LinearLayout mr = Ui.card(a);
+        TextView note = Ui.text(a, "Type one or more sites — example.com, a full link, or several separated by spaces or new lines. Sub-domains are covered too: blocking example.com also blocks ads.example.com.", 13, p.sub);
+        mr.addView(note);
+        final EditText field = Ui.field(a, "example.com", "");
+        field.setSingleLine(false);
+        field.setMaxLines(5);
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        flp.topMargin = Ui.dp(a, 8);
+        mr.addView(field, flp);
+        LinearLayout btns = Ui.row(a);
+        btns.setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 4));
+        TextView blk = Ui.button(a, "Block", 0, new View.OnClickListener() {
+            @Override public void onClick(View v) { add(field.getText().toString(), "block"); }
+        });
+        TextView alw = Ui.button(a, "Allow", 1, new View.OnClickListener() {
+            @Override public void onClick(View v) { add(field.getText().toString(), "allow"); }
+        });
+        btns.addView(blk, new LinearLayout.LayoutParams(0, Ui.dp(a, 52), 1));
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(0, Ui.dp(a, 52), 1);
+        alp.leftMargin = Ui.dp(a, 10);
+        btns.addView(alw, alp);
+        mr.addView(btns);
+        col.addView(mr);
+        java.util.List<String> bl = WebFilter.myBlock(a), al = WebFilter.myAllow(a);
+        col.addView(Ui.section(a, "Blocked by you · " + bl.size()));
+        LinearLayout bc = Ui.card(a);
+        if (bl.isEmpty()) bc.addView(Ui.text(a, "Nothing yet", 13, p.sub));
+        for (final String h : bl) bc.addView(ruleRow(h, "Blocked"));
+        col.addView(bc);
+        col.addView(Ui.section(a, "Allowed by you · " + al.size()));
+        LinearLayout ac = Ui.card(a);
+        if (al.isEmpty()) ac.addView(Ui.text(a, "Nothing yet", 13, p.sub));
+        for (final String h : al) ac.addView(ruleRow(h, "Allowed"));
+        col.addView(ac);
+        java.util.Set<String> ps = new java.util.TreeSet<>(Prefs.set(a, WebFilter.PAUSED));
+        if (!ps.isEmpty()) {
+            col.addView(Ui.section(a, "Paused sites"));
+            LinearLayout pc = Ui.card(a);
+            for (final String h : ps) pc.addView(Ui.item(a, 0, h, "Paused · nothing blocked on this site · tap to resume", null,
+                    new View.OnClickListener() { @Override public void onClick(View v) { WebFilter.setPaused(a, h, false); redraw(); } }));
+            col.addView(pc);
+        }
+        TextView t = Ui.text(a, "Apps may keep a blocked answer for up to 5 minutes after you allow a site. Tap a rule to remove it.", 12, p.sub);
+        t.setPadding(Ui.dp(a, 20), Ui.dp(a, 10), Ui.dp(a, 20), 0);
+        col.addView(t);
+    }
+
     private View ruleRow(final String h, String label) {
         return Ui.item(a, 0, h, label + " · tap to remove", null, new View.OnClickListener() {
             @Override public void onClick(View v) { WebFilter.setRule(a, h, "none"); redraw(); }
@@ -217,7 +246,9 @@ public class WebPage {
 
     private void add(String site, String list) {
         if (site.trim().isEmpty()) { Ui.toast(a, "Type a site, e.g. example.com"); return; }
-        WebFilter.setRule(a, site, list);
+        int n = 0;
+        for (String one : site.trim().split("[\\s,;]+")) if (!one.isEmpty()) { WebFilter.setRule(a, one, list); n++; }
+        Ui.toast(a, ("block".equals(list) ? "Blocked " : "Allowed ") + n + (n == 1 ? " site" : " sites"));
         redraw();
     }
 

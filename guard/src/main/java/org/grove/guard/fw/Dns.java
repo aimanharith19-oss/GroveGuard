@@ -913,7 +913,7 @@ public final class Dns {
         }
 
         private static byte[] blockedAnswer(byte[] q) {
-            try { // header + question + an SOA (minimum 1 h): Android caches "no such site" and apps stop asking every few seconds
+            try { // header + question + an SOA (minimum 1 h): Android caches "no such site" for 5 min and apps stop asking every few seconds
                 int end = skipName(q, 12) + 4;
                 byte[] r = new byte[end + 2 + 10 + 22];
                 System.arraycopy(q, 0, r, 0, end);
@@ -922,10 +922,10 @@ public final class Dns {
                 int i = end;
                 r[i++] = (byte) 0xC0; r[i++] = 12;         // the asked name
                 r[i++] = 0; r[i++] = 6; r[i++] = 0; r[i++] = 1; // SOA, IN
-                r[i++] = 0; r[i++] = 0; r[i++] = 0x0E; r[i++] = 0x10; // TTL 3600
+                r[i++] = 0; r[i++] = 0; r[i++] = 0x01; r[i++] = 0x2C; // TTL 300 (5 min: an allow you add takes effect quickly)
                 r[i++] = 0; r[i++] = 22;
                 r[i++] = 0; r[i++] = 0;                     // mname ".", rname "."
-                int[] v = {1, 3600, 600, 86400, 3600};      // serial, refresh, retry, expire, minimum
+                int[] v = {1, 3600, 600, 86400, 300};      // serial, refresh, retry, expire, minimum
                 for (int x : v) { r[i++] = (byte) (x >> 24); r[i++] = (byte) (x >> 16); r[i++] = (byte) (x >> 8); r[i++] = (byte) x; }
                 return r;
             } catch (Exception e) { /* odd question: plain NXDOMAIN below */ }
