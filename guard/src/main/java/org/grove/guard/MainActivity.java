@@ -770,6 +770,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 bump(apps, e.app == null || e.app.isEmpty() ? "Unknown app" : e.app);
             } else bump(visited, site);
         }
+        visited.keySet().removeAll(sites.keySet()); // a blocked site was never really visited
         int[] fam = {Ui.RED, Ui.ORANGE, Ui.VIOLET, Ui.BLUE, Ui.GREEN};
 
         col.addView(Ui.section(this, "Blocked today, by hour"));
