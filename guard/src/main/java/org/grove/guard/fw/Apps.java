@@ -61,12 +61,12 @@ public final class Apps {
     }
 
     public static final String DISABLE = "disable", ENABLE = "enable", UNINSTALL = "uninstall", RESTORE = "restore",
-            STOP = "stop", CLEAR = "clear";
+            STOP = "stop", CLEAR = "clear", KEEP = "uninstall_keep", HIDE = "remove_for_me";
 
     /** Runs one action. Returns null on success or the error. Blocking. */
     public static String run(Context c, String action, String pkg, boolean system) {
         if (!Firewall.validPkg(pkg)) return "Invalid package";
-        if ((DISABLE.equals(action) || UNINSTALL.equals(action) || CLEAR.equals(action)) && essential(c).contains(pkg))
+        if ((DISABLE.equals(action) || UNINSTALL.equals(action) || KEEP.equals(action) || HIDE.equals(action) || CLEAR.equals(action)) && essential(c).contains(pkg))
             return "Protected: removing or disabling it can stop your phone (or Groveguard) from working";
         String label = Detect.appName(c, pkg);
         String cmd;
@@ -74,6 +74,8 @@ public final class Apps {
             case DISABLE: cmd = "pm disable-user --user 0 " + pkg; break;
             case ENABLE: cmd = "pm enable " + pkg; break;
             case UNINSTALL: cmd = system ? "pm uninstall -k --user 0 " + pkg : "pm uninstall " + pkg; break;
+            case KEEP: cmd = "pm uninstall -k " + pkg; break;                  // app gone, its data kept for a reinstall
+            case HIDE: cmd = "pm uninstall -k --user 0 " + pkg; break;         // gone for you, restorable from “Removed”
             case RESTORE: cmd = "cmd package install-existing " + pkg; break;
             case STOP: cmd = "am force-stop " + pkg; break;
             case CLEAR: cmd = "pm clear " + pkg; break;
@@ -84,9 +86,9 @@ public final class Apps {
         String out = r.out.trim();
         boolean ok = r.ok() && !out.toLowerCase().contains("failure") && !out.toLowerCase().contains("exception") && !out.toLowerCase().contains("error");
         if (!ok) return out.isEmpty() ? "Android refused (exit " + r.code + ")" : out.split("\n")[0];
-        String what = DISABLE.equals(action) ? "Disabled " : ENABLE.equals(action) ? "Enabled " : UNINSTALL.equals(action) ? (system ? "Removed " : "Uninstalled ")
+        String what = DISABLE.equals(action) ? "Disabled " : ENABLE.equals(action) ? "Enabled " : UNINSTALL.equals(action) ? (system ? "Removed " : "Uninstalled ") : KEEP.equals(action) ? "Uninstalled (data kept) " : HIDE.equals(action) ? "Removed "
                 : RESTORE.equals(action) ? "Restored " : STOP.equals(action) ? "Force-stopped " : "Cleared data of ";
-        Events.add(Events.INFO, what + label, pkg + (UNINSTALL.equals(action) && system ? " · restore it any time in the Apps tab" : ""));
+        Events.add(Events.INFO, what + label, pkg + ((UNINSTALL.equals(action) && system) || HIDE.equals(action) ? " · restore it any time in the Apps tab" : ""));
         return null;
     }
 }

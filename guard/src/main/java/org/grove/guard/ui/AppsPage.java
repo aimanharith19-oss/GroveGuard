@@ -114,7 +114,15 @@ public class AppsPage extends AppListPage {
         else {
             if (r.disabled) { labels.add("Enable"); actions.add(Apps.ENABLE); }
             else if (!prot) { labels.add("Disable"); actions.add(Apps.DISABLE); }
-            if (!prot) { labels.add(r.system ? "Remove for me (restorable)" : "Uninstall"); actions.add(Apps.UNINSTALL); }
+            if (!prot) {
+                if (r.system) { labels.add("Remove for me (restorable)"); actions.add(Apps.UNINSTALL); }
+                else {
+                    labels.add("Uninstall (Shizuku, no prompt)"); actions.add(Apps.UNINSTALL);
+                    labels.add("Uninstall, keep its data"); actions.add(Apps.KEEP);
+                    labels.add("Remove for me (restorable)"); actions.add(Apps.HIDE);
+                    labels.add("Uninstall with the uninstaller"); actions.add("uninstaller");
+                }
+            }
             if (!r.disabled) { labels.add("Force stop"); actions.add(Apps.STOP); }
             if (!prot) { labels.add("Clear data"); actions.add(Apps.CLEAR); }
             labels.add("App info"); actions.add("info");
@@ -130,7 +138,7 @@ public class AppsPage extends AppListPage {
             try { a.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + r.pkg))); } catch (Exception ignored) { }
             return;
         }
-        if (Apps.UNINSTALL.equals(action) && !r.system) { // the uninstaller: keep data, all users, archive
+        if ("uninstaller".equals(action)) { // the uninstaller: keep data, all users, archive
             a.startActivity(new Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:" + r.pkg)).setClassName(a, "org.grove.guard.installer.ui.activity.UninstallerActivity"));
             return;
         }
@@ -145,6 +153,14 @@ public class AppsPage extends AppListPage {
             msg = r.system ? "It's removed for you (data kept) and can be restored from “Removed”. Removing the wrong system app can break features or "
                     + "stop the phone booting properly — look it up if unsure." : "The app and its data are deleted.";
             yes = r.system ? "Remove" : "Uninstall";
+        } else if (Apps.KEEP.equals(action)) {
+            title = "Uninstall " + r.label + "?";
+            msg = "The app is removed but its data stays on the phone, so installing it again brings everything back.";
+            yes = "Uninstall";
+        } else if (Apps.HIDE.equals(action)) {
+            title = "Remove " + r.label + " for you?";
+            msg = "It disappears and can't run, but stays on the phone. Bring it back any time from “Removed”.";
+            yes = "Remove";
         } else if (Apps.CLEAR.equals(action)) {
             title = "Clear all data of " + r.label + "?";
             msg = "Its accounts, settings and files are deleted, as if it was just installed.";
