@@ -34,14 +34,12 @@ import java.util.Set;
 public class SettingsPage {
     private final Activity a;
     private final Ui.Pal p;
-    private LinearLayout col;
 
     public SettingsPage(Activity a) { this.a = a; this.p = Ui.pal(a); }
 
     private void redraw() { if (a instanceof MainActivity) ((MainActivity) a).recreateTab(); }
 
     public void build(LinearLayout col) {
-        this.col = col;
         col.addView(MainActivity.pageHeader(a, "Settings", "Back returns to where you were"));
 
         // ---------------- theme: light, dark, or follow the phone (Windows "Choose your mode")
@@ -155,7 +153,7 @@ public class SettingsPage {
                     @Override public void run() {
                         File[] fs = Sigs.dir(a).listFiles();
                         if (fs != null) for (File f : fs) if (!f.getName().equals("gpg.key")) //noinspection ResultOfMethodCallIgnored
-                            f.delete();
+                            org.grove.guard.Io.delete(f);
                         Sigs.md5 = null; Sigs.sha1 = null; Sigs.sha256 = null; Sigs.md5x = null; Sigs.domains = null;
                         Sigs.update(a, true, null);
                         redraw();
@@ -303,7 +301,7 @@ public class SettingsPage {
         col.addView(Ui.section(a, "About"));
         LinearLayout ab = Ui.card(a);
         String ver = "";
-        try { PackageInfo pi = a.getPackageManager().getPackageInfo(a.getPackageName(), 0); ver = pi.versionName; } catch (Exception ignored) { }
+        try { PackageInfo pi = a.getPackageManager().getPackageInfo(a.getPackageName(), 0); ver = pi.versionName; } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         ab.addView(Ui.item(a, R.drawable.ic_shield, "Groveguard " + ver, "Free software under the GNU Affero General Public License v3 or later", null, new View.OnClickListener() {
             @Override public void onClick(View v) { licences(); }
         }));
@@ -360,7 +358,7 @@ public class SettingsPage {
         // force fresh files from the new server
         File[] fs = Sigs.dir(a).listFiles();
         if (fs != null) for (File f : fs) //noinspection ResultOfMethodCallIgnored
-            f.delete();
+            org.grove.guard.Io.delete(f);
         Events.add(Events.DB, "Database server changed", Sigs.source(a).name);
         if (Sigs.networkOk(a, true)) Sigs.update(a, true, null);
         redraw();
@@ -401,7 +399,7 @@ public class SettingsPage {
 
     private void writeTestFiles() {
         if (!App.hasFileAccess(a)) { Ui.toast(a, "Allow file access first"); return; }
-        int r = new java.util.Random().nextInt(100000);
+        int r = org.grove.guard.Io.RNG.nextInt(100000);
         String[] content = {"HypatiaHypatiaHypatia-MD5", "HypatiaHypatiaHypatia-SHA1", "HypatiaHypatiaHypatia-SHA256"};
         String[] names = {"MD5", "SHA1", "SHA256"};
         File dir = new File(Environment.getExternalStorageDirectory(), "Download");
@@ -410,7 +408,7 @@ public class SettingsPage {
             try (FileOutputStream o = new FileOutputStream(new File(dir, "GroveGuard-" + names[i] + "-Test-" + r + ".txt"))) {
                 o.write(content[i].getBytes(StandardCharsets.UTF_8));
                 ok++;
-            } catch (Exception ignored) { }
+            } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
         }
         Ui.toast(a, ok == 3 ? "Wrote 3 test files to Download — expect 3 alerts" : "Couldn't write the test files");
     }

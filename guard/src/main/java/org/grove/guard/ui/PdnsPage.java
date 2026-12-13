@@ -152,7 +152,7 @@ public class PdnsPage {
                         a.getSystemService(android.app.StatusBarManager.class).requestAddTileService(new ComponentName(a, PrivateDns.Tile.class), "Private DNS",
                                 android.graphics.drawable.Icon.createWithResource(a, R.drawable.ic_link), a.getMainExecutor(), new java.util.function.Consumer<Integer>() { @Override public void accept(Integer r) { } });
                         return;
-                    } catch (Throwable ignored) { }
+                    } catch (Throwable ignored) { org.grove.guard.Io.quiet(ignored); }
                 }
                 Ui.toast(a, "Pull down quick settings, tap the pencil, and drag “Private DNS” in");
             }

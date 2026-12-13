@@ -46,6 +46,9 @@ import javax.net.ssl.SSLContext;
  * it, and it only works once you install it yourself. Leaf certificates for each site are signed on the fly.
  */
 public final class Certs {
+    /** Guards the class-wide state (a private lock: other code can't hold it). */
+    private static final Object CLASS_LOCK = new Object();
+
     private Certs() { }
 
     private static PrivateKey caKey, leafKey;
@@ -56,10 +59,10 @@ public final class Certs {
     };
 
     private static File dir(Context c) { File d = new File(c.getFilesDir(), "https"); //noinspection ResultOfMethodCallIgnored
-        d.mkdirs(); return d; }
+        org.grove.guard.Io.mkdirs(d); return d; }
 
     /** Creates the authority on first use (RSA 2048, 10 years), else loads it. */
-    public static synchronized void ensure(Context c) throws Exception {
+    public static void ensure(Context c) throws Exception { synchronized (CLASS_LOCK) {
         if (caCert != null) return;
         File kf = new File(dir(c), "ca.key"), cf = new File(dir(c), "ca.der"), lk = new File(dir(c), "leaf.key"), lp = new File(dir(c), "leaf.pub");
         KeyFactory rsa = KeyFactory.getInstance("RSA");
@@ -75,12 +78,12 @@ public final class Certs {
         caCert = (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(new java.io.ByteArrayInputStream(read(cf)));
         leafKey = rsa.generatePrivate(new PKCS8EncodedKeySpec(read(lk)));
         leafPub = rsa.generatePublic(new X509EncodedKeySpec(read(lp)));
-    }
+    } }
 
     public static boolean exists(Context c) { return new File(dir(c), "ca.der").exists(); }
 
     /** A server-side TLS context that shows a certificate for this host, signed by Groveguard's authority. */
-    public static synchronized SSLContext serverFor(Context c, String host) throws Exception {
+    public static SSLContext serverFor(Context c, String host) throws Exception { synchronized (CLASS_LOCK) {
         ensure(c);
         SSLContext ctx = CACHE.get(host);
         if (ctx != null) return ctx;
@@ -96,7 +99,7 @@ public final class Certs {
         ctx.init(kmf.getKeyManagers(), null, null);
         CACHE.put(host, ctx);
         return ctx;
-    }
+    } }
 
     /** Saves the authority's certificate to Downloads (Groveguard-HTTPS.crt) so you can install it. Returns where. */
     public static String export(Context c) throws Exception {
@@ -200,7 +203,7 @@ public final class Certs {
         return o.toByteArray();
     }
 
-    private static byte[] rnd(int n) { byte[] b = new byte[n]; new SecureRandom().nextBytes(b); return b; }
+    private static byte[] rnd(int n) { return org.grove.guard.Io.random(n); }
 
     private static byte[] sha1(byte[] b) throws Exception { return MessageDigest.getInstance("SHA-1").digest(b); }
 

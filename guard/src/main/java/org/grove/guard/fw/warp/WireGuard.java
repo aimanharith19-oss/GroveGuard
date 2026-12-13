@@ -31,9 +31,11 @@ public final class WireGuard {
 
     private final byte[] priv, pub, peer, mac1Key, reserved;
     private final java.util.List<InetSocketAddress> endpoints;
-    private volatile int epIdx, attempts;
+    private volatile int epIdx;
+    private final java.util.concurrent.atomic.AtomicInteger attempts = new java.util.concurrent.atomic.AtomicInteger();
     /** What it's doing, for the screen ("Connected via 162.159.192.1:2408", "Trying …"). */
-    public volatile String status = "Starting";
+    private volatile String status = "Starting";
+    public String status() { return status; }
     private final Sink sink;
     private volatile DatagramSocket sock;
     private final Protector protector;
@@ -47,9 +49,11 @@ public final class WireGuard {
     private volatile Session cur, prev;
     private final ArrayDeque<byte[]> waiting = new ArrayDeque<>();
     private volatile long lastSent, lastRecv;
-    public volatile long rx, tx, handshakeAt;
+    private volatile long rx, tx, handshakeAt;
+    public long rx() { return rx; }
+    public long tx() { return tx; }
+    public long handshakeAt() { return handshakeAt; }
     /** Diagnostics: datagrams received by type, decrypt errors, handshakes sent. */
-    public volatile int dRx1, dRx2, dRx3, dRx4, dErr, dHs;
     /** Set when the Rust engine couldn't connect on this phone: the next tunnel uses the Java engine. */
     public static volatile boolean useJava = true;
     private boolean useJavaHere; // Rust (BoringTun) handshakes were unreliable with Cloudflare in testing
@@ -98,7 +102,7 @@ public final class WireGuard {
         closed = true; sock.close();
         final long h = nh; nh = 0;
         if (h != 0) new Thread(new Runnable() { @Override public void run() { // free once the other threads are surely out of it
-            try { Thread.sleep(3000); } catch (InterruptedException ignored) { }
+            try { Thread.sleep(3000); } catch (InterruptedException ignored) { org.grove.guard.Io.quiet(ignored); }
             Native.wgFree(h);
         } }).start();
     }
@@ -109,10 +113,10 @@ public final class WireGuard {
         try {
             DatagramSocket old = sock, n = new DatagramSocket();
             if (protector != null) protector.protect(n);
-            if (net != null) try { net.bindSocket(n); } catch (Exception ignored) { } // pinned to the network that works
+            if (net != null) try { net.bindSocket(n); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } // pinned to the network that works
             sock = n;
             old.close(); // the receive loop picks up the new socket
-        } catch (Exception ignored) { }
+        } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
         // Like WireGuard's roaming: keep the session and just say hello from the new network (a keepalive).
         // Cloudflare ignores a new handshake that comes soon after the last one, so forcing one here cut the internet.
         status = "Reconnecting";
@@ -124,7 +128,7 @@ public final class WireGuard {
                 int r = Native.wgEncrypt(h, new byte[0], 0, out);
                 if (Native.code(r) == 1) sock.send(new DatagramPacket(out, Native.len(r), endpoints.get(epIdx)));
             } else if (cur != null) transmit(cur, new byte[0], 0, 0);
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         // Cloudflare ties a session to the address it came from, so a new network needs a new handshake. If one was made
         // moments ago Cloudflare ignores the next for a short while: the timer keeps retrying every few seconds until it answers.
         synchronized (this) { hsEphPriv = null; hsSent = 0; }
@@ -140,7 +144,7 @@ public final class WireGuard {
                 byte[] out = new byte[len + 160];
                 int r = Native.wgEncrypt(h, src, len, out);
                 if (Native.code(r) == 1) { sock.send(new DatagramPacket(out, Native.len(r), endpoints.get(epIdx))); lastSent = System.currentTimeMillis(); tx += len; }
-            } catch (Exception ignored) { }
+            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
             return;
         }
         Session s = cur;
@@ -149,7 +153,7 @@ public final class WireGuard {
             initiate();
             return;
         }
-        try { transmit(s, p, off, len); } catch (Exception ignored) { }
+        try { transmit(s, p, off, len); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
     }
 
     private void transmit(Session s, byte[] p, int off, int len) throws Exception {
@@ -176,15 +180,14 @@ public final class WireGuard {
         if (nh != 0) {
             if (closed || now - hsSent < RETRY_MS) return;
             try {
-                if (attempts >= 3 && endpoints.size() > 1 && handshakeAt == 0) { epIdx = (epIdx + 1) % endpoints.size(); attempts = 0; } // only while never connected
-                attempts++;
+                if (attempts.get() >= 3 && endpoints.size() > 1 && handshakeAt == 0) { epIdx = (epIdx + 1) % endpoints.size(); attempts.set(0); } // only while never connected
+                attempts.incrementAndGet();
                 hsSent = now;
                 status = "Trying " + endpoints.get(epIdx).getAddress().getHostAddress() + ":" + endpoints.get(epIdx).getPort();
                 byte[] out = new byte[256];
                 int r = Native.wgHandshake(nh, out);
-                if (Native.code(r) == 1) dHs++;
                 if (Native.code(r) == 1) sock.send(new DatagramPacket(out, Native.len(r), endpoints.get(epIdx)));
-            } catch (Exception ignored) { }
+            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
             return;
         }
         if (closed || (hsEphPriv != null && now - hsSent < RETRY_MS)) return;
@@ -208,11 +211,11 @@ public final class WireGuard {
             System.arraycopy(encTime, 0, m, 88, 28);
             System.arraycopy(Blake2s.hash(16, mac1Key, java.util.Arrays.copyOf(m, 116)), 0, m, 116, 16);
             hsEphPriv = eph; hsCk = ck; hsH = h; hsIdx = idx; hsSent = now;
-            if (attempts >= 2 && endpoints.size() > 1) { epIdx = (epIdx + 1) % endpoints.size(); attempts = 0; } // no answer: try the next address/port
-            attempts++;
+            if (attempts.get() >= 2 && endpoints.size() > 1) { epIdx = (epIdx + 1) % endpoints.size(); attempts.set(0); } // no answer: try the next address/port
+            attempts.incrementAndGet();
             status = "Trying " + endpoints.get(epIdx).getAddress().getHostAddress() + ":" + endpoints.get(epIdx).getPort();
             sock.send(new DatagramPacket(m, m.length, endpoints.get(epIdx)));
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
     }
 
     private synchronized void onResponse(byte[] m, int len) throws Exception {
@@ -228,7 +231,7 @@ public final class WireGuard {
         Session s = new Session();
         s.sendKey = keys[0]; s.recvKey = keys[1]; s.localIdx = hsIdx; s.remoteIdx = le32(m, 4); s.born = System.currentTimeMillis();
         s.enc = cipher(); s.dec = cipher();
-        prev = cur; cur = s; hsEphPriv = null; handshakeAt = s.born; lastRecv = s.born; attempts = 0;
+        prev = cur; cur = s; hsEphPriv = null; handshakeAt = s.born; lastRecv = s.born; attempts.set(0);
         status = "Connected via " + endpoints.get(epIdx).getAddress().getHostAddress() + ":" + endpoints.get(epIdx).getPort();
         byte[][] q;
         synchronized (waiting) { q = waiting.toArray(new byte[0][]); waiting.clear(); }
@@ -264,9 +267,7 @@ public final class WireGuard {
     /** A datagram for the Rust engine: packets for the phone go to the tunnel, replies go back out. */
     private void onNative(byte[] buf, int len, int type) throws Exception {
         long h = nh; if (h == 0) return;
-        if (type == 1) dRx1++; else if (type == 2) dRx2++; else if (type == 3) dRx3++; else if (type == 4) dRx4++;
         int r = Native.wgDecrypt(h, java.util.Arrays.copyOf(buf, len), len, nOut);
-        if (Native.code(r) < 0) dErr++;
         while (true) {
             int c = Native.code(r), n = Native.len(r);
             if (c == 1) { sock.send(new DatagramPacket(nOut, n, endpoints.get(epIdx))); lastSent = System.currentTimeMillis(); r = Native.wgFlush(h, nOut); continue; }
@@ -276,7 +277,7 @@ public final class WireGuard {
         if (type == 2 || type == 4) {
             lastRecv = System.currentTimeMillis();
             if (type == 2 || handshakeAt == 0 || status.startsWith("Reconnecting")) {
-                handshakeAt = lastRecv; attempts = 0;
+                handshakeAt = lastRecv; attempts.set(0);
                 status = "Connected via " + endpoints.get(epIdx).getAddress().getHostAddress() + ":" + endpoints.get(epIdx).getPort() + " · Rust";
             }
         }
@@ -307,7 +308,7 @@ public final class WireGuard {
                     byte[] out = new byte[256];
                     int r = Native.wgTick(nh, out);
                     if (Native.code(r) == 1) sock.send(new DatagramPacket(out, Native.len(r), endpoints.get(epIdx)));
-                } catch (Exception ignored) { }
+                } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
                 boolean busy = now - lastSent < REKEY_MS;
                 if (handshakeAt == 0 && busy) initiate(); // not connected yet: keep trying (and move to the next address)
                 else if (now - lastRecv > 8_000 && now - lastSent < 4_000 && now - hsSent > RETRY_MS) { status = "Reconnecting"; initiate(); }
@@ -318,8 +319,8 @@ public final class WireGuard {
             if (s == null) { if (busy) initiate(); }
             else if (now - s.born > REKEY_MS) { if (busy) initiate(); }
             else if (now - lastRecv > 8_000 && now - lastSent < 4_000 && now - hsSent > RETRY_MS) { status = "Reconnecting"; initiate(); } // no answers lately
-            else if (lastRecv > lastSent && now - lastRecv > 10_000 && now - lastRecv < 12_000) try { transmit(s, new byte[0], 0, 0); } catch (Exception ignored) { } // one passive keepalive, like WireGuard
-            else if (keepaliveSec > 0 && now - lastSent > keepaliveSec * 1000L) try { transmit(s, new byte[0], 0, 0); } catch (Exception ignored) { } // PersistentKeepalive from your profile
+            else if (lastRecv > lastSent && now - lastRecv > 10_000 && now - lastRecv < 12_000) try { transmit(s, new byte[0], 0, 0); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } // one passive keepalive, like WireGuard
+            else if (keepaliveSec > 0 && now - lastSent > keepaliveSec * 1000L) try { transmit(s, new byte[0], 0, 0); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } // PersistentKeepalive from your profile
         }
     }
 
@@ -351,13 +352,13 @@ public final class WireGuard {
     private static byte[] tai64n() {
         long ms = System.currentTimeMillis(), sec = (1L << 62) + ms / 1000 + 10; int ns = (int) (ms % 1000) * 1_000_000;
         byte[] t = new byte[12];
-        for (int i = 0; i < 8; i++) t[i] = (byte) (sec >>> (56 - 8 * i));
-        for (int i = 0; i < 4; i++) t[8 + i] = (byte) (ns >>> (24 - 8 * i));
+        for (int i = 0; i < 8; i++) t[i] = (byte) (sec >> (56 - 8 * i));
+        for (int i = 0; i < 4; i++) t[8 + i] = (byte) (ns >> (24 - 8 * i));
         return t;
     }
 
-    private static void le32(byte[] b, int o, int v) { for (int i = 0; i < 4; i++) b[o + i] = (byte) (v >>> (8 * i)); }
+    private static void le32(byte[] b, int o, int v) { for (int i = 0; i < 4; i++) b[o + i] = (byte) (v >> (8 * i)); }
     private static int le32(byte[] b, int o) { return (b[o] & 0xFF) | (b[o + 1] & 0xFF) << 8 | (b[o + 2] & 0xFF) << 16 | (b[o + 3] & 0xFF) << 24; }
-    private static void le64(byte[] b, int o, long v) { for (int i = 0; i < 8; i++) b[o + i] = (byte) (v >>> (8 * i)); }
+    private static void le64(byte[] b, int o, long v) { for (int i = 0; i < 8; i++) b[o + i] = (byte) (v >> (8 * i)); }
     private static long le64(byte[] b, int o) { long v = 0; for (int i = 7; i >= 0; i--) v = (v << 8) | (b[o + i] & 0xFF); return v; }
 }

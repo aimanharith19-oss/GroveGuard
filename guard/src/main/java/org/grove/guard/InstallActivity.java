@@ -77,7 +77,7 @@ public class InstallActivity extends Activity {
     private PackageInfo info;
     private String sourceName = "";
     private final List<Uri> queue = new ArrayList<>(); // several files shared at once: each is checked
-    private int qi;
+    private volatile int qi;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -130,7 +130,7 @@ public class InstallActivity extends Activity {
             File base = getExternalCacheDir() != null ? getExternalCacheDir() : getCacheDir();
             work = new File(base, "install-" + System.currentTimeMillis());
             //noinspection ResultOfMethodCallIgnored
-            work.mkdirs();
+            org.grove.guard.Io.mkdirs(work);
             sourceName = displayName(uri);
             File in = new File(work, "in.bin");
             try (InputStream is = getContentResolver().openInputStream(uri); OutputStream os = new FileOutputStream(in)) {
@@ -162,7 +162,7 @@ public class InstallActivity extends Activity {
             }
             if (!bundle) { File apk = new File(work, "base.apk"); if (!in.renameTo(apk)) throw new java.io.IOException("couldn't prepare the file"); apks.add(apk); }
             else //noinspection ResultOfMethodCallIgnored
-                in.delete();
+                org.grove.guard.Io.delete(in);
             if (apks.isEmpty()) throw new java.io.IOException("this isn't an app (no APK inside)");
             // the base APK: the one that isn't a "split_" / config APK
             File baseApk = apks.get(0);
@@ -174,7 +174,7 @@ public class InstallActivity extends Activity {
             if (info.applicationInfo != null) { info.applicationInfo.sourceDir = baseApk.getAbsolutePath(); info.applicationInfo.publicSourceDir = baseApk.getAbsolutePath(); }
             runOnUiThread(new Runnable() { @Override public void run() { status("Checking it for malware…"); } });
             check();
-        } catch (final Exception e) {
+        } catch (final RuntimeException | java.io.IOException e) {
             // can't read it here (unusual format): let the installer try; it shows its own errors
             runOnUiThread(new Runnable() { @Override public void run() { next(true); } });
         }
@@ -183,7 +183,7 @@ public class InstallActivity extends Activity {
     private String displayName(Uri u) {
         try (android.database.Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (c != null && c.moveToFirst()) return c.getString(0);
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         String s = u.getLastPathSegment();
         return s == null ? "" : s;
     }
@@ -211,7 +211,7 @@ public class InstallActivity extends Activity {
         try {
             int f = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
             installed = getPackageManager().getPackageInfo(info.packageName, f);
-        } catch (PackageManager.NameNotFoundException ignored) { }
+        } catch (PackageManager.NameNotFoundException ignored) { org.grove.guard.Io.quiet(ignored); }
         if (installed != null && !sameSigner(installed, info))
             signerNote = "Signed by a different developer than the " + Checkup.appName(this, info.packageName) + " you have. This can be a fake copy of it.";
         Events.add(malware != null ? Events.THREAT : Events.SCAN, (malware != null ? "Malware in an app you were installing: " : "Checked before installing: ") + label(),
@@ -293,7 +293,7 @@ public class InstallActivity extends Activity {
         LinearLayout head = card();
         LinearLayout row = Ui.row(this);
         ImageView icon = new ImageView(this);
-        try { Drawable d = info.applicationInfo.loadIcon(getPackageManager()); icon.setImageDrawable(d); } catch (Exception ignored) { }
+        try { Drawable d = info.applicationInfo.loadIcon(getPackageManager()); icon.setImageDrawable(d); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         row.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 56), Ui.dp(this, 56)));
         LinearLayout tt = Ui.col(this);
         tt.setPadding(Ui.dp(this, 14), 0, 0, 0);
@@ -392,7 +392,7 @@ public class InstallActivity extends Activity {
         File[] k = f.listFiles();
         if (k != null) for (File x : k) deleteTree(x);
         //noinspection ResultOfMethodCallIgnored
-        f.delete();
+        org.grove.guard.Io.delete(f);
     }
 
     /** Answers from Android's installer: ask you to confirm, then success or failure. */

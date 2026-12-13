@@ -75,7 +75,7 @@ public class BypassPage {
                     if (ai.packageName.equals(a.getPackageName())) continue;
                     boolean sys = pm.getLaunchIntentForPackage(ai.packageName) == null; // "your apps" = everything with an icon
                     Drawable ic = null;
-                    try { ic = ai.loadIcon(pm); } catch (Exception ignored) { }
+                    try { ic = ai.loadIcon(pm); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
                     out.add(new Object[]{ai.packageName, ai.loadLabel(pm).toString(), sys, ic});
                 }
                 Collections.sort(out, new Comparator<Object[]>() { @Override public int compare(Object[] x, Object[] y) { return ((String) x[1]).compareToIgnoreCase((String) y[1]); } });

@@ -48,6 +48,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *  - sources don't need the main screen to have been opened first (Hypatia crashed at boot reading them).
  */
 public final class Sigs {
+    /** Guards the class-wide state (a private lock: other code can't hold it). */
+    private static final Object CLASS_LOCK = new Object();
+
     private Sigs() { }
 
     public static final String MT_FINGERPRINT = "B26EFC8E5B0C292AF882A1415298C0C0C3E73288";
@@ -106,7 +109,7 @@ public final class Sigs {
     public static File dir(Context c) {
         File d = new File(c.getFilesDir(), "signatures");
         //noinspection ResultOfMethodCallIgnored
-        d.mkdirs();
+        org.grove.guard.Io.mkdirs(d);
         return d;
     }
 
@@ -153,7 +156,7 @@ public final class Sigs {
     }
 
     /** Loads (or reloads) every database file that is present and correctly signed. Runs on the calling thread. */
-    public static synchronized void loadNow(Context c) {
+    public static void loadNow(Context c) { synchronized (CLASS_LOCK) {
         loading = true;
         changed();
         try {
@@ -170,9 +173,9 @@ public final class Sigs {
                     // don't keep a file we can't trust; the next update downloads it again
                     bad = true;
                     //noinspection ResultOfMethodCallIgnored
-                    f.delete();
+                    org.grove.guard.Io.delete(f);
                     //noinspection ResultOfMethodCallIgnored
-                    sig.delete();
+                    org.grove.guard.Io.delete(sig);
                     continue;
                 }
                 Bloom b;
@@ -197,7 +200,7 @@ public final class Sigs {
             loading = false;
             changed();
         }
-    }
+    } }
 
     private static boolean verified(Context c, File f, File sig, String fp) {
         if (fp.isEmpty()) return false;
@@ -205,12 +208,12 @@ public final class Sigs {
         if (MT_FINGERPRINT.equals(fp)) {
             try (InputStream k = c.getAssets().open("maintainteam-gpg.key")) {
                 if (PgpVerify.verify(f, sig, k, fp)) return true;
-            } catch (IOException ignored) { }
+            } catch (IOException ignored) { org.grove.guard.Io.quiet(ignored); }
         }
         File key = new File(dir(c), "gpg.key");
         if (key.exists()) {
             try (InputStream k = new FileInputStream(key)) { return PgpVerify.verify(f, sig, k, fp); }
-            catch (IOException ignored) { }
+            catch (IOException ignored) { org.grove.guard.Io.quiet(ignored); }
         }
         return false;
     }
@@ -300,7 +303,7 @@ public final class Sigs {
                 Events.add(Events.DB, "Pinned the " + s.name + " signing key", fp);
             }
             moveInto(keyNew, new File(d, "gpg.key"));
-        } else keyNew.delete();
+        } else org.grove.guard.Io.delete(keyNew);
         String fp = fingerprint(c, s);
         if (fp.isEmpty()) throw new IOException("No signing key fingerprint for this server — enter it in Settings > Database");
 
@@ -314,14 +317,14 @@ public final class Sigs {
             try { r = fetch(s.url + name, have ? out : null, tmp, onion, false); }
             catch (IOException e) { say(p, pretty(name) + ": " + e.getMessage()); failed++; continue; }
             if (r == 304) { same++; say(p, pretty(name) + ": up to date"); continue; }
-            if (r != 200) { failed++; say(p, pretty(name) + ": server answered " + r); tmp.delete(); continue; }
+            if (r != 200) { failed++; say(p, pretty(name) + ": server answered " + r); org.grove.guard.Io.delete(tmp); continue; }
             try {
                 int rs = fetch(s.url + name + ".sig", null, tmpSig, onion, false);
                 if (rs != 200) throw new IOException("signature: server answered " + rs);
-            } catch (IOException e) { failed++; tmp.delete(); tmpSig.delete(); say(p, pretty(name) + ": " + e.getMessage()); continue; }
+            } catch (IOException e) { failed++; org.grove.guard.Io.delete(tmp); org.grove.guard.Io.delete(tmpSig); say(p, pretty(name) + ": " + e.getMessage()); continue; }
             if (!verified(c, tmp, tmpSig, fp)) {
                 failed++;
-                tmp.delete(); tmpSig.delete();
+                org.grove.guard.Io.delete(tmp); org.grove.guard.Io.delete(tmpSig);
                 say(p, pretty(name) + ": signature check FAILED — not installed");
                 continue;
             }
@@ -329,13 +332,13 @@ public final class Sigs {
             long newT = PgpVerify.sigTime(tmpSig), oldT = outSig.exists() ? PgpVerify.sigTime(outSig) : -1;
             if (newT > 0 && oldT > 0 && newT < oldT) {
                 failed++;
-                tmp.delete(); tmpSig.delete();
+                org.grove.guard.Io.delete(tmp); org.grove.guard.Io.delete(tmpSig);
                 say(p, pretty(name) + ": older than the installed one — refused");
                 continue;
             }
             if (newT > System.currentTimeMillis() / 1000 + 2 * 86400) {
                 failed++;
-                tmp.delete(); tmpSig.delete();
+                org.grove.guard.Io.delete(tmp); org.grove.guard.Io.delete(tmpSig);
                 say(p, pretty(name) + ": signed with a date in the future — refused");
                 continue;
             }
@@ -345,8 +348,8 @@ public final class Sigs {
             say(p, pretty(name) + ": updated (" + human(out.length()) + ")");
         }
         // remove databases that were turned off, to save space and memory
-        if (!Prefs.on(c, Prefs.EXTENDED, false)) { new File(d, MD5X).delete(); new File(d, MD5X + ".sig").delete(); }
-        if (!Prefs.on(c, Prefs.WEB, false)) { new File(d, DOMAINS).delete(); new File(d, DOMAINS + ".sig").delete(); }
+        if (!Prefs.on(c, Prefs.EXTENDED, false)) { org.grove.guard.Io.delete(new File(d, MD5X)); org.grove.guard.Io.delete(new File(d, MD5X + ".sig")); }
+        if (!Prefs.on(c, Prefs.WEB, false)) { org.grove.guard.Io.delete(new File(d, DOMAINS)); org.grove.guard.Io.delete(new File(d, DOMAINS + ".sig")); }
 
         if (failed == 0) Prefs.sp(c).edit().putLong("db_last_update", System.currentTimeMillis()).apply();
         String summary = (fresh > 0 ? fresh + " updated" : "") + (same > 0 ? (fresh > 0 ? ", " : "") + same + " already current" : "")
@@ -375,7 +378,7 @@ public final class Sigs {
     private static void moveInto(File from, File to) throws IOException {
         if (!from.renameTo(to)) {
             //noinspection ResultOfMethodCallIgnored
-            to.delete();
+            org.grove.guard.Io.delete(to);
             if (!from.renameTo(to)) throw new IOException("Couldn't save " + to.getName());
         }
     }
@@ -402,11 +405,11 @@ public final class Sigs {
             }
             long lm = con.getLastModified();
             if (lm > 0) //noinspection ResultOfMethodCallIgnored
-                tmp.setLastModified(lm);
+                org.grove.guard.Io.touch(tmp, lm);
             return 200;
         } catch (IOException e) {
             //noinspection ResultOfMethodCallIgnored
-            tmp.delete();
+            org.grove.guard.Io.delete(tmp);
             if (quiet) return -1;
             throw e;
         } finally {

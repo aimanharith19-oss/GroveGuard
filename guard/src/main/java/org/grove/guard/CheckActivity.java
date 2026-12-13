@@ -268,7 +268,7 @@ public class CheckActivity extends Activity {
     private String displayName(Uri u) {
         try (Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (c != null && c.moveToFirst() && !c.isNull(0)) return c.getString(0);
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         String s = u.getLastPathSegment();
         return s == null ? "file" : s;
     }

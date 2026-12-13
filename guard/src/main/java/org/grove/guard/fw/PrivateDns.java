@@ -82,7 +82,7 @@ public final class PrivateDns {
             try {
                 if (HOST.equals(mode)) Settings.Global.putString(c.getContentResolver(), "private_dns_specifier", host);
                 ok = Settings.Global.putString(c.getContentResolver(), "private_dns_mode", mode);
-            } catch (Exception ignored) { }
+            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         }
         if (!ok) {
             String sh = (HOST.equals(mode) ? "settings put global private_dns_specifier " + Shell.q(host) + "\n" : "") + "settings put global private_dns_mode " + Shell.q(mode) + "\n";
@@ -136,7 +136,7 @@ public final class PrivateDns {
                 r.ssid = o.optString("ssid"); r.mode = o.optString("mode", OFF); r.host = o.optString("host", "");
                 out.add(r);
             }
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         return out;
     }
 
@@ -205,11 +205,11 @@ public final class PrivateDns {
             ConnectivityManager cm = c.getSystemService(ConnectivityManager.class);
             PendingIntent pi = PendingIntent.getBroadcast(c, 0x5D45, new Intent(c, NetChange.class),
                     PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0));
-            try { cm.unregisterNetworkCallback(pi); } catch (Exception ignored) { }
+            try { cm.unregisterNetworkCallback(pi); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
             if (rules(c).isEmpty() || !Prefs.on(c, RULES_ON, true)) return;
             cm.registerNetworkCallback(new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(), pi);
             cm.registerNetworkCallback(new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR).build(), pi);
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
     }
 
     public static class NetChange extends BroadcastReceiver {
@@ -218,7 +218,7 @@ public final class PrivateDns {
             final PendingResult pr = goAsync();
             App.IO.execute(new Runnable() {
                 @Override public void run() {
-                    try { Thread.sleep(1500); recheck(c); } catch (Exception ignored) { } finally { pr.finish(); }
+                    try { Thread.sleep(1500); recheck(c); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } finally { pr.finish(); }
                 }
             });
         }
@@ -228,7 +228,7 @@ public final class PrivateDns {
 
     public static class Tile extends TileService {
         static void refresh(Context c) {
-            try { TileService.requestListeningState(c, new ComponentName(c, Tile.class)); } catch (Exception ignored) { }
+            try { TileService.requestListeningState(c, new ComponentName(c, Tile.class)); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         }
 
         @Override public void onStartListening() { update(); }

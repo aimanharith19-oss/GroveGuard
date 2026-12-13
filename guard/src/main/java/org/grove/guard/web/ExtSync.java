@@ -32,6 +32,9 @@ import java.util.Locale;
  * visits sent with that code. It never sends anything back but "ok".
  */
 public final class ExtSync {
+    /** Guards the class-wide state (a private lock: other code can't hold it). */
+    private static final Object CLASS_LOCK = new Object();
+
     private ExtSync() { }
 
     public static final int PORT = 47913;
@@ -64,7 +67,7 @@ public final class ExtSync {
         stop();
     }
 
-    public static synchronized void start(final Context ctx) {
+    public static void start(final Context ctx) { synchronized (CLASS_LOCK) {
         final Context c = ctx.getApplicationContext();
         if (server != null || code(c).isEmpty()) return;
         try {
@@ -76,20 +79,20 @@ public final class ExtSync {
                         try (Socket s = ss.accept()) {
                             s.setSoTimeout(5000);
                             handle(c, s);
-                        } catch (Exception ignored) { }
+                        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
                     }
                 }
             }, "ext-sync");
             t.setDaemon(true);
             t.start();
-        } catch (Exception e) { server = null; }
-    }
+        } catch (RuntimeException e) { server = null; }
+    } }
 
-    public static synchronized void stop() {
+    public static void stop() { synchronized (CLASS_LOCK) {
         ServerSocket s = server;
         server = null;
-        if (s != null) try { s.close(); } catch (Exception ignored) { }
-    }
+        if (s != null) try { s.close(); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+    } }
 
     private static String line(InputStream in) throws java.io.IOException {
         ByteArrayOutputStream b = new ByteArrayOutputStream();
@@ -185,7 +188,7 @@ public final class ExtSync {
                     if (p != null && !p.optString("host").isEmpty()) WebFilter.setPaused(c, p.optString("host"), p.optBoolean("on"));
                     if (f.has("blocking")) Prefs.set(c, WebFilter.ENABLED, f.optBoolean("blocking"));
                     WebFilter.changed();
-                } catch (Exception ignored) { }
+                } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
             }
         });
     }

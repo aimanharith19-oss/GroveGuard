@@ -26,6 +26,9 @@ import java.util.Set;
  * until you add it. Added lists are downloaded, kept compact on the phone and refreshed daily.
  */
 public final class DnsLists {
+    /** Guards the class-wide state (a private lock: other code can't hold it). */
+    private static final Object CLASS_LOCK = new Object();
+
     private DnsLists() { }
 
     public static final class L {
@@ -153,7 +156,7 @@ public final class DnsLists {
     }
 
     static File dir(Context c) { File d = new File(c.getFilesDir(), "dnslists"); //noinspection ResultOfMethodCallIgnored
-        d.mkdirs(); return d; }
+        org.grove.guard.Io.mkdirs(d); return d; }
 
     public static File file(Context c, String id) { return new File(dir(c), id + ".bin"); }
 
@@ -171,7 +174,7 @@ public final class DnsLists {
     }
 
     /** Loads every added, not paused list. Blocking. */
-    public static synchronized void load(Context c) {
+    public static void load(Context c) { synchronized (CLASS_LOCK) {
         List<DomainSet> s = new ArrayList<>();
         List<String> n = new ArrayList<>();
         int t = 0;
@@ -181,10 +184,10 @@ public final class DnsLists {
             L l = find(c, id);
             File f = file(c, id);
             if (l == null || !f.exists()) continue;
-            try { DomainSet d = DomainSet.load(f); s.add(d); n.add(l.name); t += d.size(); } catch (Throwable ignored) { }
+            try { DomainSet d = DomainSet.load(f); s.add(d); n.add(l.name); t += d.size(); } catch (Throwable ignored) { org.grove.guard.Io.quiet(ignored); }
         }
         sets = s; names = n; total = t; loaded = true;
-    }
+    } }
 
     /** Which added list blocks this name, or null. */
     public static String match(Context c, String host) {
@@ -209,10 +212,10 @@ public final class DnsLists {
             int count;
             try (java.io.InputStream in = con.getInputStream()) { count = DomainSet.compile(in, tmp); }
             if (count == 0) { //noinspection ResultOfMethodCallIgnored
-                tmp.delete(); return l.name + ": the list was empty"; }
+                org.grove.guard.Io.delete(tmp); return l.name + ": the list was empty"; }
             File f = file(c, l.id);
             //noinspection ResultOfMethodCallIgnored
-            f.delete();
+            org.grove.guard.Io.delete(f);
             if (!tmp.renameTo(f)) return l.name + ": couldn't save";
             Prefs.sp(c).edit().putLong("dnsl_upd_" + l.id, System.currentTimeMillis()).putInt("dnsl_n_" + l.id, count).apply();
             return null;
@@ -269,7 +272,7 @@ public final class DnsLists {
         L l = find(c, id);
         if (id.startsWith("custom-") && l != null) { Set<String> cu = Prefs.set(c, CUSTOM); cu.remove(l.url); Prefs.set(c, CUSTOM, cu); }
         //noinspection ResultOfMethodCallIgnored
-        file(c, id).delete();
+        org.grove.guard.Io.delete(file(c, id));
         final Context fc = c;
         App.IO.execute(new Runnable() { @Override public void run() { load(fc); } });
         if (l != null) Events.add(Events.FW, "DNS list removed: " + l.name, "");

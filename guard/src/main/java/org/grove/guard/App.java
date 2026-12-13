@@ -33,7 +33,7 @@ public class App extends Application {
     @Override public void onCreate() {
         super.onCreate();
         app = this;
-        try { org.grove.guard.fw.Shizuku.initRikka(this); } catch (Throwable ignored) { }
+        try { org.grove.guard.fw.Shizuku.initRikka(this); } catch (Throwable ignored) { org.grove.guard.Io.quiet(ignored); }
         NotificationManager nm = getSystemService(NotificationManager.class);
         NotificationChannel alerts = new NotificationChannel(CH_ALERTS, "Threat alerts", NotificationManager.IMPORTANCE_HIGH);
         alerts.setDescription("Malware found in a file, or a dangerous website opened");
@@ -47,7 +47,7 @@ public class App extends Application {
         fw.setDescription("When the firewall needs to be turned back on, or another app changed it");
         nm.createNotificationChannel(fw);
         // Hypatia's old channel ids are not used any more
-        try { nm.deleteNotificationChannel("DETECTION"); nm.deleteNotificationChannel("FOREGROUND"); } catch (Exception ignored) { }
+        try { nm.deleteNotificationChannel("DETECTION"); nm.deleteNotificationChannel("FOREGROUND"); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         Firewall.onAppStart(this);
         org.grove.guard.fw.Dns.ensure(this);
         org.grove.guard.fw.PrivateDns.watch(this);

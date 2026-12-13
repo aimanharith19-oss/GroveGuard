@@ -32,6 +32,9 @@ import java.util.TimeZone;
  * Every call is blocking; run it off the main thread.
  */
 public final class NextDns {
+    /** Guards the class-wide state (a private lock: other code can't hold it). */
+    private static final Object CLASS_LOCK = new Object();
+
     private NextDns() { }
 
     public static final String KEY = "nextdns_api_key", PROFILE = "nextdns_profile", PROFILE_NAME = "nextdns_profile_name";
@@ -90,7 +93,7 @@ public final class NextDns {
     /** NextDNS addresses list items by "hex:" + the item's UTF-8 bytes in hex. */
     public static String hexId(String id) {
         StringBuilder sb = new StringBuilder("hex:");
-        try { for (byte b : id.getBytes("UTF-8")) sb.append(String.format(Locale.ROOT, "%02x", b & 0xFF)); } catch (Exception ignored) { }
+        try { for (byte b : id.getBytes("UTF-8")) sb.append(String.format(Locale.ROOT, "%02x", b & 0xFF)); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         return sb.toString();
     }
 
@@ -110,7 +113,7 @@ public final class NextDns {
     }
 
     /** Downloads the newest entries of the NextDNS query log and keeps the new ones for Activity. Returns how many were added. */
-    public static synchronized int syncLog(Context c) {
+    public static int syncLog(Context c) { synchronized (CLASS_LOCK) {
         if (!linked(c) || profile(c).isEmpty()) return 0;
         long since = Prefs.sp(c).getLong("nextdns_log_last", 0);
         List<String> lines = new ArrayList<>();
@@ -135,11 +138,11 @@ public final class NextDns {
         if (lines.isEmpty()) return 0;
         File f = logFile(c);
         List<String> all = new ArrayList<>();
-        if (f.exists()) try (BufferedReader br = new BufferedReader(new FileReader(f))) { String l; while ((l = br.readLine()) != null) if (!l.isEmpty()) all.add(l); } catch (Exception ignored) { }
+        if (f.exists()) try (BufferedReader br = new BufferedReader(new FileReader(f))) { String l; while ((l = br.readLine()) != null) if (!l.isEmpty()) all.add(l); } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
         all.addAll(lines);
         if (all.size() > KEEP) all = all.subList(all.size() - KEEP, all.size());
-        try (FileWriter w = new FileWriter(f)) { for (String l : all) { w.write(l); w.write('\n'); } } catch (Exception ignored) { }
+        try (FileWriter w = new FileWriter(f)) { for (String l : all) { w.write(l); w.write('\n'); } } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         Prefs.sp(c).edit().putLong("nextdns_log_last", newest).apply();
         return lines.size();
-    }
+    } }
 }

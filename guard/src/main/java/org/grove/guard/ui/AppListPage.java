@@ -210,7 +210,7 @@ public abstract class AppListPage {
                                     | android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS));
                             icons.put(row.pkg, ic);
                             a.runOnUiThread(new Runnable() { @Override public void run() { if (row.pkg.equals(fh.pkg)) fh.icon.setImageDrawable(ic); } });
-                        } catch (Exception ignored) { }
+                        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
                     }
                 });
             }

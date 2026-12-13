@@ -36,6 +36,9 @@ import java.util.Map;
  * Threats are referred to by id in the notification actions (Hypatia put raw file paths in intents).
  */
 public final class Detect {
+    /** Guards the class-wide state (a private lock: other code can't hold it). */
+    private static final Object CLASS_LOCK = new Object();
+
     private Detect() { }
 
     public static final class Threat {
@@ -53,15 +56,15 @@ public final class Detect {
     private static boolean loaded;
     private static final Map<String, Long> recent = new HashMap<>();
 
-    public static synchronized List<Threat> all() { load(); return new ArrayList<>(threats); }
+    public static List<Threat> all() { synchronized (CLASS_LOCK) { load(); return new ArrayList<>(threats); } }
 
-    public static synchronized Threat find(String id) {
+    public static Threat find(String id) { synchronized (CLASS_LOCK) {
         load();
         for (Threat t : threats) if (t.id.equals(id)) return t;
         return null;
-    }
+    } }
 
-    public static synchronized void remove(Context c, String id) {
+    public static void remove(Context c, String id) { synchronized (CLASS_LOCK) {
         load();
         for (int i = 0; i < threats.size(); i++) {
             if (threats.get(i).id.equals(id)) {
@@ -72,7 +75,7 @@ public final class Detect {
         }
         save();
         StatusProvider.changed(c);
-    }
+    } }
 
     /** Drops threats that are gone (file deleted, app uninstalled) and clears their notifications. */
     public static void prune(Context c) {
@@ -96,7 +99,7 @@ public final class Detect {
     public static void report(Context c, File f, String hashType, String sha256, String origin) {
         String path = f.getAbsolutePath();
         Threat t;
-        synchronized (Detect.class) {
+        synchronized (CLASS_LOCK) {
             load();
             Long prev = recent.get(path + sha256);
             if (prev != null && System.currentTimeMillis() - prev < 15000) return; // same file just alerted
@@ -184,7 +187,7 @@ public final class Detect {
                 t.notifId = o.optInt("nid");
                 threats.add(t);
             }
-        } catch (Exception ignored) { }
+        } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
     }
 
     private static void save() {
@@ -198,7 +201,7 @@ public final class Detect {
             }
             File tmp = new File(App.ctx().getFilesDir(), "threats.json.tmp");
             try (FileOutputStream out = new FileOutputStream(tmp)) { out.write(a.toString().getBytes(StandardCharsets.UTF_8)); }
-            if (!tmp.renameTo(file())) tmp.delete();
-        } catch (Exception ignored) { }
+            if (!tmp.renameTo(file())) org.grove.guard.Io.delete(tmp);
+        } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
     }
 }

@@ -24,7 +24,7 @@ public final class Profiles {
     private static final String LIST = "wg_profiles", ACTIVE = "wg_active";
 
     public static final class Profile {
-        public String name, conf, endpoint;
+        public String name, endpoint;
         public byte[] priv, peer, psk;
         public final List<String> addresses = new ArrayList<>(), allowed = new ArrayList<>(), dns = new ArrayList<>();
         public int mtu = 1280, keepalive;
@@ -34,7 +34,7 @@ public final class Profiles {
     /** Reads a WireGuard config. Throws with a plain reason when something needed is missing. */
     public static Profile parse(String name, String conf) throws Exception {
         Profile p = new Profile();
-        p.name = name; p.conf = conf;
+        p.name = name;
         String sec = "";
         for (String raw : conf.split("\\r?\\n")) {
             String l = raw.trim();
@@ -75,8 +75,8 @@ public final class Profiles {
         List<Profile> out = new ArrayList<>();
         try {
             JSONArray a = new JSONArray(Prefs.str(c, LIST, "[]"));
-            for (int i = 0; i < a.length(); i++) { JSONObject o = a.getJSONObject(i); try { out.add(parse(o.getString("name"), o.getString("conf"))); } catch (Exception ignored) { } }
-        } catch (Exception ignored) { }
+            for (int i = 0; i < a.length(); i++) { JSONObject o = a.getJSONObject(i); try { out.add(parse(o.getString("name"), o.getString("conf"))); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         return out;
     }
 
@@ -98,7 +98,7 @@ public final class Profiles {
             for (int i = 0; i < a.length(); i++) if (!a.getJSONObject(i).getString("name").equals(name)) n.put(a.getJSONObject(i));
             Prefs.sp(c).edit().putString(LIST, n.toString()).apply();
             if (name.equals(activeName(c))) setActive(c, null);
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
     }
 
     public static String activeName(Context c) { String n = Prefs.str(c, ACTIVE, ""); return n.isEmpty() ? null : n; }
@@ -128,7 +128,7 @@ public final class Profiles {
             InetAddress[] all = InetAddress.getAllByName(host);
             for (InetAddress a : all) if (a instanceof java.net.Inet4Address) out.add(new InetSocketAddress(a, port));
             for (InetAddress a : all) if (!(a instanceof java.net.Inet4Address)) out.add(new InetSocketAddress(a, port));
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         return out;
     }
 }

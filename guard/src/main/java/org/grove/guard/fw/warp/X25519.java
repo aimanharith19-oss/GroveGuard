@@ -14,7 +14,7 @@ public final class X25519 {
     private static final BigInteger P = BigInteger.ONE.shiftLeft(255).subtract(BigInteger.valueOf(19)), A24 = BigInteger.valueOf(121665);
 
     public static byte[] newPrivate() {
-        byte[] k = new byte[32]; new SecureRandom().nextBytes(k);
+        byte[] k = org.grove.guard.Io.random(32);
         k[0] &= (byte) 248; k[31] &= 127; k[31] |= 64;
         return k;
     }

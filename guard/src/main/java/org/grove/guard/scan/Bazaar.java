@@ -30,6 +30,9 @@ import java.util.Locale;
  * each SHA-256, sorted) that's downloaded here and checked alongside the main database.
  */
 public final class Bazaar {
+    /** Guards the class-wide state (a private lock: other code can't hold it). */
+    private static final Object CLASS_LOCK = new Object();
+
     private Bazaar() { }
 
     private static final String BASE = "https://raw.githubusercontent.com/aimanharith19-oss/GroveGuard/sigs/";
@@ -50,7 +53,7 @@ public final class Bazaar {
     }
 
     /** Loads the downloaded list into memory. */
-    public static synchronized void load(Context c) {
+    public static void load(Context c) { synchronized (CLASS_LOCK) {
         File f = file(c);
         if (!f.exists()) return;
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(f), 1 << 16))) {
@@ -66,7 +69,7 @@ public final class Bazaar {
         } catch (Exception e) {
             Events.add(Events.ERROR, "Couldn't load the MalwareBazaar list", String.valueOf(e.getMessage()));
         }
-    }
+    } }
 
     /** Downloads a newer list when there is one (checked against the published fingerprint). Blocking. */
     public static boolean update(Context c) {

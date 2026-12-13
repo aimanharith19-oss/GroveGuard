@@ -26,6 +26,9 @@ import java.util.Map;
  * and which block list (source) stopped the most. Kept on the phone; counted in memory and saved every few seconds.
  */
 public final class Stats {
+    /** Guards the class-wide state (a private lock: other code can't hold it). */
+    private static final Object CLASS_LOCK = new Object();
+
     private Stats() { }
 
     private static final String FILE = "stats";
@@ -54,13 +57,13 @@ public final class Stats {
         if (daily.isEmpty() && blockedToday > 0) daily.put(day, blockedToday); // first run with day history: start from today's count
         String hs = s.getString("hours", "");
         String[] hp = hs.split(",");
-        for (int i = 0; i < 24 && i < hp.length; i++) try { hours[i] = Long.parseLong(hp[i]); } catch (Exception ignored) { }
+        for (int i = 0; i < 24 && i < hp.length; i++) try { hours[i] = Long.parseLong(hp[i]); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         roll();
     }
 
     private static void read(String json, Map<String, Long> into) {
         into.clear();
-        try { JSONObject o = new JSONObject(json); Iterator<String> it = o.keys(); while (it.hasNext()) { String k = it.next(); into.put(k, o.getLong(k)); } } catch (Exception ignored) { }
+        try { JSONObject o = new JSONObject(json); Iterator<String> it = o.keys(); while (it.hasNext()) { String k = it.next(); into.put(k, o.getLong(k)); } } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
     }
 
     private static void roll() {
@@ -79,7 +82,7 @@ public final class Stats {
     }
 
     /** One DNS lookup went through the filter. */
-    public static synchronized void dns(Context c, boolean blocked, String source) {
+    public static void dns(Context c, boolean blocked, String source) { synchronized (CLASS_LOCK) {
         load(c);
         roll();
         queriesToday++; queriesTotal++;
@@ -90,7 +93,7 @@ public final class Stats {
             if (source != null) { inc(srcToday, source); inc(srcTotal, source); }
         }
         scheduleFlush(c);
-    }
+    } }
 
     private static void inc(Map<String, Long> m, String k) { Long v = m.get(k); m.put(k, v == null ? 1 : v + 1); }
 
@@ -99,7 +102,7 @@ public final class Stats {
         flushPending = true;
         App.MAIN.postDelayed(new Runnable() {
             @Override public void run() {
-                synchronized (Stats.class) { flushPending = false; save(c); }
+                synchronized (CLASS_LOCK) { flushPending = false; save(c); }
                 StatusProvider.changed(c);
             }
         }, 60_000); // once a minute is plenty: fewer wake-ups for the widget and launcher
@@ -121,18 +124,18 @@ public final class Stats {
     }
 
     /** Blocked lookups in each hour of today (index 0 = midnight). */
-    public static synchronized long[] hourly(Context c) {
+    public static long[] hourly(Context c) { synchronized (CLASS_LOCK) {
         load(c); roll();
         return hours.clone();
-    }
+    } }
 
-    public static synchronized long[] dnsCounts(Context c) {
+    public static long[] dnsCounts(Context c) { synchronized (CLASS_LOCK) {
         load(c); roll();
         return new long[]{queriesToday, blockedToday, queriesTotal, blockedTotal};
-    }
+    } }
 
     /** Sources sorted by blocks (today, else all time): name, today, total. */
-    public static synchronized List<Object[]> top(Context c, int n) {
+    public static List<Object[]> top(Context c, int n) { synchronized (CLASS_LOCK) {
         load(c); roll();
         final boolean useToday = !srcToday.isEmpty();
         List<String> keys = new ArrayList<>(srcTotal.keySet());
@@ -148,7 +151,7 @@ public final class Stats {
         List<Object[]> out = new ArrayList<>();
         for (int i = 0; i < keys.size() && i < n; i++) out.add(new Object[]{keys.get(i), val(a, keys.get(i)), val(b, keys.get(i))});
         return out;
-    }
+    } }
 
     private static long val(Map<String, Long> m, String k) { Long v = m.get(k); return v == null ? 0 : v; }
 
@@ -159,13 +162,13 @@ public final class Stats {
     }
 
     /** Blocked per day (yyyyMMdd → count), kept since 3.6.0. */
-    public static synchronized Map<String, Long> daily(Context c) { load(c); roll(); return new HashMap<>(daily); }
+    public static Map<String, Long> daily(Context c) { synchronized (CLASS_LOCK) { load(c); roll(); return new HashMap<>(daily); } }
 
-    public static synchronized void reset(Context c) {
+    public static void reset(Context c) { synchronized (CLASS_LOCK) {
         load(c);
         queriesToday = blockedToday = queriesTotal = blockedTotal = 0;
         srcToday.clear(); srcTotal.clear(); daily.clear(); java.util.Arrays.fill(hours, 0);
         save(c);
         StatusProvider.changed(c);
-    }
+    } }
 }

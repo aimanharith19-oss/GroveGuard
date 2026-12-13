@@ -41,9 +41,9 @@ public class Jobs extends JobService {
         if (p.getJobId() == PACKAGES) {
             App.IO.execute(new Runnable() {
                 @Override public void run() {
-                    try { Firewall.checkChangedPackages(getApplicationContext()); } catch (Exception ignored) { }
-                    try { Firewall.ensureLocked(getApplicationContext()); } catch (Exception ignored) { }
-                    try { org.grove.guard.fw.Dns.ensure(getApplicationContext()); } catch (Exception ignored) { } // DNS filter watchdog
+                    try { Firewall.checkChangedPackages(getApplicationContext()); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                    try { Firewall.ensureLocked(getApplicationContext()); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                    try { org.grove.guard.fw.Dns.ensure(getApplicationContext()); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } // DNS filter watchdog
                     jobFinished(p, false);
                 }
             });

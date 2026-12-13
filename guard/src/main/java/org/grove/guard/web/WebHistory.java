@@ -27,6 +27,8 @@ import java.util.List;
  * Kept only on this phone (never sent anywhere, not in backups); up to 50,000 visits, oldest dropped first.
  */
 public final class WebHistory {
+    private static final Object CLASS_LOCK = new Object();
+
     private WebHistory() { }
 
     private static final int MAX = 50000;
@@ -49,19 +51,19 @@ public final class WebHistory {
     /** Records a page visit (reloads of the same page within 3 seconds count once). */
     public static void add(final Context c, final String host, final String url, final boolean blocked, final String why, final String app) {
         long now = System.currentTimeMillis();
-        synchronized (WebHistory.class) {
+        synchronized (CLASS_LOCK) {
             if (url.equals(lastHost) && now - lastHostTime < 3000) return;
             lastHost = url; lastHostTime = now;
         }
         final long t = now;
         App.IO.execute(new Runnable() {
             @Override public void run() {
-                synchronized (WebHistory.class) {
+                synchronized (CLASS_LOCK) {
                     try (Writer w = new OutputStreamWriter(new FileOutputStream(file(c), true), StandardCharsets.UTF_8)) {
                         w.write(new JSONObject().put("t", t).put("h", host).put("u", url.length() > 2000 ? url.substring(0, 2000) : url)
                                 .put("b", blocked).put("w", why == null ? "" : why).put("a", app == null ? "" : app).toString());
                         w.write('\n');
-                    } catch (Exception ignored) { }
+                    } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
                     if (file(c).length() > MAX * 260L) trim(c);
                 }
                 WebFilter.changed();
@@ -72,7 +74,7 @@ public final class WebHistory {
     /** Grove Launcher reporting a page it opened: recorded unless its filter check already did (within a minute). */
     public static void visit(Context c, String url) {
         if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) return;
-        synchronized (WebHistory.class) { if (url.equals(lastHost) && System.currentTimeMillis() - lastHostTime < 60000) return; }
+        synchronized (CLASS_LOCK) { if (url.equals(lastHost) && System.currentTimeMillis() - lastHostTime < 60000) return; }
         String host = android.net.Uri.parse(url).getHost();
         if (host == null || host.isEmpty()) return;
         add(c, host.toLowerCase(java.util.Locale.ROOT), url, false, "", "Grove Launcher");
@@ -81,13 +83,13 @@ public final class WebHistory {
     /** Records visits sent by the browser extension (keeps their own times). */
     public static void addMany(Context c, List<Visit> list) {
         if (list.isEmpty()) return;
-        synchronized (WebHistory.class) {
+        synchronized (CLASS_LOCK) {
             try (Writer w = new OutputStreamWriter(new FileOutputStream(file(c), true), StandardCharsets.UTF_8)) {
                 for (Visit v : list) {
                     w.write(new JSONObject().put("t", v.time).put("h", v.host).put("u", v.url).put("b", v.blocked).put("w", v.why).put("a", v.app).toString());
                     w.write('\n');
                 }
-            } catch (Exception ignored) { }
+            } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
             if (file(c).length() > MAX * 260L) trim(c);
         }
         WebFilter.changed();
@@ -96,7 +98,7 @@ public final class WebHistory {
     /** All visits, newest first. */
     public static List<Visit> all(Context c) {
         List<Visit> out = new ArrayList<>();
-        synchronized (WebHistory.class) {
+        synchronized (CLASS_LOCK) {
             File f = file(c);
             if (!f.exists()) return out;
             try (BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
@@ -105,9 +107,9 @@ public final class WebHistory {
                     try {
                         JSONObject o = new JSONObject(line);
                         out.add(new Visit(o.optLong("t"), o.optString("h"), o.optString("u"), o.optBoolean("b"), o.optString("w"), o.optString("a")));
-                    } catch (Exception ignored) { }
+                    } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
                 }
-            } catch (Exception ignored) { }
+            } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
         }
         Collections.sort(out, new java.util.Comparator<Visit>() {
             @Override public int compare(Visit x, Visit y) { return Long.compare(y.time, x.time); }
@@ -129,14 +131,14 @@ public final class WebHistory {
                 w.write(new JSONObject().put("t", v.time).put("h", v.host).put("u", v.url).put("b", v.blocked).put("w", v.why).put("a", v.app).toString());
                 w.write('\n');
             }
-        } catch (Exception e) { return; }
+        } catch (RuntimeException e) { return; }
         //noinspection ResultOfMethodCallIgnored
-        tmp.renameTo(file(c));
+        org.grove.guard.Io.rename(tmp, file(c));
     }
 
     /** Deletes one visit (matched by time and address). */
     public static void delete(Context c, Visit v) {
-        synchronized (WebHistory.class) {
+        synchronized (CLASS_LOCK) {
             List<Visit> all = all(c);
             Collections.reverse(all);
             for (int i = 0; i < all.size(); i++) if (all.get(i).time == v.time && all.get(i).url.equals(v.url)) { all.remove(i); break; }
@@ -147,9 +149,9 @@ public final class WebHistory {
 
     /** Deletes everything, or only visits older than {@code olderThanMs} (0 = all). */
     public static void clear(Context c, long olderThanMs) {
-        synchronized (WebHistory.class) {
+        synchronized (CLASS_LOCK) {
             if (olderThanMs <= 0) { //noinspection ResultOfMethodCallIgnored
-                file(c).delete(); }
+                org.grove.guard.Io.delete(file(c)); }
             else {
                 long cut = System.currentTimeMillis() - olderThanMs;
                 List<Visit> keep = new ArrayList<>();

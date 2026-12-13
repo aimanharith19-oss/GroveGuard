@@ -85,7 +85,7 @@ public class StatusProvider extends ContentProvider {
         App.MAIN.postDelayed(new Runnable() {
             @Override public void run() {
                 scheduled = false;
-                try { a.getContentResolver().notifyChange(STATUS, null, false); } catch (Exception ignored) { }
+                try { a.getContentResolver().notifyChange(STATUS, null, false); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
             }
         }, 300);
     }

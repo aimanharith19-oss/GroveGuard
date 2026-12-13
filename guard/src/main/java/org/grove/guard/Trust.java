@@ -99,7 +99,7 @@ public final class Trust {
 
     public static String newKey(Context c) {
         byte[] b = new byte[16];
-        new SecureRandom().nextBytes(b);
+        Io.RNG.nextBytes(b);
         String k = PgpVerify.hex(b).toLowerCase(java.util.Locale.ROOT);
         Prefs.set(c, "control_key", k);
         return k;

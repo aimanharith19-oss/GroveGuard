@@ -15,7 +15,7 @@ jobs:
           python3 .github/miuix-patch.py miuix
       - name: Compile
         env: { GITHUB_ACTOR: "${{ github.actor }}", GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
-        run: chmod +x gradlew && ./gradlew :app:assembleStableRelease --no-configuration-cache -q 2>&1 | tail -20
+        run: chmod +x gradlew && set -o pipefail && ./gradlew :app:assembleStableRelease --no-configuration-cache -q 2>&1 | grep -E "error:|warning: \[|FAILED" -A2 | head -60
       - name: SpotBugs
         run: |
           V=$(curl -sI https://github.com/spotbugs/spotbugs/releases/latest | grep -i '^location' | sed 's#.*/tag/##' | tr -d '\r'); echo "SpotBugs $V"
@@ -24,8 +24,8 @@ jobs:
           ls -d $ANDROID_HOME/platforms/android-*/android.jar | tail -1 > aux.txt
           find ~/.gradle/caches -name '*.jar' >> aux.txt; find . -path '*/build/*' -name '*.jar' >> aux.txt
           mkdir -p /tmp/out; echo "$V" > /tmp/out/version.txt
-          ${SB}bin/spotbugs -textui -effort:max -medium -auxclasspathFromFile aux.txt -onlyAnalyze org.grove.guard.- -sortByClass -output /tmp/out/report.txt "$CL" > /tmp/out/warn.txt 2>&1 || true
-          ${SB}bin/spotbugs -textui -effort:max -medium -auxclasspathFromFile aux.txt -onlyAnalyze org.grove.guard.- -html -output /tmp/out/report.html "$CL" >/dev/null 2>&1 || true
+          ${SB}bin/spotbugs -textui -effort:max -medium -auxclasspathFromFile aux.txt -onlyAnalyze org.grove.guard.- -exclude .github/spotbugs-exclude.xml -sortByClass -output /tmp/out/report.txt "$CL" > /tmp/out/warn.txt 2>&1 || true
+          ${SB}bin/spotbugs -textui -effort:max -medium -auxclasspathFromFile aux.txt -onlyAnalyze org.grove.guard.- -exclude .github/spotbugs-exclude.xml -html -output /tmp/out/report.html "$CL" >/dev/null 2>&1 || true
           tail -5 /tmp/out/warn.txt; touch /tmp/out/report.txt; wc -l /tmp/out/report.txt
           cd /tmp/out && git init -q -b spotbugs && git add -A && git -c user.name=ci -c user.email=ci@local commit -qm spotbugs
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" spotbugs

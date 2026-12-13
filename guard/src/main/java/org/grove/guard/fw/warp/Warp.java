@@ -26,6 +26,9 @@ import java.util.TimeZone;
 
 /** Cloudflare WARP account: free registration, optional WARP+ key, and the WireGuard settings it hands out. */
 public final class Warp {
+    /** Guards the class-wide state (a private lock: other code can't hold it). */
+    private static final Object CLASS_LOCK = new Object();
+
     private Warp() { }
 
     public static final String ON = "warp_on", KEY = "warp_license";
@@ -51,8 +54,8 @@ public final class Warp {
         java.util.List<InetAddress> hosts = new java.util.ArrayList<>();
         String ep = Prefs.str(c, EP, "engage.cloudflareclient.com:2408");
         int k = ep.lastIndexOf(':');
-        try { for (InetAddress a : InetAddress.getAllByName(k > 0 ? ep.substring(0, k) : ep)) if (a instanceof java.net.Inet4Address) hosts.add(a); } catch (Exception ignored) { }
-        for (String ip : new String[]{"162.159.192.1", "162.159.193.10", "188.114.97.1"}) try { InetAddress a = InetAddress.getByName(ip); if (!hosts.contains(a)) hosts.add(a); } catch (Exception ignored) { }
+        try { for (InetAddress a : InetAddress.getAllByName(k > 0 ? ep.substring(0, k) : ep)) if (a instanceof java.net.Inet4Address) hosts.add(a); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        for (String ip : new String[]{"162.159.192.1", "162.159.193.10", "188.114.97.1"}) try { InetAddress a = InetAddress.getByName(ip); if (!hosts.contains(a)) hosts.add(a); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         java.util.List<InetSocketAddress> out = new java.util.ArrayList<>();
         for (int port : PORTS) for (InetAddress h : hosts) out.add(new InetSocketAddress(h, port));
         // last working one first
@@ -65,7 +68,7 @@ public final class Warp {
     }
 
     /** Creates a free WARP account (once) and applies a saved WARP+ key. Network: call off the main thread. Null = OK. */
-    public static synchronized String ensure(Context c) {
+    public static String ensure(Context c) { synchronized (CLASS_LOCK) {
         try {
             if (!registered(c)) {
                 byte[] pk = X25519.newPrivate();
@@ -88,10 +91,10 @@ public final class Warp {
             android.util.Log.w("GroveWARP", "register failed", e);
             return "Couldn't reach Cloudflare WARP: " + e.getMessage();
         }
-    }
+    } }
 
     /** Applies a WARP+ key ("" = back to free WARP). Null = OK, else what went wrong. */
-    public static synchronized String setKey(Context c, String key) {
+    public static String setKey(Context c, String key) { synchronized (CLASS_LOCK) {
         key = key == null ? "" : key.trim();
         Prefs.sp(c).edit().putString(KEY, key).apply();
         if (!registered(c)) return ensure(c);
@@ -105,14 +108,14 @@ public final class Warp {
             String m = e.getMessage();
             return m != null && m.contains("403") ? "Cloudflare refused this key — check it, or it's on too many devices (max 5)" : "Couldn't apply the key: " + m;
         }
-    }
+    } }
 
     /** Reads the account (WARP or WARP+) and the latest connection settings. */
     public static void refresh(Context c) throws Exception {
         String id = Prefs.str(c, ID, ""), tok = Prefs.str(c, TOKEN, "");
         JSONObject a = call("GET", "/reg/" + id + "/account", tok, null);
         SharedPreferences.Editor e = Prefs.sp(c).edit().putBoolean(PLUS, a.optBoolean("warp_plus", false) && !"free".equals(a.optString("account_type", "free"))).putString(TYPE, a.optString("account_type", "free"));
-        try { saveConfig(e, call("GET", "/reg/" + id, tok, null).getJSONObject("config")); } catch (Exception ignored) { }
+        try { saveConfig(e, call("GET", "/reg/" + id, tok, null).getJSONObject("config")); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         e.apply();
     }
 

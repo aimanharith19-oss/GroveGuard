@@ -38,6 +38,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  * doesn't deliver that broadcast to manifest receivers any more); a burst of writes to one file is scanned once.
  */
 public final class Watcher {
+    /** Guards the class-wide state (a private lock: other code can't hold it). */
+    private static final Object CLASS_LOCK = new Object();
+
     private Watcher() { }
 
     private static final int MASK = FileObserver.CLOSE_WRITE | FileObserver.MOVED_TO | FileObserver.CREATE
@@ -54,14 +57,14 @@ public final class Watcher {
     private static final Map<String, Long> lastScan = new HashMap<>();
     private static BroadcastReceiver pkgReceiver;
 
-    public static synchronized boolean running() { return host != null; }
+    public static boolean running() { synchronized (CLASS_LOCK) { return host != null; } }
 
     /** "accessibility" or "service", or null when off. */
-    public static synchronized String host() { return host; }
+    public static String host() { synchronized (CLASS_LOCK) { return host; } }
 
     public static int filesScanned() { return scanned.get(); }
 
-    public static synchronized void start(Context c, String hostName) {
+    public static void start(Context c, String hostName) { synchronized (CLASS_LOCK) {
         if (host != null) { host = hostName; return; }
         host = hostName;
         app = c.getApplicationContext();
@@ -74,7 +77,7 @@ public final class Watcher {
                 Sigs.loadNow(app);
                 watchTree(Environment.getExternalStorageDirectory());
                 // SD cards and USB drives too: new files there are checked as they arrive
-                File[] vols = new File("/storage").listFiles();
+                File[] vols = org.grove.guard.Io.volumes();
                 if (vols != null) for (File v : vols) if (!"emulated".equals(v.getName()) && !"self".equals(v.getName()) && v.canRead()) watchTree(v);
             }
         });
@@ -89,7 +92,7 @@ public final class Watcher {
                         int hits = Scanner.scanApp(app, pkg, replacing ? "app update" : "new app");
                         if (hits == 0) try {
                             VirusTotal.checkLater(app, new File(app.getPackageManager().getApplicationInfo(pkg, 0).sourceDir), replacing ? "app update" : "new app");
-                        } catch (Exception ignored) { }
+                        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
                         if (hits == 0) Events.add(Events.SCAN, (replacing ? "Updated app checked: " : "New app checked: ") + Detect.appName(app, pkg), "No known malware");
                     }
                 });
@@ -103,12 +106,12 @@ public final class Watcher {
         Events.add(Events.SCAN, "Realtime scanning on", "accessibility".equals(hostName)
                 ? "Running inside Web protection (no notification)" : "Running as a background service");
         StatusProvider.changed(app);
-    }
+    } }
 
-    public static synchronized void stop() {
+    public static void stop() { synchronized (CLASS_LOCK) {
         if (host == null) return;
         host = null;
-        try { app.unregisterReceiver(pkgReceiver); } catch (Exception ignored) { }
+        try { app.unregisterReceiver(pkgReceiver); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         final Handler h = handler;
         h.post(new Runnable() {
             @Override public void run() {
@@ -121,7 +124,7 @@ public final class Watcher {
         });
         scanQueue.shutdownNow();
         StatusProvider.changed(app);
-    }
+    } }
 
     private static void watchTree(File root) {
         ArrayDeque<File> stack = new ArrayDeque<>();
@@ -196,6 +199,6 @@ public final class Watcher {
                     if (scanned.incrementAndGet() % 20 == 0) StatusProvider.changed(app);
                 }
             });
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
     }
 }

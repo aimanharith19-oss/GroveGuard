@@ -103,24 +103,8 @@ public final class Bloom {
         int t = blocks * 16, rem = len - t;
         if (rem > 0) {
             long k1 = 0, k2 = 0;
-            switch (rem) {
-                case 15: k2 ^= (long) (data[t + 14] & 0xFF) << 48;
-                case 14: k2 ^= (long) (data[t + 13] & 0xFF) << 40;
-                case 13: k2 ^= (long) (data[t + 12] & 0xFF) << 32;
-                case 12: k2 ^= (long) (data[t + 11] & 0xFF) << 24;
-                case 11: k2 ^= (long) (data[t + 10] & 0xFF) << 16;
-                case 10: k2 ^= (long) (data[t + 9] & 0xFF) << 8;
-                case 9: k2 ^= (long) (data[t + 8] & 0xFF);
-                case 8: k1 ^= (long) (data[t + 7] & 0xFF) << 56;
-                case 7: k1 ^= (long) (data[t + 6] & 0xFF) << 48;
-                case 6: k1 ^= (long) (data[t + 5] & 0xFF) << 40;
-                case 5: k1 ^= (long) (data[t + 4] & 0xFF) << 32;
-                case 4: k1 ^= (long) (data[t + 3] & 0xFF) << 24;
-                case 3: k1 ^= (long) (data[t + 2] & 0xFF) << 16;
-                case 2: k1 ^= (long) (data[t + 1] & 0xFF) << 8;
-                case 1: k1 ^= (long) (data[t] & 0xFF);
-                default: break;
-            }
+            for (int i = rem - 1; i >= 8; i--) k2 ^= (long) (data[t + i] & 0xFF) << (8 * (i - 8)); // the tail, as MurmurHash3's fall-through switch
+            for (int i = Math.min(rem, 8) - 1; i >= 0; i--) k1 ^= (long) (data[t + i] & 0xFF) << (8 * i);
             h1 ^= mixK1(k1);
             h2 ^= mixK2(k2);
         }

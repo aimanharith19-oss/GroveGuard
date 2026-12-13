@@ -44,6 +44,9 @@ import java.util.zip.GZIPOutputStream;
  * Same lists and behaviour as the Groveguard browser extension.
  */
 public final class WebFilter {
+    /** Guards the class-wide state (a private lock: other code can't hold it). */
+    private static final Object CLASS_LOCK = new Object();
+
     private WebFilter() { }
 
     public static final class ListInfo {
@@ -177,8 +180,8 @@ public final class WebFilter {
 
     // ---------------------------------------------------------------- lists on disk
 
-    static File dir(Context c) { File d = new File(c.getFilesDir(), "weblists"); //noinspection ResultOfMethodCallIgnored
-        d.mkdirs(); return d; }
+    static File dir(Context c) { File d = new File(c.getFilesDir(), "weblists");
+        org.grove.guard.Io.mkdirs(d); return d; }
 
     static File file(Context c, ListInfo l) { return new File(dir(c), l.id + (l.adult ? ".dom" : ".gz")); }
 
@@ -212,7 +215,7 @@ public final class WebFilter {
                 List<String> inc = new ArrayList<>();
                 while ((line = br.readLine()) != null) if (line.startsWith("!#include ")) inc.add(line.substring(10).trim());
                 for (String i : inc) {
-                    try { text.append('\n').append(fetch(new URI(url).resolve(i).toString(), depth + 1)); } catch (Exception ignored) { }
+                    try { text.append('\n').append(fetch(new URI(url).resolve(i).toString(), depth + 1)); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
                 }
             }
             return text.toString();
@@ -230,8 +233,8 @@ public final class WebFilter {
             File tmp = new File(dir(c), l.id + ".tmp");
             try (Writer w = new OutputStreamWriter(new GZIPOutputStream(new FileOutputStream(tmp)), "UTF-8")) { r.write(w); }
             if (!tmp.renameTo(file(c, l))) { //noinspection ResultOfMethodCallIgnored
-                file(c, l).delete(); //noinspection ResultOfMethodCallIgnored
-                tmp.renameTo(file(c, l)); }
+                org.grove.guard.Io.delete(file(c, l));
+                org.grove.guard.Io.rename(tmp, file(c, l)); }
             Prefs.sp(c).edit().putInt("web_count_" + l.id, r.size()).apply();
             return null;
         } catch (Exception e) {
@@ -252,9 +255,9 @@ public final class WebFilter {
             int count;
             try (java.io.InputStream in = con.getInputStream()) { count = DomainSet.compile(in, tmp); }
             if (count < 100) { //noinspection ResultOfMethodCallIgnored
-                tmp.delete(); throw new Exception("the list looks empty (" + count + " sites)"); }
+                org.grove.guard.Io.delete(tmp); throw new Exception("the list looks empty (" + count + " sites)"); }
             //noinspection ResultOfMethodCallIgnored
-            file(c, l).delete();
+            org.grove.guard.Io.delete(file(c, l));
             if (!tmp.renameTo(file(c, l))) throw new Exception("couldn't save");
             Prefs.sp(c).edit().putInt("web_count_" + l.id, count).apply();
             adultLoaded = false; // reload with the new list
@@ -277,24 +280,24 @@ public final class WebFilter {
     }
 
     /** Loads the switched-on 18+ lists (milliseconds). */
-    static synchronized void loadAdult(Context c) {
+    static void loadAdult(Context c) { synchronized (CLASS_LOCK) {
         if (adultLoaded) return;
         List<DomainSet> sets = new ArrayList<>();
         List<String> names = new ArrayList<>();
         int total = 0;
         for (ListInfo l : LISTS) {
             if (!l.adult || !listOn(c, l) || !file(c, l).exists()) continue;
-            try { DomainSet d = DomainSet.load(file(c, l)); sets.add(d); names.add(l.name); total += d.size(); } catch (Throwable ignored) { }
+            try { DomainSet d = DomainSet.load(file(c, l)); sets.add(d); names.add(l.name); total += d.size(); } catch (Throwable ignored) { org.grove.guard.Io.quiet(ignored); }
         }
         adultSets = sets;
         adultNames = names;
         adult = sets.isEmpty() ? null : sets.get(0); // non-null = something loaded
         adultTotal = total;
         adultLoaded = true;
-    }
+    } }
 
     /** Rebuilds the active rules from the switched-on lists. Blocking. */
-    public static synchronized void rebuild(Context c) {
+    public static void rebuild(Context c) { synchronized (CLASS_LOCK) {
         loading = true;
         try {
             adultLoaded = false;
@@ -305,7 +308,7 @@ public final class WebFilter {
                 AdRules one = new AdRules();
                 try (BufferedReader br = new BufferedReader(new InputStreamReader(new GZIPInputStream(new FileInputStream(file(c, l))), "UTF-8"))) {
                     one.readCompact(br);
-                } catch (Exception ignored) { continue; }
+                } catch (RuntimeException ignored) { continue; }
                 r.merge(one);
             }
             rules = r;
@@ -313,7 +316,7 @@ public final class WebFilter {
             loading = false;
             changed();
         }
-    }
+    } }
 
     public static void ensureLoaded(final Context c) {
         if (rules != null || loading) return;
@@ -375,7 +378,7 @@ public final class WebFilter {
             URI u = new URI(url);
             host = u.getHost();
             path = (u.getRawPath() == null ? "/" : u.getRawPath()) + (u.getRawQuery() == null ? "" : "?" + u.getRawQuery());
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         if (host == null) return new Verdict(false, "", "");
         host = host.toLowerCase(Locale.ROOT);
         Verdict v = decide(c, host, path, url, pageHost, main);
@@ -452,14 +455,14 @@ public final class WebFilter {
         if (r == null || pageHost == null || !enabled(c) || inList(Prefs.set(c, PAUSED), pageHost) || inList(Prefs.set(c, MY_ALLOW), pageHost)) return null;
         String list = r.scriptletsFor(pageHost);
         if (list == null) return null;
-        synchronized (WebFilter.class) {
+        synchronized (CLASS_LOCK) {
             if (scriptletLib == null) {
                 try (BufferedReader br = new BufferedReader(new InputStreamReader(c.getAssets().open("scriptlets.js"), "UTF-8"))) {
                     StringBuilder sb = new StringBuilder();
                     String line;
                     while ((line = br.readLine()) != null) { if (!line.startsWith("if (typeof module")) sb.append(line).append('\n'); }
                     scriptletLib = sb.toString();
-                } catch (Exception e) { return null; }
+                } catch (RuntimeException e) { return null; }
             }
         }
         return "(function(){" + scriptletLib + "\ngroveScriptlets(" + list + ");})();";
@@ -480,7 +483,7 @@ public final class WebFilter {
     public static String surveyor(Context c) {
         AdRules r = rules;
         if (r == null || !enabled(c)) return null;
-        synchronized (WebFilter.class) {
+        synchronized (CLASS_LOCK) {
             if (surveyor != null && surveyorFor == r) return surveyor;
             StringBuilder sb = new StringBuilder(r.genCls.size() * 16 + r.genId.size() * 16 + 2000);
             sb.append("(function(){if(window.__ggs)return;window.__ggs=1;var C=new Set(\"");
@@ -554,9 +557,9 @@ public final class WebFilter {
                     try {
                         org.json.JSONObject o = new org.json.JSONObject(line);
                         read.add(new Entry(o.optLong("t"), o.optString("y"), o.optString("h"), o.optString("u"), o.optString("p"), o.optBoolean("b"), o.optString("w"), o.optString("a")));
-                    } catch (Exception ignored) { }
+                    } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
                 }
-            } catch (Exception ignored) { }
+            } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
             for (Entry e : read) LOG.addFirst(e); // file is oldest first
             while (LOG.size() > LOG_KEEP) LOG.removeLast();
         }
@@ -582,7 +585,7 @@ public final class WebFilter {
         synchronized (LOG) {
             try (Writer w = new OutputStreamWriter(new FileOutputStream(f, true), "UTF-8")) {
                 for (Entry e : out) w.write(json(e) + "\n");
-            } catch (Exception ignored) { }
+            } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
             if (f.length() > LOG_KEEP * 2L * 400) { // rewrite with only the newest entries
                 File tmp = new File(f.getPath() + ".tmp");
                 try (Writer w = new OutputStreamWriter(new FileOutputStream(tmp), "UTF-8")) {
@@ -590,7 +593,7 @@ public final class WebFilter {
                     for (int i = keep.size() - 1; i >= 0; i--) w.write(json(keep.get(i)) + "\n");
                 } catch (Exception ignored) { return; }
                 //noinspection ResultOfMethodCallIgnored
-                tmp.renameTo(f);
+                org.grove.guard.Io.rename(tmp, f);
             }
         }
     }
@@ -620,7 +623,7 @@ public final class WebFilter {
         loadLog();
         synchronized (PENDING) { PENDING.clear(); }
         synchronized (LOG) { LOG.clear(); File f = logFile(); if (f != null) //noinspection ResultOfMethodCallIgnored
-            f.delete(); }
+            org.grove.guard.Io.delete(f); }
         changed();
     }
 

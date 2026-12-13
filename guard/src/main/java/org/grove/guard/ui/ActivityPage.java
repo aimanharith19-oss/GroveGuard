@@ -51,7 +51,6 @@ public class ActivityPage {
         String title, detail, evKind;
         boolean blocked;
         WebHistory.Visit visit;
-        Events.Event event;
     }
 
     public void setFilter(String f) { filter = f; limit = 80; }
@@ -62,7 +61,7 @@ public class ActivityPage {
         rows = new ArrayList<>();
         for (Events.Event e : Events.all()) {
             Row r = new Row();
-            r.time = e.time; r.kind = "event"; r.title = e.title; r.detail = e.detail; r.evKind = e.kind; r.event = e;
+            r.time = e.time; r.kind = "event"; r.title = e.title; r.detail = e.detail; r.evKind = e.kind;
             r.blocked = Events.THREAT.equals(e.kind) || Events.WEB.equals(e.kind);
             rows.add(r);
         }
@@ -105,9 +104,9 @@ public class ActivityPage {
                     String why = o.optString("why"), dev = o.optString("device");
                     r.detail = (r.blocked ? "NextDNS blocked" + (why.isEmpty() ? "" : " · " + why) : "NextDNS lookup") + (dev.isEmpty() ? "" : " · " + dev);
                     rows.add(r);
-                } catch (Exception ignored) { }
+                } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
             }
-        } catch (Exception ignored) { }
+        } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
     }
 
     /** Brings in the newest NextDNS log in the background and refreshes if anything came in. */
@@ -290,7 +289,7 @@ public class ActivityPage {
                 else if (w == 2) Events.clear();
                 else if (w == 3) WebFilter.clearLog();
                 else if (w == 4) org.grove.guard.fw.Dns.clearLog(a);
-                else org.grove.guard.fw.NextDns.logFile(a).delete();
+                else org.grove.guard.Io.delete(org.grove.guard.fw.NextDns.logFile(a));
                 ((MainActivity) a).recreateTab();
             }
         }).setNegativeButton(android.R.string.cancel, null).show();

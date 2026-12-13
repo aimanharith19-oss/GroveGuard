@@ -134,8 +134,9 @@ public final class Scanner {
                 if (SystemClock.elapsedRealtime() - lastRenew > 5 * 60 * 1000L) { wl.acquire(10 * 60 * 1000L); lastRenew = SystemClock.elapsedRealtime(); }
                 pCurrent = display(f);
                 Hashes h = hash(f);
-                pDone++;
-                if (pDone % 25 == 0 || pDone == pTotal) post(pDone, pTotal);
+                final int done = pDone + 1; // only this thread writes it
+                pDone = done;
+                if (done % 25 == 0 || done == pTotal) post(done, pTotal);
                 if (h == null) continue;
                 r.files++;
                 r.bytes += f.length();
@@ -153,9 +154,10 @@ public final class Scanner {
                 Hashes h = null;
                 try (InputStream in = org.grove.guard.fw.Shell.stream(c, "cat " + org.grove.guard.fw.Shell.q(path))) {
                     if (in != null) h = hash(in);
-                } catch (Exception ignored) { }
-                pDone++;
-                if (pDone % 25 == 0 || pDone == pTotal) post(pDone, pTotal);
+                } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                final int done = pDone + 1; // only this thread writes it
+                pDone = done;
+                if (done % 25 == 0 || done == pTotal) post(done, pTotal);
                 if (h == null || "d41d8cd98f00b204e9800998ecf8427e".equals(h.md5)) continue;
                 r.files++;
                 String type = match(h);
@@ -197,7 +199,7 @@ public final class Scanner {
         }
         if (Prefs.on(c, Prefs.SCAN_STORAGE, true)) s.add(Environment.getExternalStorageDirectory());
         if (Prefs.on(c, Prefs.SCAN_SD, true)) { // on by default: SD cards are where downloaded APKs often end up
-            File[] vols = new File("/storage").listFiles();
+            File[] vols = org.grove.guard.Io.volumes();
             if (vols != null) for (File v : vols) if (!"emulated".equals(v.getName()) && !"self".equals(v.getName())) s.add(v);
         }
         if (Prefs.on(c, Prefs.SCAN_SYSTEM, false)) {

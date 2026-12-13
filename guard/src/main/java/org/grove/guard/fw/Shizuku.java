@@ -102,7 +102,7 @@ public final class Shizuku {
                     if (granted) Firewall.onBackendReady(App.ctx());
                     return true;
                 }
-            } catch (Throwable ignored) { }
+            } catch (Throwable ignored) { org.grove.guard.Io.quiet(ignored); }
             return true;
         }
     };
@@ -114,7 +114,7 @@ public final class Shizuku {
             b.linkToDeath(new IBinder.DeathRecipient() {
                 @Override public void binderDied() { binder = null; granted = false; changed(); }
             }, 0);
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { org.grove.guard.Io.quiet(ignored); }
         if (viaRikka) { checkGranted(); changed(); if (granted) Firewall.onBackendReady(App.ctx()); return; }
         Parcel data = Parcel.obtain(), reply = Parcel.obtain();
         try {
@@ -127,8 +127,7 @@ public final class Shizuku {
             args.writeToParcel(data, 0);
             b.transact(T_ATTACH, data, reply, 0);
             reply.readException();
-        } catch (Throwable ignored) {
-        } finally { data.recycle(); reply.recycle(); }
+        } catch (Throwable ignored) { org.grove.guard.Io.quiet(ignored); } finally { data.recycle(); reply.recycle(); }
         checkGranted();
         changed();
         if (granted) Firewall.onBackendReady(App.ctx());
@@ -162,15 +161,14 @@ public final class Shizuku {
         IBinder b = binder;
         if (b == null) return;
         pending = then;
-        if (viaRikka) { try { rikka.shizuku.Shizuku.requestPermission(1); } catch (Throwable ignored) { } return; }
+        if (viaRikka) { try { rikka.shizuku.Shizuku.requestPermission(1); } catch (Throwable ignored) { org.grove.guard.Io.quiet(ignored); } return; }
         Parcel data = Parcel.obtain(), reply = Parcel.obtain();
         try {
             data.writeInterfaceToken(SERVICE);
             data.writeInt(1);
             b.transact(T_REQUEST_PERMISSION, data, reply, 0);
             reply.readException();
-        } catch (Throwable ignored) {
-        } finally { data.recycle(); reply.recycle(); }
+        } catch (Throwable ignored) { org.grove.guard.Io.quiet(ignored); } finally { data.recycle(); reply.recycle(); }
     }
 
     /** Runs {@code sh -c script} as Shizuku's user and waits. Returns null if Shizuku can't be used. */
@@ -207,8 +205,7 @@ public final class Shizuku {
                     out = o.toString("UTF-8");
                 } finally { pfd.close(); }
             }
-        } catch (Throwable ignored) {
-        } finally { d1.recycle(); r1.recycle(); }
+        } catch (Throwable ignored) { org.grove.guard.Io.quiet(ignored); } finally { d1.recycle(); r1.recycle(); }
         int code = -1;
         Parcel d2 = Parcel.obtain(), r2 = Parcel.obtain();
         try {
@@ -216,8 +213,7 @@ public final class Shizuku {
             proc.transact(P_WAIT_FOR, d2, r2, 0);
             r2.readException();
             code = r2.readInt();
-        } catch (Throwable ignored) {
-        } finally { d2.recycle(); r2.recycle(); }
+        } catch (Throwable ignored) { org.grove.guard.Io.quiet(ignored); } finally { d2.recycle(); r2.recycle(); }
         return new Shell.Result(code, out);
     }
 
@@ -253,8 +249,7 @@ public final class Shizuku {
                     try { // reap the process
                         d.writeInterfaceToken(PROCESS);
                         proc.transact(6 /* destroy */, d, r, 0);
-                    } catch (Throwable ignored) {
-                    } finally { d.recycle(); r.recycle(); }
+                    } catch (Throwable ignored) { org.grove.guard.Io.quiet(ignored); } finally { d.recycle(); r.recycle(); }
                 }
             };
         } catch (Throwable t) {

@@ -37,6 +37,9 @@ import javax.net.ssl.SSLSocketFactory;
  * certificate not installed) is remembered and tunnelled untouched from then on, so nothing breaks.
  */
 public final class HttpsProxy {
+    /** Guards the class-wide state (a private lock: other code can't hold it). */
+    private static final Object CLASS_LOCK = new Object();
+
     private HttpsProxy() { }
 
     public static final String PREF = "https_filter";
@@ -54,7 +57,7 @@ public final class HttpsProxy {
     public static int[] counts() { return new int[]{filtered.get(), blocked.get()}; }
 
     /** Starts the proxy (once) and returns its port, or -1. */
-    public static synchronized int start(final Context c) {
+    public static int start(final Context c) { synchronized (CLASS_LOCK) {
         if (server != null) return server.getLocalPort();
         try {
             Certs.ensure(c);
@@ -78,14 +81,14 @@ public final class HttpsProxy {
             stop();
             return -1;
         }
-    }
+    } }
 
-    public static synchronized void stop() {
-        try { if (server != null) server.close(); } catch (Exception ignored) { }
+    public static void stop() { synchronized (CLASS_LOCK) {
+        try { if (server != null) server.close(); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         server = null;
         if (pool != null) pool.shutdownNow();
         pool = null;
-    }
+    } }
 
     // ---------------------------------------------------------------- one client connection
 
@@ -129,8 +132,7 @@ public final class HttpsProxy {
             } else {
                 plain(c, cl, h);
             }
-        } catch (Exception ignored) {
-        } finally {
+        } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); } finally {
             close(cl); close(up);
         }
     }
@@ -200,7 +202,7 @@ public final class HttpsProxy {
         String dest = h.get("sec-fetch-dest"), accept = h.get("accept");
         boolean main = "document".equals(dest) || (dest == null && accept != null && accept.contains("text/html") && "GET".equals(h.method));
         String ref = h.get("referer"), page = null;
-        if (ref != null) try { page = new URI(ref).getHost(); } catch (Exception ignored) { }
+        if (ref != null) try { page = new URI(ref).getHost(); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         WebFilter.Verdict v = WebFilter.check(c, url, page, main, dest == null ? "request" : dest, "Browser (HTTPS filter)");
         if (!v.block) return false;
         blocked.incrementAndGet();
@@ -400,7 +402,7 @@ public final class HttpsProxy {
         Thread t = new Thread(new Runnable() { @Override public void run() { copyAll(b, a); } }, "https-pipe");
         t.start();
         copyAll(a, b);
-        try { t.join(); } catch (InterruptedException ignored) { }
+        try { t.join(); } catch (InterruptedException ignored) { org.grove.guard.Io.quiet(ignored); }
     }
 
     private static void copyAll(Socket from, Socket to) {
@@ -409,8 +411,7 @@ public final class HttpsProxy {
             InputStream in = from.getInputStream(); OutputStream out = to.getOutputStream();
             byte[] buf = new byte[16384]; int n;
             while ((n = in.read(buf)) > 0) { out.write(buf, 0, n); out.flush(); BYTES.addAndGet(n); }
-        } catch (Exception ignored) {
-        } finally { try { to.shutdownOutput(); } catch (Exception ignored) { } }
+        } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); } finally { try { to.shutdownOutput(); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } }
     }
 
     /** Connects using a lookup through Groveguard's filter (Groveguard is outside its own VPN). */
@@ -423,7 +424,7 @@ public final class HttpsProxy {
         throw last != null ? last : new IOException("no address");
     }
 
-    private static void close(Socket s) { try { if (s != null) s.close(); } catch (Exception ignored) { } }
+    private static void close(Socket s) { try { if (s != null) s.close(); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } }
 
     private static String esc(String s) { return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;"); }
 

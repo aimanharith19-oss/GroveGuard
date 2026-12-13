@@ -21,12 +21,15 @@ import android.os.Build;
  * the app is running a live callback reacts faster.
  */
 public final class NetWatch {
+    /** Guards the class-wide state (a private lock: other code can't hold it). */
+    private static final Object CLASS_LOCK = new Object();
+
     private NetWatch() { }
 
     private static ConnectivityManager.NetworkCallback live;
     private static boolean registered;
 
-    public static synchronized void sync(Context ctx) {
+    public static void sync(Context ctx) { synchronized (CLASS_LOCK) {
         Context c = ctx.getApplicationContext();
         ConnectivityManager cm = c.getSystemService(ConnectivityManager.class);
         if (cm == null) return;
@@ -49,8 +52,8 @@ public final class NetWatch {
                 live = null;
                 registered = false;
             }
-        } catch (Exception ignored) { }
-    }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+    } }
 
     private static Context App() { return org.grove.guard.App.ctx(); }
 

@@ -58,17 +58,23 @@ public final class VirusTotal {
     public static boolean auto(Context c) { return configured(c) && Prefs.on(c, AUTO, true); }
 
     /** Looks up a SHA-256 now (blocking, waits for the rate limit). Null if no key or the lookup failed. */
-    public static synchronized Result lookup(Context c, String sha256) {
+    private static final Object SLOT = new Object();
+
+    public static Result lookup(Context c, String sha256) {
         String key = Prefs.str(c, KEY, "").trim();
         if (key.length() < 32 || sha256 == null) return null;
         // daily allowance of the free key
         String day = new java.text.SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(new java.util.Date());
         if (!day.equals(Prefs.str(c, "vt_day", ""))) Prefs.sp(c).edit().putString("vt_day", day).putInt("vt_used", 0).apply();
         if (Prefs.sp(c).getInt("vt_used", 0) >= 480) return null;
-        long wait = 15500 - (System.currentTimeMillis() - lastCall); // 4 per minute
-        if (wait > 0) try { Thread.sleep(wait); } catch (InterruptedException e) { return null; }
-        lastCall = System.currentTimeMillis();
-        Prefs.sp(c).edit().putInt("vt_used", Prefs.sp(c).getInt("vt_used", 0) + 1).apply();
+        long at; // 4 per minute: each lookup takes the next free slot, and waits for it without holding the lock
+        synchronized (SLOT) {
+            at = Math.max(System.currentTimeMillis(), lastCall + 15500);
+            lastCall = at;
+            Prefs.sp(c).edit().putInt("vt_used", Prefs.sp(c).getInt("vt_used", 0) + 1).apply();
+        }
+        long wait = at - System.currentTimeMillis();
+        if (wait > 0) try { Thread.sleep(wait); } catch (InterruptedException e) { Thread.currentThread().interrupt(); return null; }
         HttpURLConnection con = null;
         try {
             con = (HttpURLConnection) new URL("https://www.virustotal.com/api/v3/files/" + sha256.toLowerCase(Locale.ROOT)).openConnection();
@@ -109,7 +115,7 @@ public final class VirusTotal {
                 r.names = sb.toString();
             }
             return r;
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             return null;
         } finally {
             if (con != null) con.disconnect();

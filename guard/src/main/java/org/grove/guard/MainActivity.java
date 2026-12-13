@@ -58,7 +58,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     private TextView appLabel;
     private LinearLayout menu;         // expanded app-bar menu
     private int shownTab = -1;
-    private int tab;
+    private volatile int tab;
     private FirewallPage firewallPage;
     private org.grove.guard.ui.BackgroundPage backgroundPage;
     private org.grove.guard.ui.AppsPage appsPage;
@@ -201,9 +201,9 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 String nm = null;
                 try (android.database.Cursor cu = getContentResolver().query(data.getData(), new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
                     if (cu != null && cu.moveToFirst()) { nm = cu.getString(0); if (nm != null && nm.endsWith(".conf")) nm = nm.substring(0, nm.length() - 5); }
-                } catch (Exception ignored) { }
+                } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
                 wgAdd(nm, bo.toString("UTF-8"));
-            } catch (Exception e) { Ui.toast(this, "Couldn't read the file"); }
+            } catch (RuntimeException e) { Ui.toast(this, "Couldn't read the file"); }
             return;
         }
         if (req == REQ_ADMIN) { if (Admin.on(this)) Ui.toast(this, "Uninstall protection on"); show(); return; }
@@ -318,7 +318,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 if (android.os.SystemClock.uptimeMillis() - lastTouch < 1500) { App.MAIN.postDelayed(this, 800); return; } // never while you scroll
                 int real = tab;
                 tab = t;
-                try { pages.put(t, buildPage(t)); stale.remove(t); } catch (Exception ignored) { } finally { tab = real; }
+                try { pages.put(t, buildPage(t)); stale.remove(t); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } finally { tab = real; }
                 App.MAIN.postDelayed(this, 120); // one page per pass: never a long freeze
                 return;
             }
@@ -659,7 +659,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         checkupRunning = true;
         App.IO.execute(new Runnable() {
             @Override public void run() {
-                try { org.grove.guard.scan.Checkup.run(getApplicationContext()); } catch (Exception ignored) { }
+                try { org.grove.guard.scan.Checkup.run(getApplicationContext()); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
                 checkupRunning = false;
                 runOnUiThread(new Runnable() { @Override public void run() { if (!isFinishing() && (tab == 0 || tab == TAB_CHECKUP)) show(); } });
             }
@@ -866,7 +866,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         for (int i = 0; i < l.size() && i < 8; i++) {
             String name = l.get(i).getKey(); long v = l.get(i).getValue()[0];
             android.graphics.drawable.Drawable ic = null;
-            if (appIcons) { String pk = org.grove.guard.fw.Dns.pkgFor(name); if (pk != null) try { ic = getPackageManager().getApplicationIcon(pk); } catch (Exception ignored) { } }
+            if (appIcons) { String pk = org.grove.guard.fw.Dns.pkgFor(name); if (pk != null) try { ic = getPackageManager().getApplicationIcon(pk); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } }
             if (ic == null) ic = Ui.badgeDrawable(this, appIcons ? R.drawable.ic_apps : R.drawable.ic_globe, Ui.tone(fam[i % fam.length]));
             rows.add(new org.grove.guard.ui.Charts.Ranked.Row(ic, name, (float) v, nf.format(v), Ui.tone(fam[i % fam.length])[0]));
         }
@@ -904,7 +904,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         c.addView(Ui.badge(this, icon, tn[0], tn[1], 28));
         TextView b = Ui.text(this, big, 18, p.text);
         b.setTypeface(Ui.semibold()); b.setPadding(0, Ui.dp(this, 6), 0, 0); b.setMaxLines(1);
-        try { long v = java.text.NumberFormat.getInstance().parse(big).longValue(); if (String.valueOf(v).length() <= big.replaceAll("[^0-9]", "").length()) Ui.countUp(b, v, ""); } catch (Exception ignored) { }
+        try { long v = java.text.NumberFormat.getInstance().parse(big).longValue(); if (String.valueOf(v).length() <= big.replaceAll("[^0-9]", "").length()) Ui.countUp(b, v, ""); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         Ui.tilt(c);
         c.addView(b);
         c.addView(Ui.text(this, small, 11.5f, p.sub));
@@ -945,7 +945,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             nm.add("Phone"); nt.add(null); tn.add(Ui.tone(Ui.GREEN));
             if (runF) { nm.add("Filter"); nt.add(NumberFormat.getInstance().format(dc[1]) + " blocked"); tn.add(Ui.tone(Ui.GREEN)); }
             if (org.grove.guard.web.HttpsProxy.enabled(this) && runF) { nm.add("HTTPS"); nt.add("pages cleaned"); tn.add(Ui.tone(Ui.VIOLET)); }
-            if (wOk) { nm.add(org.grove.guard.fw.warp.Warp.plus(this) ? "WARP+" : "WARP"); nt.add("↓" + android.text.format.Formatter.formatShortFileSize(this, wr.rx)); tn.add(Ui.tone(Ui.BLUE)); }
+            if (wOk) { nm.add(org.grove.guard.fw.warp.Warp.plus(this) ? "WARP+" : "WARP"); nt.add("↓" + android.text.format.Formatter.formatShortFileSize(this, wr.rx())); tn.add(Ui.tone(Ui.BLUE)); }
             nm.add("Web"); nt.add(runF ? null : "not filtered"); tn.add(runF ? new int[]{p.text, Ui.LIGHT ? 0xFFEDEDED : 0xFF383838} : Ui.tone(Ui.RED));
             LinearLayout rc = Ui.card(this);
             LinearLayout ri = Ui.col(this);
@@ -978,8 +978,8 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         String plusTxt = org.grove.guard.fw.warp.Warp.plus(this) ? "WARP+" : "WARP";
         String wsub = !wOn ? "Off — send all your traffic through Cloudflare WARP, still filtered by Groveguard"
                 : org.grove.guard.fw.Dns.warpOff() ? "Not connected · " + org.grove.guard.fw.Dns.warpProblem + " Tap twice to try again."
-                : wgt != null && wgt.connected() ? "Connected (" + wgt.engine() + ") · " + plusTxt + " · ↓ " + android.text.format.Formatter.formatShortFileSize(this, wgt.rx) + " ↑ " + android.text.format.Formatter.formatShortFileSize(this, wgt.tx)
-                : !filter ? "Waiting for the DNS filter" : wgt != null ? wgt.status + "…" : "Connecting…";
+                : wgt != null && wgt.connected() ? "Connected (" + wgt.engine() + ") · " + plusTxt + " · ↓ " + android.text.format.Formatter.formatShortFileSize(this, wgt.rx()) + " ↑ " + android.text.format.Formatter.formatShortFileSize(this, wgt.tx())
+                : !filter ? "Waiting for the DNS filter" : wgt != null ? wgt.status() + "…" : "Connecting…";
         wc.addView(Ui.item(this, R.drawable.ic_globe, "Use WARP", wsub, wOn, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (Build.VERSION.SDK_INT < 28) { Ui.toast(MainActivity.this, "WARP needs Android 9 or newer"); return; }
@@ -1356,7 +1356,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         long net = Math.max(0, android.net.TrafficStats.getUidRxBytes(uid)) + Math.max(0, android.net.TrafficStats.getUidTxBytes(uid));
         long proxy = org.grove.guard.web.HttpsProxy.BYTES.get();
         org.grove.guard.fw.warp.WireGuard w = org.grove.guard.fw.Dns.warp();
-        long warp = w == null ? 0 : w.rx + w.tx;
+        long warp = w == null ? 0 : w.rx() + w.tx();
         String hours = up >= 3600_000L ? (up / 3600_000L) + " h" : Math.max(1, up / 60_000L) + " min";
         String cpuTxt = String.format(java.util.Locale.getDefault(), "%.1f%%", pct);
         StringBuilder sub = new StringBuilder("CPU: " + cpuTxt + " of one core over the last " + hours + " (" + (cpu / 60_000L) + " min)");
@@ -1428,7 +1428,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         for (org.grove.guard.fw.Battery.App a : r.apps) {
             if (n >= 10) break;
             android.graphics.drawable.Drawable ic = null;
-            if (a.pkg != null) try { ic = getPackageManager().getApplicationIcon(a.pkg); } catch (Exception ignored) { }
+            if (a.pkg != null) try { ic = getPackageManager().getApplicationIcon(a.pkg); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
             int color = a.uid == uid ? Ui.tone(Ui.GREEN)[0] : Ui.tone(fam[n % fam.length])[0];
             rows.add(new org.grove.guard.ui.Charts.Ranked.Row(ic, a.name, (float) a.mah, (a.pct < 1 ? "<1" : String.valueOf(Math.round(a.pct))) + "%", color));
             n++;
@@ -1452,7 +1452,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         final java.util.List<String> labels = new java.util.ArrayList<>();
         final java.util.List<Runnable> acts = new java.util.ArrayList<>();
         if (ci.fix != null) { labels.add("Fix in Settings"); acts.add(new Runnable() { @Override public void run() {
-            try { startActivity(ci.fix); } catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) { } } } }); }
+            try { startActivity(ci.fix); } catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } } } }); }
         if (!ci.pkgs.isEmpty()) { labels.add("I know these apps — trust some…"); acts.add(new Runnable() { @Override public void run() { trustApps(ci); } }); }
         labels.add(ci.ignored ? "Check this again" : "Ignore this check"); acts.add(new Runnable() { @Override public void run() {
             org.grove.guard.scan.Checkup.toggle(MainActivity.this, org.grove.guard.scan.Checkup.IGNORED_ITEMS, ci.key, !ci.ignored);
@@ -1566,7 +1566,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                             @Override public void run() {
                                 if (err != null) {
                                     Ui.toast(MainActivity.this, err);
-                                    try { startActivity(new Intent(android.provider.Settings.ACTION_VPN_SETTINGS)); } catch (Exception ignored) { }
+                                    try { startActivity(new Intent(android.provider.Settings.ACTION_VPN_SETTINGS)); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
                                 }
                                 show();
                             }
@@ -1770,7 +1770,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             if (other == null || other.isEmpty()) other = "your network's DNS";
             java.util.Set<String> bp = org.grove.guard.fw.Dns.bypass(this);
             java.util.List<android.graphics.drawable.Drawable> bicons = new java.util.ArrayList<>();
-            for (String pk : bp) try { bicons.add(getPackageManager().getApplicationIcon(pk)); } catch (Exception ignored) { } // not installed
+            for (String pk : bp) try { bicons.add(getPackageManager().getApplicationIcon(pk)); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } // not installed
             int nb = bicons.size();
             long[] dc = Stats.dnsCounts(this);
             String nf = NumberFormat.getInstance().format(dc[0]), nbk = NumberFormat.getInstance().format(dc[1]) + " blocked";
@@ -1788,7 +1788,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                     org.grove.guard.fw.Dns.adoptPrivateDns(MainActivity.this); // keeps your provider: the filter asks it, encrypted
                     if (org.grove.guard.fw.NetStatus.bypassed(MainActivity.this)) {
                         Ui.toast(MainActivity.this, "Set Private DNS to Automatic in Settings → Network → Private DNS. Groveguard still uses your provider.");
-                        try { startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS)); } catch (Exception ignored) { }
+                        try { startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS)); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
                     }
                     show();
                 }

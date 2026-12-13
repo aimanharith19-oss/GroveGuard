@@ -50,13 +50,13 @@ public final class Apps {
         try {
             ResolveInfo home = c.getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0);
             if (home != null && home.activityInfo != null) s.add(home.activityInfo.packageName);
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         try {
             String ime = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
             if (ime != null && ime.contains("/")) s.add(ime.substring(0, ime.indexOf('/')));
             InputMethodManager imm = c.getSystemService(InputMethodManager.class);
             if (imm != null) for (InputMethodInfo i : imm.getEnabledInputMethodList()) if (i.getPackageName() != null && imm.getEnabledInputMethodList().size() == 1) s.add(i.getPackageName());
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         return s;
     }
 

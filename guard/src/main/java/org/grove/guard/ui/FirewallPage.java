@@ -264,7 +264,7 @@ public class FirewallPage {
                             + "After installing, start Shizuku and allow Groveguard when asked. If you have root, pick “Root only” instead.")
                     .setPositiveButton("Download Shizuku", new android.content.DialogInterface.OnClickListener() {
                         @Override public void onClick(android.content.DialogInterface d, int w) {
-                            try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download/"))); } catch (Exception ignored) { }
+                            try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download/"))); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
                         }
                     })
                     .setNegativeButton(android.R.string.cancel, null).show();
@@ -380,7 +380,7 @@ public class FirewallPage {
                             final Drawable ic = a.getPackageManager().getApplicationIcon(row.pkg);
                             icons.put(row.pkg, ic);
                             a.runOnUiThread(new Runnable() { @Override public void run() { if (row.pkg.equals(fh.pkgName)) fh.icon.setImageDrawable(ic); } });
-                        } catch (Exception ignored) { }
+                        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
                     }
                 });
             }

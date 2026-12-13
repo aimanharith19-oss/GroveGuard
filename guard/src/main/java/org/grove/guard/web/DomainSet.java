@@ -41,7 +41,7 @@ public final class DomainSet {
             try (java.io.OutputStream o = new FileOutputStream(txt)) { byte[] b = new byte[1 << 16]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); }
             long n = org.grove.guard.scan.NativeSets.compileList(txt.getAbsolutePath(), out.getAbsolutePath());
             //noinspection ResultOfMethodCallIgnored
-            txt.delete();
+            org.grove.guard.Io.delete(txt);
             if (n < 0) throw new java.io.IOException("couldn't read the list");
             return (int) n;
         }
@@ -144,8 +144,8 @@ public final class DomainSet {
             for (long v : h) o.writeLong(v);
         }
         if (!tmp.renameTo(f)) { //noinspection ResultOfMethodCallIgnored
-            f.delete(); //noinspection ResultOfMethodCallIgnored
-            tmp.renameTo(f); }
+            org.grove.guard.Io.delete(f); //noinspection ResultOfMethodCallIgnored
+            org.grove.guard.Io.rename(tmp, f); }
     }
 
     public static DomainSet load(File f) throws java.io.IOException {

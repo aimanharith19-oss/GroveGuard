@@ -120,8 +120,7 @@ public final class Ui {
     }
 
     public static final class Pal {
-        public int bg, card, cardAlt, text, sub, line, primary, onPrimary, container, onContainer, danger, dangerBg, warn, warnBg, accent;
-        public boolean dark = true;
+        public int card, text, sub, line, primary, container, onContainer, danger, dangerBg, warn, warnBg;
     }
 
     public static int accent(Context c) { return Prefs.sp(c).getInt("accent", DEFAULT_ACCENT); }
@@ -138,10 +137,8 @@ public final class Ui {
     public static Pal pal(Context c) {
         Pal p = new Pal();
         int a = accent(c);
-        p.accent = a;
-        p.dark = !LIGHT;
-        p.bg = MICA; p.card = LAYER; p.cardAlt = LAYER_ALT; p.text = FG; p.sub = DIM; p.line = STROKE;
-        p.primary = accentOnDark(c); p.onPrimary = onColor(p.primary); p.container = mix(a, MICA, 0.7f); p.onContainer = FG;
+        p.card = LAYER; p.text = FG; p.sub = DIM; p.line = STROKE;
+        p.primary = accentOnDark(c); p.container = mix(a, MICA, 0.7f); p.onContainer = FG;
         if (LIGHT) { p.danger = 0xFFC42B1C; p.dangerBg = 0xFFFDE7E9; p.warn = 0xFF9D5D00; p.warnBg = 0xFFFFF4CE; }
         else { p.danger = 0xFFFF99A4; p.dangerBg = 0xFF442726; p.warn = 0xFFFCE100; p.warnBg = 0xFF433519; }
         return p;
@@ -588,7 +585,7 @@ public final class Ui {
                     parent.addView(bar, bl);
                 }
             }
-        } catch (Exception ignored) { }
+        } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
     }
 
     public static void confirm(Context c, String title, String msg, String yes, final Runnable r) {

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Warnings that don't apply to an Android app, each with the reason. Everything else is fixed in the code. -->
+<FindBugsFilter>
+  <!-- Pages and views keep the Activity / Context / lists they draw: that's how Android UI works, not a leak of internal state. -->
+  <Match><Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2,MS_EXPOSE_REP"/></Match>
+  <!-- Static tables (providers, block-list catalogue, theme colours) are read across the app; nothing outside the APK can reach them. -->
+  <Match><Bug pattern="MS_MUTABLE_ARRAY,MS_PKGPROTECT,MS_CANNOT_BE_FINAL,PA_PUBLIC_PRIMITIVE_ATTRIBUTE"/></Match>
+  <!-- Android creates Application/Service/Provider objects; their onCreate is where the app-wide singletons are set. -->
+  <Match><Bug pattern="ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD"/></Match>
+  <!-- The tunnel's input stream wraps the VPN file descriptor; closing it would close the VPN. The descriptor is closed with the tunnel. -->
+  <Match><Class name="org.grove.guard.fw.Dns$Service"/><Method name="loop"/><Bug pattern="OBL_UNSATISFIED_OBLIGATION,OS_OPEN_STREAM"/></Match>
+  <!-- The restart timer is only read and written on the main thread. -->
+  <Match><Class name="org.grove.guard.fw.Dns"/><Method name="restartSoon"/><Bug pattern="LI_LAZY_INIT_UPDATE_STATIC"/></Match>
+</FindBugsFilter>
