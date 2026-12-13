@@ -15,4 +15,6 @@
   <Match><Bug pattern="REC_CATCH_EXCEPTION"/></Match>
   <!-- List rows use Boolean as three states: on, off, or no switch at all (null). -->
   <Match><Method name="rowSwitch"/><Bug pattern="NP_BOOLEAN_RETURN_NULL"/></Match>
+  <!-- The page pre-builder is a Runnable posted to the main thread, like every other user of MainActivity.tab. -->
+  <Match><Field name="tab"/><Bug pattern="AT_STALE_THREAD_WRITE_OF_PRIMITIVE"/></Match>
 </FindBugsFilter>
