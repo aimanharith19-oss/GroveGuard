@@ -92,7 +92,7 @@ public final class Watcher {
                         int hits = Scanner.scanApp(app, pkg, replacing ? "app update" : "new app");
                         if (hits == 0) try {
                             VirusTotal.checkLater(app, new File(app.getPackageManager().getApplicationInfo(pkg, 0).sourceDir), replacing ? "app update" : "new app");
-                        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                         if (hits == 0) Events.add(Events.SCAN, (replacing ? "Updated app checked: " : "New app checked: ") + Detect.appName(app, pkg), "No known malware");
                     }
                 });
@@ -111,7 +111,7 @@ public final class Watcher {
     public static void stop() { synchronized (CLASS_LOCK) {
         if (host == null) return;
         host = null;
-        try { app.unregisterReceiver(pkgReceiver); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        try { app.unregisterReceiver(pkgReceiver); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         final Handler h = handler;
         h.post(new Runnable() {
             @Override public void run() {
@@ -199,6 +199,6 @@ public final class Watcher {
                     if (scanned.incrementAndGet() % 20 == 0) StatusProvider.changed(app);
                 }
             });
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
     }
 }

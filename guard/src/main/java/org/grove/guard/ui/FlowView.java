@@ -72,7 +72,7 @@ public final class FlowView extends View {
             android.graphics.drawable.Drawable ic = null;
             if (pkg != null) {
                 ic = iconCache.get(pkg);
-                if (ic == null) try { ic = getContext().getPackageManager().getApplicationIcon(pkg).mutate(); iconCache.put(pkg, ic); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                if (ic == null) try { ic = getContext().getPackageManager().getApplicationIcon(pkg).mutate(); iconCache.put(pkg, ic); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
             }
             long now = android.os.SystemClock.uptimeMillis();
             for (Rider r : live) if (r.icon == ic && now - r.t0 < 250) return; // same app twice in a blink: once

@@ -75,8 +75,8 @@ public final class Profiles {
         List<Profile> out = new ArrayList<>();
         try {
             JSONArray a = new JSONArray(Prefs.str(c, LIST, "[]"));
-            for (int i = 0; i < a.length(); i++) { JSONObject o = a.getJSONObject(i); try { out.add(parse(o.getString("name"), o.getString("conf"))); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } }
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            for (int i = 0; i < a.length(); i++) { JSONObject o = a.getJSONObject(i); try { out.add(parse(o.getString("name"), o.getString("conf"))); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         return out;
     }
 
@@ -98,7 +98,7 @@ public final class Profiles {
             for (int i = 0; i < a.length(); i++) if (!a.getJSONObject(i).getString("name").equals(name)) n.put(a.getJSONObject(i));
             Prefs.sp(c).edit().putString(LIST, n.toString()).apply();
             if (name.equals(activeName(c))) setActive(c, null);
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
     }
 
     public static String activeName(Context c) { String n = Prefs.str(c, ACTIVE, ""); return n.isEmpty() ? null : n; }
@@ -128,7 +128,7 @@ public final class Profiles {
             InetAddress[] all = InetAddress.getAllByName(host);
             for (InetAddress a : all) if (a instanceof java.net.Inet4Address) out.add(new InetSocketAddress(a, port));
             for (InetAddress a : all) if (!(a instanceof java.net.Inet4Address)) out.add(new InetSocketAddress(a, port));
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         return out;
     }
 }

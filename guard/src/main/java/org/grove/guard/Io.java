@@ -19,31 +19,111 @@ public final class Io {
     /** One strong random source for keys, ids and certificates. */
     public static final SecureRandom RNG = new SecureRandom();
 
-    /** Something optional failed; it doesn't change what the user sees. Logged when debug logging is on. */
-    public static void quiet(Throwable t) {
-        if (t != null && Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "ignored: " + t);
+    /**
+     * Something failed. Never silent: written to the log (tag GroveFail) and kept in Settings → Problems,
+     * grouped by where it happened, so a failure that keeps coming back is seen and fixed.
+     */
+    public static void fail(Throwable t) {
+        if (t == null) return;
+        StackTraceElement at = null;
+        for (StackTraceElement e : new Throwable().getStackTrace()) if (!e.getClassName().equals(Io.class.getName())) { at = e; break; }
+        String where = at == null ? "?" : at.getClassName().replace("org.grove.guard.", "") + "." + at.getMethodName() + ":" + at.getLineNumber();
+        String what = t.getClass().getSimpleName() + (t.getMessage() == null ? "" : ": " + t.getMessage());
+        Log.w("GroveFail", where + " — " + what);
+        synchronized (PROBLEMS) {
+            String key = where + "|" + t.getClass().getSimpleName();
+            Object[] p = PROBLEMS.get(key);
+            if (p == null) { if (PROBLEMS.size() >= 200) return; PROBLEMS.put(key, p = new Object[]{where, what, 0, 0L}); }
+            p[1] = what; p[2] = (Integer) p[2] + 1; p[3] = System.currentTimeMillis();
+        }
+        saveSoon();
+    }
+
+    /** where → {where, last message, count, last time} */
+    private static final java.util.LinkedHashMap<String, Object[]> PROBLEMS = new java.util.LinkedHashMap<>();
+    private static boolean loaded;
+    private static final Runnable SAVE = new Runnable() { @Override public void run() { save(); } };
+
+    private static java.io.File problemsFile() { return new java.io.File(App.ctx().getFilesDir(), "problems.json"); }
+
+    private static void load() {
+        if (loaded) return;
+        loaded = true;
+        try {
+            java.io.File f = problemsFile();
+            if (!f.exists()) return;
+            org.json.JSONArray a = new org.json.JSONArray(new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8"));
+            for (int i = 0; i < a.length(); i++) {
+                org.json.JSONObject o = a.getJSONObject(i);
+                PROBLEMS.put(o.getString("k"), new Object[]{o.getString("w"), o.getString("m"), o.getInt("n"), o.getLong("t")});
+            }
+        } catch (java.io.IOException | org.json.JSONException | RuntimeException e) { Log.w("GroveFail", "problems list unreadable: " + e); }
+    }
+
+    private static void saveSoon() { App.MAIN.removeCallbacks(SAVE); App.MAIN.postDelayed(SAVE, 3000); }
+
+    private static void save() {
+        final org.json.JSONArray a = new org.json.JSONArray();
+        synchronized (PROBLEMS) {
+            load();
+            try {
+                for (java.util.Map.Entry<String, Object[]> e : PROBLEMS.entrySet())
+                    a.put(new org.json.JSONObject().put("k", e.getKey()).put("w", e.getValue()[0]).put("m", e.getValue()[1]).put("n", e.getValue()[2]).put("t", e.getValue()[3]));
+            } catch (org.json.JSONException e) { Log.w("GroveFail", "problems list: " + e); return; }
+        }
+        App.IO.execute(new Runnable() {
+            @Override public void run() {
+                try (java.io.FileOutputStream o = new java.io.FileOutputStream(problemsFile())) { o.write(a.toString().getBytes("UTF-8")); }
+                catch (java.io.IOException e) { Log.w("GroveFail", "problems list not saved: " + e); }
+            }
+        });
+    }
+
+    /** Problems so far, most frequent first: {where, last message, count, last time}. */
+    public static java.util.List<Object[]> problems() {
+        java.util.List<Object[]> l;
+        synchronized (PROBLEMS) { load(); l = new java.util.ArrayList<>(PROBLEMS.values()); }
+        java.util.Collections.sort(l, new java.util.Comparator<Object[]>() {
+            @Override public int compare(Object[] x, Object[] y) { return Integer.compare((Integer) y[2], (Integer) x[2]); }
+        });
+        return l;
+    }
+
+    public static void clearProblems() { synchronized (PROBLEMS) { load(); PROBLEMS.clear(); } save(); }
+
+    /** True if the app is installed. "Not found" is the answer here, not a failure. */
+    public static boolean installed(android.content.pm.PackageManager pm, String pkg) {
+        if (pkg == null || pkg.isEmpty()) return false;
+        try { pm.getApplicationInfo(pkg, 0); return true; }
+        catch (android.content.pm.PackageManager.NameNotFoundException notInstalled) { return false; }
+    }
+
+    /** Closes quietly only in the sense of not throwing: a failure is still recorded. */
+    public static void close(java.io.Closeable c) {
+        if (c == null) return;
+        try { c.close(); } catch (java.io.IOException e) { fail(e); }
     }
 
     public static boolean delete(File f) {
         if (f == null || !f.exists() || f.delete()) return true;
-        quiet(new java.io.IOException("could not delete " + f));
+        fail(new java.io.IOException("could not delete " + f));
         return false;
     }
 
     public static boolean mkdirs(File d) {
         if (d == null || d.isDirectory() || d.mkdirs()) return true;
-        quiet(new java.io.IOException("could not create " + d));
+        fail(new java.io.IOException("could not create " + d));
         return false;
     }
 
     public static boolean rename(File from, File to) {
         if (from.renameTo(to)) return true;
-        quiet(new java.io.IOException("could not rename " + from + " to " + to));
+        fail(new java.io.IOException("could not rename " + from + " to " + to));
         return false;
     }
 
     public static void touch(File f, long time) {
-        if (!f.setLastModified(time)) quiet(new java.io.IOException("could not set time of " + f));
+        if (!f.setLastModified(time)) fail(new java.io.IOException("could not set time of " + f));
     }
 
     /** Removable storage (SD cards, USB drives) as Android reports it. */
@@ -57,7 +137,7 @@ public final class Io {
                 int k = p.indexOf("/Android/data/");
                 if (k > 0) out.add(new java.io.File(p.substring(0, k)));
             }
-        } catch (RuntimeException e) { quiet(e); }
+        } catch (RuntimeException e) { fail(e); }
         return out.toArray(new java.io.File[0]);
     }
 

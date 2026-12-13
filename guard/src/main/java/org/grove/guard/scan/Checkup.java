@@ -272,7 +272,7 @@ public final class Checkup {
         try {
             Date d = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).parse(Build.VERSION.SECURITY_PATCH);
             if (d != null) days = TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis() - d.getTime());
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         String when = Build.VERSION.SECURITY_PATCH;
         if (days < 0) { up.level = INFO; up.detail = "Couldn't read the date"; }
         else if (days <= 62) { up.level = OK; up.detail = when + " · up to date"; }

@@ -16,7 +16,7 @@ import org.grove.guard.scan.Sigs;
 public class RealtimeTile extends TileService {
 
     public static void refresh(Context c) {
-        try { requestListeningState(c, new ComponentName(c, RealtimeTile.class)); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        try { requestListeningState(c, new ComponentName(c, RealtimeTile.class)); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
     }
 
     @Override public void onStartListening() { update(); }

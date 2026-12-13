@@ -196,7 +196,7 @@ public final class Firewall {
         PackageManager pm = c.getPackageManager();
         for (String p : selected(c)) {
             if (!NET_MOBILE.equals(netMode(c, p))) continue;
-            try { pm.getApplicationInfo(p, 0); out.add(p); } catch (PackageManager.NameNotFoundException ignored) { org.grove.guard.Io.quiet(ignored); }
+            if (org.grove.guard.Io.installed(pm, p)) out.add(p); // uninstalled apps simply drop out
         }
         return out;
     }
@@ -436,7 +436,7 @@ public final class Firewall {
         final Context c = ctx.getApplicationContext();
         if (!validPkg(pkg) || pkg.equals(c.getPackageName())) return;
         // behaviour check (warns about risky apps) and Lockdown for the new app, whatever the firewall does
-        App.IO.execute(new Runnable() { @Override public void run() { try { org.grove.guard.scan.Checkup.onNewApp(c, pkg); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } } });
+        App.IO.execute(new Runnable() { @Override public void run() { try { org.grove.guard.scan.Checkup.onNewApp(c, pkg); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } } });
         Lockdown.onNewApp(c, pkg);
         boolean hasNet = false;
         try {
@@ -485,10 +485,11 @@ public final class Firewall {
         long since = Prefs.sp(c).getLong("fw_pkg_check_time", 0);
         Prefs.sp(c).edit().putLong("fw_pkg_check_time", System.currentTimeMillis()).apply();
         for (String p : ch.getPackageNames()) {
+            if (!org.grove.guard.Io.installed(pm, p)) continue; // a change can be an uninstall
             try {
                 PackageInfo pi = pm.getPackageInfo(p, 0);
                 if (pi.firstInstallTime >= since - 60000 && pi.firstInstallTime == pi.lastUpdateTime) onAppInstalled(c, p, false);
-            } catch (PackageManager.NameNotFoundException ignored) { org.grove.guard.Io.quiet(ignored); }
+            } catch (PackageManager.NameNotFoundException goneMeanwhile) { org.grove.guard.Io.fail(goneMeanwhile); }
         }
     }
 
@@ -498,7 +499,7 @@ public final class Firewall {
         ensureLocked(c);
         App.IO.execute(new Runnable() {
             @Override public void run() {
-                try { checkChangedPackages(c); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                try { checkChangedPackages(c); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                 NetWatch.sync(c);
                 if (wanted(c) && !active(c) && Prefs.on(c, Prefs.FW_REAPPLY, true) && Shell.backend(c) != null) reapply(c, "re-applied after restart");
             }
@@ -595,7 +596,7 @@ public final class Firewall {
                 if (ap != null) for (int k = 0; k < ap.length(); k++) p.apps.add(ap.getString(k));
                 out.add(p);
             }
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         return out;
     }
 
@@ -608,7 +609,7 @@ public final class Firewall {
                 a.put(new JSONObject().put("id", p.id).put("name", p.name).put("mode", p.mode).put("apps", ap));
             }
             Prefs.set(c, "fw_profiles", a.toString());
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
     }
 
     /** Saves the current mode and app selection under a name (replacing a profile of the same name). */

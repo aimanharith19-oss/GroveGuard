@@ -49,6 +49,10 @@ public class SettingsPage {
         secCard.addView(Ui.item(a, R.drawable.ic_globe, "Web protection", "Block lists, your own rules, browser extension", null, new View.OnClickListener() {
             @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(8); }
         }));
+        int np = org.grove.guard.Io.problems().size();
+        secCard.addView(Ui.item(a, R.drawable.ic_bug, "Problems", np == 0 ? "Nothing has gone wrong" : np + (np == 1 ? " kind of failure recorded" : " kinds of failure recorded"), null, new View.OnClickListener() {
+            @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(org.grove.guard.MainActivity.TAB_PROBLEMS); }
+        }));
         secCard.addView(Ui.item(a, R.drawable.ic_link, "Network & DNS", "DNS filter, block lists, provider, Private DNS, firewall", null, new View.OnClickListener() {
             @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openTab(1); }
         }));
@@ -301,7 +305,7 @@ public class SettingsPage {
         col.addView(Ui.section(a, "About"));
         LinearLayout ab = Ui.card(a);
         String ver = "";
-        try { PackageInfo pi = a.getPackageManager().getPackageInfo(a.getPackageName(), 0); ver = pi.versionName; } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        try { PackageInfo pi = a.getPackageManager().getPackageInfo(a.getPackageName(), 0); ver = pi.versionName; } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         ab.addView(Ui.item(a, R.drawable.ic_shield, "Groveguard " + ver, "Free software under the GNU Affero General Public License v3 or later", null, new View.OnClickListener() {
             @Override public void onClick(View v) { licences(); }
         }));
@@ -408,7 +412,7 @@ public class SettingsPage {
             try (FileOutputStream o = new FileOutputStream(new File(dir, "GroveGuard-" + names[i] + "-Test-" + r + ".txt"))) {
                 o.write(content[i].getBytes(StandardCharsets.UTF_8));
                 ok++;
-            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         }
         Ui.toast(a, ok == 3 ? "Wrote 3 test files to Download — expect 3 alerts" : "Couldn't write the test files");
     }

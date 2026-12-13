@@ -52,7 +52,7 @@ public final class NetWatch {
                 live = null;
                 registered = false;
             }
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
     } }
 
     private static Context App() { return org.grove.guard.App.ctx(); }

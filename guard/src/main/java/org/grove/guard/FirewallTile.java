@@ -17,7 +17,7 @@ import org.grove.guard.fw.Firewall;
 public class FirewallTile extends TileService {
 
     public static void refresh(Context c) {
-        try { requestListeningState(c, new ComponentName(c, FirewallTile.class)); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        try { requestListeningState(c, new ComponentName(c, FirewallTile.class)); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
     }
 
     @Override public void onStartListening() { update(); }

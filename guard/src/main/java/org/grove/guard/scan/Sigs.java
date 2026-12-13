@@ -208,12 +208,12 @@ public final class Sigs {
         if (MT_FINGERPRINT.equals(fp)) {
             try (InputStream k = c.getAssets().open("maintainteam-gpg.key")) {
                 if (PgpVerify.verify(f, sig, k, fp)) return true;
-            } catch (IOException ignored) { org.grove.guard.Io.quiet(ignored); }
+            } catch (IOException ignored) { org.grove.guard.Io.fail(ignored); }
         }
         File key = new File(dir(c), "gpg.key");
         if (key.exists()) {
             try (InputStream k = new FileInputStream(key)) { return PgpVerify.verify(f, sig, k, fp); }
-            catch (IOException ignored) { org.grove.guard.Io.quiet(ignored); }
+            catch (IOException ignored) { org.grove.guard.Io.fail(ignored); }
         }
         return false;
     }

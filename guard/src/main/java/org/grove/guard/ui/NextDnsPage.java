@@ -183,7 +183,7 @@ public class NextDnsPage {
             }
         }));
         View g = Ui.button(a, "Get the API key", 2, new View.OnClickListener() {
-            @Override public void onClick(View v) { try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://my.nextdns.io/account"))); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } }
+            @Override public void onClick(View v) { try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://my.nextdns.io/account"))); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } }
         });
         r.addView(g);
         c.addView(r);
@@ -208,8 +208,8 @@ public class NextDnsPage {
                 data = NextDns.get(a, NextDns.p(a) + "analytics/status?from=-30d");
                 extra = new JSONObject();
                 extra.put("domains", NextDns.get(a, NextDns.p(a) + "analytics/domains?status=blocked&from=-30d&limit=8"));
-                try { extra.put("devices", NextDns.get(a, NextDns.p(a) + "analytics/devices?from=-30d&limit=6")); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
-                try { extra.put("reasons", NextDns.get(a, NextDns.p(a) + "analytics/reasons?from=-30d&limit=6")); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                try { extra.put("devices", NextDns.get(a, NextDns.p(a) + "analytics/devices?from=-30d&limit=6")); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
+                try { extra.put("reasons", NextDns.get(a, NextDns.p(a) + "analytics/reasons?from=-30d&limit=6")); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                 NextDns.syncLog(a);
             }
         })) return;
@@ -390,7 +390,7 @@ public class NextDnsPage {
     private static final String[] RET_N = {"1 hour", "6 hours", "1 day", "1 week", "1 month", "3 months", "6 months", "1 year", "2 years"};
 
     private static String retention(String s) {
-        try { long v = Long.parseLong(s); for (int i = 0; i < RET.length; i++) if (RET[i] == v) return RET_N[i]; } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        try { long v = Long.parseLong(s); for (int i = 0; i < RET.length; i++) if (RET[i] == v) return RET_N[i]; } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         return s;
     }
 
@@ -426,7 +426,7 @@ public class NextDnsPage {
         if (!ensure(col, new Loader() {
             @Override public void load() throws Exception {
                 data = NextDns.get(a, NextDns.p(a) + path);
-                try { extra = NextDns.get(a, path); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } // the catalog of what can be added
+                try { extra = NextDns.get(a, path); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } // the catalog of what can be added
             }
         })) return;
         final java.util.Set<String> active = new java.util.HashSet<>();

@@ -75,7 +75,7 @@ public final class NetStatus {
                 }
                 if (sb.length() > 0) return sb.toString();
             }
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         return null;
     }
 }

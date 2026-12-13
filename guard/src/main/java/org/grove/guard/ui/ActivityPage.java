@@ -104,9 +104,9 @@ public class ActivityPage {
                     String why = o.optString("why"), dev = o.optString("device");
                     r.detail = (r.blocked ? "NextDNS blocked" + (why.isEmpty() ? "" : " · " + why) : "NextDNS lookup") + (dev.isEmpty() ? "" : " · " + dev);
                     rows.add(r);
-                } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
             }
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
     }
 
     /** Brings in the newest NextDNS log in the background and refreshes if anything came in. */

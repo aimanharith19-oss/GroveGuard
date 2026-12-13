@@ -183,7 +183,7 @@ public class InstallActivity extends Activity {
     private String displayName(Uri u) {
         try (android.database.Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (c != null && c.moveToFirst()) return c.getString(0);
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         String s = u.getLastPathSegment();
         return s == null ? "" : s;
     }
@@ -208,10 +208,10 @@ public class InstallActivity extends Activity {
             if (m != null) { malware = m; sha256 = h.sha256; break; }
         }
         risk = Checkup.riskOf(this, info, null, true);
-        try {
+        if (org.grove.guard.Io.installed(getPackageManager(), info.packageName)) try { // a fresh install has nothing to compare
             int f = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
             installed = getPackageManager().getPackageInfo(info.packageName, f);
-        } catch (PackageManager.NameNotFoundException ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (PackageManager.NameNotFoundException goneMeanwhile) { org.grove.guard.Io.fail(goneMeanwhile); }
         if (installed != null && !sameSigner(installed, info))
             signerNote = "Signed by a different developer than the " + Checkup.appName(this, info.packageName) + " you have. This can be a fake copy of it.";
         Events.add(malware != null ? Events.THREAT : Events.SCAN, (malware != null ? "Malware in an app you were installing: " : "Checked before installing: ") + label(),
@@ -293,7 +293,7 @@ public class InstallActivity extends Activity {
         LinearLayout head = card();
         LinearLayout row = Ui.row(this);
         ImageView icon = new ImageView(this);
-        try { Drawable d = info.applicationInfo.loadIcon(getPackageManager()); icon.setImageDrawable(d); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        try { Drawable d = info.applicationInfo.loadIcon(getPackageManager()); icon.setImageDrawable(d); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         row.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 56), Ui.dp(this, 56)));
         LinearLayout tt = Ui.col(this);
         tt.setPadding(Ui.dp(this, 14), 0, 0, 0);

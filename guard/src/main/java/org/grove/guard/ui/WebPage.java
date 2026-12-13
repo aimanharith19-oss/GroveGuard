@@ -56,8 +56,7 @@ public class WebPage {
         }));
         String code = org.grove.guard.web.ExtSync.code(a);
         long seen = org.grove.guard.web.ExtSync.lastReceived();
-        boolean groveBrowser = false;
-        try { a.getPackageManager().getPackageInfo(org.grove.guard.Trust.BROWSER, 0); groveBrowser = true; } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        boolean groveBrowser = org.grove.guard.Io.installed(a.getPackageManager(), org.grove.guard.Trust.BROWSER);
         if (groveBrowser) st.addView(Ui.item(a, R.drawable.ic_globe, "Grove Browser", code.isEmpty()
                 ? "Installed · open it once and it links to Groveguard by itself"
                 : "Linked by itself · follows this tab's settings" + ("Grove Browser".equals(org.grove.guard.web.ExtSync.lastBrowser()) && seen > 0 ? " · last contact " + Events.ago(a, seen) : ""), null, null));

@@ -184,7 +184,7 @@ public final class DnsLists {
             L l = find(c, id);
             File f = file(c, id);
             if (l == null || !f.exists()) continue;
-            try { DomainSet d = DomainSet.load(f); s.add(d); n.add(l.name); t += d.size(); } catch (Throwable ignored) { org.grove.guard.Io.quiet(ignored); }
+            try { DomainSet d = DomainSet.load(f); s.add(d); n.add(l.name); t += d.size(); } catch (Throwable ignored) { org.grove.guard.Io.fail(ignored); }
         }
         sets = s; names = n; total = t; loaded = true;
     } }

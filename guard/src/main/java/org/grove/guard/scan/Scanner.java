@@ -154,7 +154,7 @@ public final class Scanner {
                 Hashes h = null;
                 try (InputStream in = org.grove.guard.fw.Shell.stream(c, "cat " + org.grove.guard.fw.Shell.q(path))) {
                     if (in != null) h = hash(in);
-                } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                 final int done = pDone + 1; // only this thread writes it
                 pDone = done;
                 if (done % 25 == 0 || done == pTotal) post(done, pTotal);
@@ -254,7 +254,7 @@ public final class Scanner {
         org.grove.guard.App.IO.execute(new Runnable() {
             @Override public void run() {
                 long t;
-                try { t = c.getPackageManager().getPackageInfo(pkg, 0).lastUpdateTime; } catch (Exception e) { org.grove.guard.Io.quiet(e); return; } // uninstalled meanwhile
+                try { t = c.getPackageManager().getPackageInfo(pkg, 0).lastUpdateTime; } catch (Exception e) { org.grove.guard.Io.fail(e); return; } // uninstalled meanwhile
                 synchronized (afterDone) { Long d = afterDone.get(pkg); if (d != null && d == t) return; afterDone.put(pkg, t); }
                 boolean fresh;
                 try { android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(pkg, 0); fresh = pi.firstInstallTime == pi.lastUpdateTime; } catch (Exception e) { fresh = false; }

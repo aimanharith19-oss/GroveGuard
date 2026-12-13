@@ -79,7 +79,7 @@ public final class ExtSync {
                         try (Socket s = ss.accept()) {
                             s.setSoTimeout(5000);
                             handle(c, s);
-                        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                     }
                 }
             }, "ext-sync");
@@ -91,7 +91,7 @@ public final class ExtSync {
     public static void stop() { synchronized (CLASS_LOCK) {
         ServerSocket s = server;
         server = null;
-        if (s != null) try { s.close(); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        if (s != null) try { s.close(); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
     } }
 
     private static String line(InputStream in) throws java.io.IOException {
@@ -188,7 +188,7 @@ public final class ExtSync {
                     if (p != null && !p.optString("host").isEmpty()) WebFilter.setPaused(c, p.optString("host"), p.optBoolean("on"));
                     if (f.has("blocking")) Prefs.set(c, WebFilter.ENABLED, f.optBoolean("blocking"));
                     WebFilter.changed();
-                } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
             }
         });
     }

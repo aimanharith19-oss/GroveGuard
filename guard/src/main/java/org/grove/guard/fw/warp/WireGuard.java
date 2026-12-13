@@ -102,7 +102,7 @@ public final class WireGuard {
         closed = true; sock.close();
         final long h = nh; nh = 0;
         if (h != 0) new Thread(new Runnable() { @Override public void run() { // free once the other threads are surely out of it
-            try { Thread.sleep(3000); } catch (InterruptedException ignored) { org.grove.guard.Io.quiet(ignored); }
+            try { Thread.sleep(3000); } catch (InterruptedException ignored) { org.grove.guard.Io.fail(ignored); }
             Native.wgFree(h);
         } }).start();
     }
@@ -113,10 +113,10 @@ public final class WireGuard {
         try {
             DatagramSocket old = sock, n = new DatagramSocket();
             if (protector != null) protector.protect(n);
-            if (net != null) try { net.bindSocket(n); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } // pinned to the network that works
+            if (net != null) try { net.bindSocket(n); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } // pinned to the network that works
             sock = n;
             old.close(); // the receive loop picks up the new socket
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         // Like WireGuard's roaming: keep the session and just say hello from the new network (a keepalive).
         // Cloudflare ignores a new handshake that comes soon after the last one, so forcing one here cut the internet.
         status = "Reconnecting";
@@ -128,7 +128,7 @@ public final class WireGuard {
                 int r = Native.wgEncrypt(h, new byte[0], 0, out);
                 if (Native.code(r) == 1) sock.send(new DatagramPacket(out, Native.len(r), endpoints.get(epIdx)));
             } else if (cur != null) transmit(cur, new byte[0], 0, 0);
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         // Cloudflare ties a session to the address it came from, so a new network needs a new handshake. If one was made
         // moments ago Cloudflare ignores the next for a short while: the timer keeps retrying every few seconds until it answers.
         synchronized (this) { hsEphPriv = null; hsSent = 0; }
@@ -144,7 +144,7 @@ public final class WireGuard {
                 byte[] out = new byte[len + 160];
                 int r = Native.wgEncrypt(h, src, len, out);
                 if (Native.code(r) == 1) { sock.send(new DatagramPacket(out, Native.len(r), endpoints.get(epIdx))); lastSent = System.currentTimeMillis(); tx += len; }
-            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
             return;
         }
         Session s = cur;
@@ -153,7 +153,7 @@ public final class WireGuard {
             initiate();
             return;
         }
-        try { transmit(s, p, off, len); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        try { transmit(s, p, off, len); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
     }
 
     private void transmit(Session s, byte[] p, int off, int len) throws Exception {
@@ -187,7 +187,7 @@ public final class WireGuard {
                 byte[] out = new byte[256];
                 int r = Native.wgHandshake(nh, out);
                 if (Native.code(r) == 1) sock.send(new DatagramPacket(out, Native.len(r), endpoints.get(epIdx)));
-            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
             return;
         }
         if (closed || (hsEphPriv != null && now - hsSent < RETRY_MS)) return;
@@ -215,7 +215,7 @@ public final class WireGuard {
             attempts.incrementAndGet();
             status = "Trying " + endpoints.get(epIdx).getAddress().getHostAddress() + ":" + endpoints.get(epIdx).getPort();
             sock.send(new DatagramPacket(m, m.length, endpoints.get(epIdx)));
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
     }
 
     private synchronized void onResponse(byte[] m, int len) throws Exception {
@@ -308,7 +308,7 @@ public final class WireGuard {
                     byte[] out = new byte[256];
                     int r = Native.wgTick(nh, out);
                     if (Native.code(r) == 1) sock.send(new DatagramPacket(out, Native.len(r), endpoints.get(epIdx)));
-                } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                 boolean busy = now - lastSent < REKEY_MS;
                 if (handshakeAt == 0 && busy) initiate(); // not connected yet: keep trying (and move to the next address)
                 else if (now - lastRecv > 8_000 && now - lastSent < 4_000 && now - hsSent > RETRY_MS) { status = "Reconnecting"; initiate(); }
@@ -319,8 +319,8 @@ public final class WireGuard {
             if (s == null) { if (busy) initiate(); }
             else if (now - s.born > REKEY_MS) { if (busy) initiate(); }
             else if (now - lastRecv > 8_000 && now - lastSent < 4_000 && now - hsSent > RETRY_MS) { status = "Reconnecting"; initiate(); } // no answers lately
-            else if (lastRecv > lastSent && now - lastRecv > 10_000 && now - lastRecv < 12_000) try { transmit(s, new byte[0], 0, 0); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } // one passive keepalive, like WireGuard
-            else if (keepaliveSec > 0 && now - lastSent > keepaliveSec * 1000L) try { transmit(s, new byte[0], 0, 0); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } // PersistentKeepalive from your profile
+            else if (lastRecv > lastSent && now - lastRecv > 10_000 && now - lastRecv < 12_000) try { transmit(s, new byte[0], 0, 0); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } // one passive keepalive, like WireGuard
+            else if (keepaliveSec > 0 && now - lastSent > keepaliveSec * 1000L) try { transmit(s, new byte[0], 0, 0); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } // PersistentKeepalive from your profile
         }
     }
 

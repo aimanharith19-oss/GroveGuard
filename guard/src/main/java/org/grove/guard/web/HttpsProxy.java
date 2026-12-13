@@ -84,7 +84,7 @@ public final class HttpsProxy {
     } }
 
     public static void stop() { synchronized (CLASS_LOCK) {
-        try { if (server != null) server.close(); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        try { if (server != null) server.close(); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         server = null;
         if (pool != null) pool.shutdownNow();
         pool = null;
@@ -132,7 +132,7 @@ public final class HttpsProxy {
             } else {
                 plain(c, cl, h);
             }
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } finally {
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } finally {
             close(cl); close(up);
         }
     }
@@ -202,7 +202,7 @@ public final class HttpsProxy {
         String dest = h.get("sec-fetch-dest"), accept = h.get("accept");
         boolean main = "document".equals(dest) || (dest == null && accept != null && accept.contains("text/html") && "GET".equals(h.method));
         String ref = h.get("referer"), page = null;
-        if (ref != null) try { page = new URI(ref).getHost(); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        if (ref != null) try { page = new URI(ref).getHost(); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         WebFilter.Verdict v = WebFilter.check(c, url, page, main, dest == null ? "request" : dest, "Browser (HTTPS filter)");
         if (!v.block) return false;
         blocked.incrementAndGet();
@@ -402,7 +402,7 @@ public final class HttpsProxy {
         Thread t = new Thread(new Runnable() { @Override public void run() { copyAll(b, a); } }, "https-pipe");
         t.start();
         copyAll(a, b);
-        try { t.join(); } catch (InterruptedException ignored) { org.grove.guard.Io.quiet(ignored); }
+        try { t.join(); } catch (InterruptedException ignored) { org.grove.guard.Io.fail(ignored); }
     }
 
     private static void copyAll(Socket from, Socket to) {
@@ -411,7 +411,7 @@ public final class HttpsProxy {
             InputStream in = from.getInputStream(); OutputStream out = to.getOutputStream();
             byte[] buf = new byte[16384]; int n;
             while ((n = in.read(buf)) > 0) { out.write(buf, 0, n); out.flush(); BYTES.addAndGet(n); }
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } finally { try { to.shutdownOutput(); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } finally { try { to.shutdownOutput(); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } }
     }
 
     /** Connects using a lookup through Groveguard's filter (Groveguard is outside its own VPN). */
@@ -424,7 +424,7 @@ public final class HttpsProxy {
         throw last != null ? last : new IOException("no address");
     }
 
-    private static void close(Socket s) { try { if (s != null) s.close(); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } }
+    private static void close(Socket s) { try { if (s != null) s.close(); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } }
 
     private static String esc(String s) { return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;"); }
 

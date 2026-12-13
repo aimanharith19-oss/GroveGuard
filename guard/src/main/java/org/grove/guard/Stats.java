@@ -57,13 +57,13 @@ public final class Stats {
         if (daily.isEmpty() && blockedToday > 0) daily.put(day, blockedToday); // first run with day history: start from today's count
         String hs = s.getString("hours", "");
         String[] hp = hs.split(",");
-        for (int i = 0; i < 24 && i < hp.length; i++) try { hours[i] = Long.parseLong(hp[i]); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        for (int i = 0; i < 24 && i < hp.length; i++) try { hours[i] = Long.parseLong(hp[i]); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         roll();
     }
 
     private static void read(String json, Map<String, Long> into) {
         into.clear();
-        try { JSONObject o = new JSONObject(json); Iterator<String> it = o.keys(); while (it.hasNext()) { String k = it.next(); into.put(k, o.getLong(k)); } } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        try { JSONObject o = new JSONObject(json); Iterator<String> it = o.keys(); while (it.hasNext()) { String k = it.next(); into.put(k, o.getLong(k)); } } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
     }
 
     private static void roll() {

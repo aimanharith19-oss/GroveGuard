@@ -43,7 +43,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     private static final String[] TABS = {"Home", "Network", "Apps", "Activity"};
     private static final int[] TAB_ICONS = {R.drawable.ic_shield, R.drawable.ic_globe, R.drawable.ic_apps, R.drawable.ic_history};
     public static final int TAB_SETTINGS = 7, TAB_WEB = 8, TAB_CHECKUP = 9, TAB_LOCKDOWN = 10, TAB_RISK = 11, TAB_DNS = 12;
-    public static final int TAB_PDNS = 13, TAB_NEXTDNS = 14, TAB_INSTALLER = 15, TAB_DNSLISTS = 16, TAB_BYPASS = 17, TAB_FIREWALL = 18, TAB_SCANNING = 19, TAB_BATTERY = 20, TAB_WG = 21, TAB_RULES = 22, TAB_STATS = 23;
+    public static final int TAB_PDNS = 13, TAB_NEXTDNS = 14, TAB_INSTALLER = 15, TAB_DNSLISTS = 16, TAB_BYPASS = 17, TAB_FIREWALL = 18, TAB_SCANNING = 19, TAB_BATTERY = 20, TAB_WG = 21, TAB_RULES = 22, TAB_STATS = 23, TAB_PROBLEMS = 24;
     private int subParent = 0, appsSub = 0; // where a sub-page goes back to; Apps tab: 0 installed, 1 background
     private String riskPkg;
     private org.grove.guard.ui.HistoryPage historyPage;
@@ -201,7 +201,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 String nm = null;
                 try (android.database.Cursor cu = getContentResolver().query(data.getData(), new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
                     if (cu != null && cu.moveToFirst()) { nm = cu.getString(0); if (nm != null && nm.endsWith(".conf")) nm = nm.substring(0, nm.length() - 5); }
-                } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                 wgAdd(nm, bo.toString("UTF-8"));
             } catch (Exception e) { Ui.toast(this, "Couldn't read the file"); }
             return;
@@ -318,7 +318,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 if (android.os.SystemClock.uptimeMillis() - lastTouch < 1500) { App.MAIN.postDelayed(this, 800); return; } // never while you scroll
                 int real = tab;
                 tab = t;
-                try { pages.put(t, buildPage(t)); stale.remove(t); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } finally { tab = real; }
+                try { pages.put(t, buildPage(t)); stale.remove(t); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } finally { tab = real; }
                 App.MAIN.postDelayed(this, 120); // one page per pass: never a long freeze
                 return;
             }
@@ -577,6 +577,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         else if (tab == TAB_BATTERY) buildBattery(col);
         else if (tab == TAB_WG) buildWg(col);
         else if (tab == TAB_STATS) buildStats(col);
+        else if (tab == TAB_PROBLEMS) buildProblems(col);
         else if (tab == TAB_RULES) new org.grove.guard.ui.WebPage(this).buildRules(col);
         else if (tab == 3) { if (activityPage == null) activityPage = new org.grove.guard.ui.ActivityPage(this); activityPage.build(col); }
         else if (tab == TAB_WEB) { if (webPage == null) webPage = new org.grove.guard.ui.WebPage(this); webPage.build(col); }
@@ -659,7 +660,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         checkupRunning = true;
         App.IO.execute(new Runnable() {
             @Override public void run() {
-                try { org.grove.guard.scan.Checkup.run(getApplicationContext()); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                try { org.grove.guard.scan.Checkup.run(getApplicationContext()); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                 checkupRunning = false;
                 runOnUiThread(new Runnable() { @Override public void run() { if (!isFinishing() && (tab == 0 || tab == TAB_CHECKUP)) show(); } });
             }
@@ -833,6 +834,31 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         col.addView(t);
     }
 
+    /** Every failure the app met, grouped by where it happened — nothing is silently ignored. */
+    private void buildProblems(LinearLayout col) {
+        final java.util.List<Object[]> l = Io.problems();
+        col.addView(pageHeader(this, "Problems", l.isEmpty() ? "Nothing has gone wrong" : l.size() + (l.size() == 1 ? " kind of failure" : " kinds of failure") + " recorded"));
+        LinearLayout c = Ui.card(this);
+        if (l.isEmpty()) c.addView(Ui.text(this, "When something fails — a download, a connection, a file — it shows up here with how often and when, so it can be fixed instead of hidden.", 13, p.sub));
+        for (Object[] e : l)
+            c.addView(Ui.item(this, R.drawable.ic_bug, String.valueOf(e[1]), e[0] + " · " + e[2] + (((Integer) e[2]) == 1 ? " time" : " times") + " · last " + Events.ago(this, (Long) e[3]), null, null));
+        col.addView(c);
+        if (l.isEmpty()) return;
+        LinearLayout btns = Ui.row(this);
+        btns.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), 0);
+        btns.addView(Ui.button(this, "Copy report", 1, new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                StringBuilder sb = new StringBuilder("Groveguard problems\n");
+                for (Object[] e : l) sb.append(e[2]).append("× ").append(e[0]).append(" — ").append(e[1]).append('\n');
+                getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("Groveguard problems", sb));
+                Ui.toast(MainActivity.this, "Copied");
+            }
+        }), new LinearLayout.LayoutParams(0, Ui.dp(this, 48), 1));
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, Ui.dp(this, 48), 1); cl.leftMargin = Ui.dp(this, 10);
+        btns.addView(Ui.button(this, "Clear", 0, new View.OnClickListener() { @Override public void onClick(View v) { Io.clearProblems(); show(); } }), cl);
+        col.addView(btns);
+    }
+
     private static void bump(java.util.Map<String, long[]> m, String k) { long[] v = m.get(k); if (v == null) m.put(k, new long[]{1}); else v[0]++; }
 
     /** example.co.uk / ads.tiktok.com → the site a person would name (tiktok.com). */
@@ -866,7 +892,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         for (int i = 0; i < l.size() && i < 8; i++) {
             String name = l.get(i).getKey(); long v = l.get(i).getValue()[0];
             android.graphics.drawable.Drawable ic = null;
-            if (appIcons) { String pk = org.grove.guard.fw.Dns.pkgFor(name); if (pk != null) try { ic = getPackageManager().getApplicationIcon(pk); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } }
+            if (appIcons) { String pk = org.grove.guard.fw.Dns.pkgFor(name); if (pk != null) try { ic = getPackageManager().getApplicationIcon(pk); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } }
             if (ic == null) ic = Ui.badgeDrawable(this, appIcons ? R.drawable.ic_apps : R.drawable.ic_globe, Ui.tone(fam[i % fam.length]));
             rows.add(new org.grove.guard.ui.Charts.Ranked.Row(ic, name, (float) v, nf.format(v), Ui.tone(fam[i % fam.length])[0]));
         }
@@ -904,7 +930,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         c.addView(Ui.badge(this, icon, tn[0], tn[1], 28));
         TextView b = Ui.text(this, big, 18, p.text);
         b.setTypeface(Ui.semibold()); b.setPadding(0, Ui.dp(this, 6), 0, 0); b.setMaxLines(1);
-        try { long v = java.text.NumberFormat.getInstance().parse(big).longValue(); if (String.valueOf(v).length() <= big.replaceAll("[^0-9]", "").length()) Ui.countUp(b, v, ""); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        try { long v = java.text.NumberFormat.getInstance().parse(big).longValue(); if (String.valueOf(v).length() <= big.replaceAll("[^0-9]", "").length()) Ui.countUp(b, v, ""); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         Ui.tilt(c);
         c.addView(b);
         c.addView(Ui.text(this, small, 11.5f, p.sub));
@@ -1251,6 +1277,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 {"DNS settings", "Network", "mode always on stop apps skipping encrypted dns", TAB_DNS},
                 {"Private DNS", "Network", "encrypted dot doh provider adguard cloudflare nextdns", TAB_PDNS},
                 {"DNS provider", "Network › Provider & Private DNS", "adguard cloudflare quad9 google mullvad nextdns custom", TAB_PDNS},
+                {"Problems", "Settings", "problems errors failures log bug report", TAB_PROBLEMS},
                 {"Blocking stats", "Home", "stats statistics graph chart most blocked site app total today week", TAB_STATS},
                 {"Allow & block sites", "Network", "allow block site website domain manual whitelist blacklist my rules", TAB_RULES},
                 {"Block lists", "Network", "hagezi oisd adguard stevenblack lists ads malware gambling social", TAB_DNSLISTS},
@@ -1428,7 +1455,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         for (org.grove.guard.fw.Battery.App a : r.apps) {
             if (n >= 10) break;
             android.graphics.drawable.Drawable ic = null;
-            if (a.pkg != null) try { ic = getPackageManager().getApplicationIcon(a.pkg); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            if (a.pkg != null) try { ic = getPackageManager().getApplicationIcon(a.pkg); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
             int color = a.uid == uid ? Ui.tone(Ui.GREEN)[0] : Ui.tone(fam[n % fam.length])[0];
             rows.add(new org.grove.guard.ui.Charts.Ranked.Row(ic, a.name, (float) a.mah, (a.pct < 1 ? "<1" : String.valueOf(Math.round(a.pct))) + "%", color));
             n++;
@@ -1452,7 +1479,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         final java.util.List<String> labels = new java.util.ArrayList<>();
         final java.util.List<Runnable> acts = new java.util.ArrayList<>();
         if (ci.fix != null) { labels.add("Fix in Settings"); acts.add(new Runnable() { @Override public void run() {
-            try { startActivity(ci.fix); } catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } } } }); }
+            try { startActivity(ci.fix); } catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } } } }); }
         if (!ci.pkgs.isEmpty()) { labels.add("I know these apps — trust some…"); acts.add(new Runnable() { @Override public void run() { trustApps(ci); } }); }
         labels.add(ci.ignored ? "Check this again" : "Ignore this check"); acts.add(new Runnable() { @Override public void run() {
             org.grove.guard.scan.Checkup.toggle(MainActivity.this, org.grove.guard.scan.Checkup.IGNORED_ITEMS, ci.key, !ci.ignored);
@@ -1566,7 +1593,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                             @Override public void run() {
                                 if (err != null) {
                                     Ui.toast(MainActivity.this, err);
-                                    try { startActivity(new Intent(android.provider.Settings.ACTION_VPN_SETTINGS)); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                                    try { startActivity(new Intent(android.provider.Settings.ACTION_VPN_SETTINGS)); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                                 }
                                 show();
                             }
@@ -1770,7 +1797,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             if (other == null || other.isEmpty()) other = "your network's DNS";
             java.util.Set<String> bp = org.grove.guard.fw.Dns.bypass(this);
             java.util.List<android.graphics.drawable.Drawable> bicons = new java.util.ArrayList<>();
-            for (String pk : bp) try { bicons.add(getPackageManager().getApplicationIcon(pk)); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } // not installed
+            for (String pk : bp) try { bicons.add(getPackageManager().getApplicationIcon(pk)); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } // not installed
             int nb = bicons.size();
             long[] dc = Stats.dnsCounts(this);
             String nf = NumberFormat.getInstance().format(dc[0]), nbk = NumberFormat.getInstance().format(dc[1]) + " blocked";
@@ -1788,7 +1815,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                     org.grove.guard.fw.Dns.adoptPrivateDns(MainActivity.this); // keeps your provider: the filter asks it, encrypted
                     if (org.grove.guard.fw.NetStatus.bypassed(MainActivity.this)) {
                         Ui.toast(MainActivity.this, "Set Private DNS to Automatic in Settings → Network → Private DNS. Groveguard still uses your provider.");
-                        try { startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS)); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                        try { startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS)); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                     }
                     show();
                 }

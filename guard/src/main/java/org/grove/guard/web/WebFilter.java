@@ -215,7 +215,7 @@ public final class WebFilter {
                 List<String> inc = new ArrayList<>();
                 while ((line = br.readLine()) != null) if (line.startsWith("!#include ")) inc.add(line.substring(10).trim());
                 for (String i : inc) {
-                    try { text.append('\n').append(fetch(new URI(url).resolve(i).toString(), depth + 1)); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                    try { text.append('\n').append(fetch(new URI(url).resolve(i).toString(), depth + 1)); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                 }
             }
             return text.toString();
@@ -287,7 +287,7 @@ public final class WebFilter {
         int total = 0;
         for (ListInfo l : LISTS) {
             if (!l.adult || !listOn(c, l) || !file(c, l).exists()) continue;
-            try { DomainSet d = DomainSet.load(file(c, l)); sets.add(d); names.add(l.name); total += d.size(); } catch (Throwable ignored) { org.grove.guard.Io.quiet(ignored); }
+            try { DomainSet d = DomainSet.load(file(c, l)); sets.add(d); names.add(l.name); total += d.size(); } catch (Throwable ignored) { org.grove.guard.Io.fail(ignored); }
         }
         adultSets = sets;
         adultNames = names;
@@ -378,7 +378,7 @@ public final class WebFilter {
             URI u = new URI(url);
             host = u.getHost();
             path = (u.getRawPath() == null ? "/" : u.getRawPath()) + (u.getRawQuery() == null ? "" : "?" + u.getRawQuery());
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         if (host == null) return new Verdict(false, "", "");
         host = host.toLowerCase(Locale.ROOT);
         Verdict v = decide(c, host, path, url, pageHost, main);
@@ -557,9 +557,9 @@ public final class WebFilter {
                     try {
                         org.json.JSONObject o = new org.json.JSONObject(line);
                         read.add(new Entry(o.optLong("t"), o.optString("y"), o.optString("h"), o.optString("u"), o.optString("p"), o.optBoolean("b"), o.optString("w"), o.optString("a")));
-                    } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                    } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                 }
-            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
             for (Entry e : read) LOG.addFirst(e); // file is oldest first
             while (LOG.size() > LOG_KEEP) LOG.removeLast();
         }
@@ -585,7 +585,7 @@ public final class WebFilter {
         synchronized (LOG) {
             try (Writer w = new OutputStreamWriter(new FileOutputStream(f, true), "UTF-8")) {
                 for (Entry e : out) w.write(json(e) + "\n");
-            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
             if (f.length() > LOG_KEEP * 2L * 400) { // rewrite with only the newest entries
                 File tmp = new File(f.getPath() + ".tmp");
                 try (Writer w = new OutputStreamWriter(new FileOutputStream(tmp), "UTF-8")) {

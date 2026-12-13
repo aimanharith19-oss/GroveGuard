@@ -149,7 +149,7 @@ public final class Lockdown {
                 int s = part.indexOf('/');
                 String p = s > 0 ? part.substring(0, s) : part;
                 boolean system = false;
-                try { system = (c.getPackageManager().getApplicationInfo(p, 0).flags & ApplicationInfo.FLAG_SYSTEM) != 0; } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                try { system = (c.getPackageManager().getApplicationInfo(p, 0).flags & ApplicationInfo.FLAG_SYSTEM) != 0; } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                 if (system || storeOrOwn(c, p)) keep.add(part); else removed.add(p);
             }
             if (removed.isEmpty()) return null;

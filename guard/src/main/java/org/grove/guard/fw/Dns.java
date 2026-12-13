@@ -291,7 +291,7 @@ public final class Dns {
             if (VpnService.prepare(c) == null) {
                 if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(new Intent(c, Service.class)); else c.startService(new Intent(c, Service.class));
             } else notifyOff(c);
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
     }
 
     private static void notifyOff(Context c) {
@@ -325,7 +325,7 @@ public final class Dns {
                 Prefs.set(c, "dns_always_on", on);
                 return null;
             }
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         Shell.Result r = Shell.run(c, on ? "settings put secure always_on_vpn_app " + c.getPackageName() + "\nsettings put secure always_on_vpn_lockdown 0\n"
                 : "settings delete secure always_on_vpn_app\n");
         if (r != null) Prefs.set(c, "dns_always_on", on);
@@ -390,10 +390,10 @@ public final class Dns {
                         try {
                             JSONObject o = new JSONObject(line);
                             LOG.addFirst(new Entry(o.getLong("t"), o.getString("h"), o.optString("q"), o.optString("a"), o.optBoolean("b"), o.optString("w")));
-                        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                     }
                     while (LOG.size() > KEEP) LOG.removeLast();
-                } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
             }
             return new ArrayList<>(LOG);
         }
@@ -444,7 +444,7 @@ public final class Dns {
                 w.write(o.toString());
                 w.write('\n');
             }
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
     }
 
     // ---------------------------------------------------------------- the VPN
@@ -494,32 +494,33 @@ public final class Dns {
                 }
                 if (warpMode && profile != null) { // your own WireGuard tunnel: its addresses and routes; lookups still filtered here
                     boolean v6ok = false;
-                    for (String a : profile.addresses) { String[] ap = a.split("/"); try { b.addAddress(ap[0], ap.length > 1 ? Integer.parseInt(ap[1]) : (ap[0].contains(":") ? 128 : 32)); if (ap[0].contains(":")) v6ok = true; } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } }
+                    for (String a : profile.addresses) { String[] ap = a.split("/"); try { b.addAddress(ap[0], ap.length > 1 ? Integer.parseInt(ap[1]) : (ap[0].contains(":") ? 128 : 32)); if (ap[0].contains(":")) v6ok = true; } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } }
                     if (profile.allowed.isEmpty()) b.addRoute("0.0.0.0", 0);
-                    for (String r : profile.allowed) { String[] rp = r.split("/"); try { if (rp[0].contains(":") && !v6ok) continue; b.addRoute(rp[0], rp.length > 1 ? Integer.parseInt(rp[1]) : (rp[0].contains(":") ? 128 : 32)); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } }
+                    for (String r : profile.allowed) { String[] rp = r.split("/"); try { if (rp[0].contains(":") && !v6ok) continue; b.addRoute(rp[0], rp.length > 1 ? Integer.parseInt(rp[1]) : (rp[0].contains(":") ? 128 : 32)); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } }
                     b.addDnsServer(V4_DNS);
-                    if (!profile.full()) { try { b.addAddress(V4_ADDR, 32); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } b.addRoute(V4_DNS, 32); } // split tunnel: lookups still come here
+                    if (!profile.full()) { try { b.addAddress(V4_ADDR, 32); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } b.addRoute(V4_DNS, 32); } // split tunnel: lookups still come here
                     b.setMtu(profile.mtu);
                 } else if (warpMode) { // everything goes through Groveguard: lookups are filtered here, the rest is sent through Cloudflare WARP
                     b.addAddress(org.grove.guard.fw.warp.Warp.v4(this), 32);
                     b.addRoute("0.0.0.0", 0);
                     b.addDnsServer(V4_DNS);
                     String v6 = org.grove.guard.fw.warp.Warp.v6(this);
-                    if (v6 != null) try { b.addAddress(v6, 128); b.addRoute("::", 0); b.addDnsServer(V6_DNS); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                    if (v6 != null) try { b.addAddress(v6, 128); b.addRoute("::", 0); b.addDnsServer(V6_DNS); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                     b.setMtu(1280);
                 } else {
                     b.addAddress(V4_ADDR, 32);
                     b.addDnsServer(V4_DNS);
                     b.addRoute(V4_DNS, 32); // only DNS goes through Groveguard; everything else uses the network directly
-                    try { b.addAddress(V6_ADDR, 128); b.addDnsServer(V6_DNS); b.addRoute(V6_DNS, 128); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                    try { b.addAddress(V6_ADDR, 128); b.addDnsServer(V6_DNS); b.addRoute(V6_DNS, 128); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                     b.setMtu(1500);
                 }
                 b.setBlocking(true);
                 // Groveguard stays outside its own filter, except with WARP: then its HTTPS-filter traffic (your browser's) must go
                 // through WARP too. Its encrypted DNS still goes straight out over the real network (see doh), so nothing loops.
-                if (!warpMode) try { b.addDisallowedApplication(getPackageName()); } catch (PackageManager.NameNotFoundException ignored) { org.grove.guard.Io.quiet(ignored); }
+                if (!warpMode) try { b.addDisallowedApplication(getPackageName()); } catch (PackageManager.NameNotFoundException ignored) { org.grove.guard.Io.fail(ignored); }
                 for (String p : bypass(this)) { // apps that skip the filter (e.g. Android Auto), chosen in Settings
-                    try { b.addDisallowedApplication(p); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } // not installed
+                    if (!org.grove.guard.Io.installed(getPackageManager(), p)) continue; // uninstalled since it was chosen
+                    try { b.addDisallowedApplication(p); } catch (PackageManager.NameNotFoundException e) { org.grove.guard.Io.fail(e); }
                 }
                 if (Build.VERSION.SDK_INT >= 29) b.setMetered(false);
                 if (Build.VERSION.SDK_INT >= 29 && org.grove.guard.web.HttpsProxy.enabled(this)) { // HTTPS filtering: browsers send web requests through Groveguard's local proxy
@@ -550,7 +551,7 @@ public final class Dns {
             try {
                 getContentResolver().registerContentObserver(Settings.Global.getUriFor("private_dns_mode"), false, pdnsWatch);
                 getContentResolver().registerContentObserver(Settings.Global.getUriFor("private_dns_specifier"), false, pdnsWatch);
-            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         }
 
         private android.database.ContentObserver pdnsWatch;
@@ -570,9 +571,9 @@ public final class Dns {
             App.MAIN.removeCallbacks(dailyLists);
             if (wg != null) { wg.close(); wg = null; }
             tunOut = null;
-            try { if (pdnsWatch != null) getContentResolver().unregisterContentObserver(pdnsWatch); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            try { if (pdnsWatch != null) getContentResolver().unregisterContentObserver(pdnsWatch); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
             pdnsWatch = null;
-            try { if (tun != null) tun.close(); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            try { if (tun != null) tun.close(); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
             tun = null;
             start();
         }
@@ -580,7 +581,7 @@ public final class Dns {
         private void shutdown() {
             boolean current = instance == this || instance == null; // a restart may already have the new filter running: leave its proxy alone
             if (current) org.grove.guard.web.HttpsProxy.stop();
-            try { if (pdnsWatch != null) getContentResolver().unregisterContentObserver(pdnsWatch); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            try { if (pdnsWatch != null) getContentResolver().unregisterContentObserver(pdnsWatch); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
             pdnsWatch = null;
             stop = true;
             App.MAIN.removeCallbacks(dailyLists);
@@ -588,7 +589,7 @@ public final class Dns {
             if (wg != null) { wg.close(); wg = null; }
             tunOut = null;
             if (instance == this) instance = null;
-            try { if (tun != null) tun.close(); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            try { if (tun != null) tun.close(); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
             tun = null;
             pool.shutdownNow();
             synchronized (LOG) { flush(this); }
@@ -611,7 +612,7 @@ public final class Dns {
                     warpOff = false; warpProblem = null;
                     if (org.grove.guard.fw.warp.Warp.on(Service.this) || org.grove.guard.fw.warp.Profiles.activeName(Service.this) != null) { rebuild(); return; }
                 }
-                try { setUnderlyingNetworks(n == null ? null : new android.net.Network[]{n}); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } // tells Android which network the VPN rides on
+                try { setUnderlyingNetworks(n == null ? null : new android.net.Network[]{n}); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } // tells Android which network the VPN rides on
                 org.grove.guard.fw.warp.WireGuard w = wg;
                 if (w != null && n != null) { android.util.Log.i("GroveWARP", "network changed: reconnecting"); w.networkChanged(n); }
             }
@@ -630,11 +631,11 @@ public final class Dns {
                     @Override public void onCapabilitiesChanged(android.net.Network n, android.net.NetworkCapabilities c) { poke(); }
                 };
                 cm.registerNetworkCallback(req, netWatch);
-            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         }
 
         private void unwatchNetwork() {
-            try { if (netWatch != null) getSystemService(android.net.ConnectivityManager.class).unregisterNetworkCallback(netWatch); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            try { if (netWatch != null) getSystemService(android.net.ConnectivityManager.class).unregisterNetworkCallback(netWatch); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
             netWatch = null;
             App.MAIN.removeCallbacks(onNetChange);
         }
@@ -670,7 +671,7 @@ public final class Dns {
                     @Override public void packet(byte[] b, int off, int len) {
                         if (warpDnsReply(b, off, len)) return;
                         FileOutputStream o = tunOut;
-                        if (o != null) try { synchronized (o) { o.write(b, off, len); } } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                        if (o != null) try { synchronized (o) { o.write(b, off, len); } } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                     }
                 };
                 if (pf != null) {
@@ -685,7 +686,7 @@ public final class Dns {
                             @Override public void packet(byte[] b, int off, int len) {
                                 if (warpDnsReply(b, off, len)) return;
                                 FileOutputStream o = tunOut;
-                                if (o != null) try { synchronized (o) { o.write(b, off, len); } } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                                if (o != null) try { synchronized (o) { o.write(b, off, len); } } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                             }
                         }, new org.grove.guard.fw.warp.WireGuard.Protector() {
                             @Override public void protect(java.net.DatagramSocket s) { Service.this.protect(s); }
@@ -747,7 +748,7 @@ public final class Dns {
                 empty = 0;
                 if (warpMode && !isDns(buf, n)) { org.grove.guard.fw.warp.WireGuard w = wg; if (w != null) w.send(buf, 0, n); continue; } // through WARP, in order
                 final byte[] pkt = java.util.Arrays.copyOf(buf, n);
-                try { pool.execute(new Runnable() { @Override public void run() { handle(pkt, out); } }); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                try { pool.execute(new Runnable() { @Override public void run() { handle(pkt, out); } }); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
             }
         }
 
@@ -769,7 +770,7 @@ public final class Dns {
                 byte[] answer = resolve(q, host, type, app);
                 byte[] reply = ver == 4 ? wrap4(p, ipHdr, answer) : wrap6(p, answer);
                 synchronized (out) { out.write(reply); }
-            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         }
 
         /** One lookup through the provider and the filter (counted and logged). Returns the answer to give back. */
@@ -837,13 +838,13 @@ public final class Dns {
                     int type = ((m[i] & 0xFF) << 8) | (m[i + 1] & 0xFF);
                     int len = ((m[i + 8] & 0xFF) << 8) | (m[i + 9] & 0xFF);
                     int d = i + 10;
-                    if ((type == 1 && len == 4) || (type == 28 && len == 16)) try { a.addrs.add(java.net.InetAddress.getByAddress(java.util.Arrays.copyOfRange(m, d, d + len))); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                    if ((type == 1 && len == 4) || (type == 28 && len == 16)) try { a.addrs.add(java.net.InetAddress.getByAddress(java.util.Arrays.copyOfRange(m, d, d + len))); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                     if (type == 5) a.cnames.add(readName(m, d).toLowerCase(Locale.ROOT));
                     else if (type == 1 && len == 4 && m[d] == 0 && m[d + 1] == 0 && m[d + 2] == 0 && m[d + 3] == 0) a.sinkholed = true;
                     else if (type == 28 && len == 16) { boolean z = true; for (int j = 0; j < 16; j++) if (m[d + j] != 0) z = false; if (z) a.sinkholed = true; }
                     i = d + len;
                 }
-            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
             return a;
         }
 
@@ -934,7 +935,7 @@ public final class Dns {
                 int[] v = {1, 3600, 600, 86400, 300};      // serial, refresh, retry, expire, minimum
                 for (int x : v) { r[i++] = (byte) (x >> 24); r[i++] = (byte) (x >> 16); r[i++] = (byte) (x >> 8); r[i++] = (byte) x; }
                 return r;
-            } catch (Exception e) { /* odd question: plain NXDOMAIN below */ org.grove.guard.Io.quiet(e); }
+            } catch (Exception e) { /* odd question: plain NXDOMAIN below */ org.grove.guard.Io.fail(e); }
             byte[] r = q.clone();
             r[2] = (byte) (0x80 | (q[2] & 0x79)); // QR=1, keep opcode + RD
             r[3] = (byte) 0x83;                    // RA=1, rcode 3
@@ -991,7 +992,7 @@ public final class Dns {
             int dport = ((b[off + h + 2] & 0xFF) << 8) | (b[off + h + 3] & 0xFF);
             java.util.concurrent.ArrayBlockingQueue<byte[]> box = warpDns.get(dport);
             if (box == null) return false;
-            if (!box.offer(java.util.Arrays.copyOfRange(b, off + h + 8, off + len))) org.grove.guard.Io.quiet(new IllegalStateException("WARP DNS reply dropped: nobody waiting"));
+            if (!box.offer(java.util.Arrays.copyOfRange(b, off + h + 8, off + len))) org.grove.guard.Io.fail(new IllegalStateException("WARP DNS reply dropped: nobody waiting"));
             return true;
         }
 
@@ -1031,7 +1032,7 @@ public final class Dns {
                             + (nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ? 3 : nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) ? 2 : 1);
                     if (score > best) { best = score; found = n; }
                 }
-            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
             under = found; underAt = now;
             return found;
         }

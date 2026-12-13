@@ -63,7 +63,7 @@ public final class WebHistory {
                         w.write(new JSONObject().put("t", t).put("h", host).put("u", url.length() > 2000 ? url.substring(0, 2000) : url)
                                 .put("b", blocked).put("w", why == null ? "" : why).put("a", app == null ? "" : app).toString());
                         w.write('\n');
-                    } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                    } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                     if (file(c).length() > MAX * 260L) trim(c);
                 }
                 WebFilter.changed();
@@ -89,7 +89,7 @@ public final class WebHistory {
                     w.write(new JSONObject().put("t", v.time).put("h", v.host).put("u", v.url).put("b", v.blocked).put("w", v.why).put("a", v.app).toString());
                     w.write('\n');
                 }
-            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
             if (file(c).length() > MAX * 260L) trim(c);
         }
         WebFilter.changed();
@@ -107,9 +107,9 @@ public final class WebHistory {
                     try {
                         JSONObject o = new JSONObject(line);
                         out.add(new Visit(o.optLong("t"), o.optString("h"), o.optString("u"), o.optBoolean("b"), o.optString("w"), o.optString("a")));
-                    } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                    } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                 }
-            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         }
         Collections.sort(out, new java.util.Comparator<Visit>() {
             @Override public int compare(Visit x, Visit y) { return Long.compare(y.time, x.time); }

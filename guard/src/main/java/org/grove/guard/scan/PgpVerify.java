@@ -80,7 +80,7 @@ public final class PgpVerify {
                         int n;
                         while ((n = in.read(buf)) > 0) s.update(buf, 0, n);
                     }
-                    try { if (s.verify()) return true; } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+                    try { if (s.verify()) return true; } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                 }
             }
             return false;
@@ -135,7 +135,7 @@ public final class PgpVerify {
                     return ((b[q + 1] & 0xFFL) << 24) | ((b[q + 2] & 0xFFL) << 16) | ((b[q + 3] & 0xFFL) << 8) | (b[q + 4] & 0xFFL);
                 q += l;
             }
-        } catch (java.io.IOException | RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (java.io.IOException | RuntimeException ignored) { org.grove.guard.Io.fail(ignored); }
         return -1;
     }
 
@@ -147,7 +147,7 @@ public final class PgpVerify {
     static byte[] pinnedRing(byte[] keyFile, String fingerprint) {
         try {
             for (Ring r : rings(keyFile)) if (fingerprint.equals(r.fingerprint)) return r.raw.toByteArray();
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         return null;
     }
 

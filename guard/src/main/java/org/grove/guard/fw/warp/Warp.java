@@ -54,8 +54,8 @@ public final class Warp {
         java.util.List<InetAddress> hosts = new java.util.ArrayList<>();
         String ep = Prefs.str(c, EP, "engage.cloudflareclient.com:2408");
         int k = ep.lastIndexOf(':');
-        try { for (InetAddress a : InetAddress.getAllByName(k > 0 ? ep.substring(0, k) : ep)) if (a instanceof java.net.Inet4Address) hosts.add(a); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
-        for (String ip : new String[]{"162.159.192.1", "162.159.193.10", "188.114.97.1"}) try { InetAddress a = InetAddress.getByName(ip); if (!hosts.contains(a)) hosts.add(a); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        try { for (InetAddress a : InetAddress.getAllByName(k > 0 ? ep.substring(0, k) : ep)) if (a instanceof java.net.Inet4Address) hosts.add(a); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
+        for (String ip : new String[]{"162.159.192.1", "162.159.193.10", "188.114.97.1"}) try { InetAddress a = InetAddress.getByName(ip); if (!hosts.contains(a)) hosts.add(a); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         java.util.List<InetSocketAddress> out = new java.util.ArrayList<>();
         for (int port : PORTS) for (InetAddress h : hosts) out.add(new InetSocketAddress(h, port));
         // last working one first
@@ -115,7 +115,7 @@ public final class Warp {
         String id = Prefs.str(c, ID, ""), tok = Prefs.str(c, TOKEN, "");
         JSONObject a = call("GET", "/reg/" + id + "/account", tok, null);
         SharedPreferences.Editor e = Prefs.sp(c).edit().putBoolean(PLUS, a.optBoolean("warp_plus", false) && !"free".equals(a.optString("account_type", "free"))).putString(TYPE, a.optString("account_type", "free"));
-        try { saveConfig(e, call("GET", "/reg/" + id, tok, null).getJSONObject("config")); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        try { saveConfig(e, call("GET", "/reg/" + id, tok, null).getJSONObject("config")); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         e.apply();
     }
 

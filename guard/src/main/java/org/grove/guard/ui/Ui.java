@@ -585,7 +585,7 @@ public final class Ui {
                     parent.addView(bar, bl);
                 }
             }
-        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
     }
 
     public static void confirm(Context c, String title, String msg, String yes, final Runnable r) {

@@ -104,7 +104,7 @@ public final class Shell {
         } catch (Exception e) {
             return null;
         } finally {
-            if (p != null) try { p.getOutputStream().close(); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            if (p != null) try { p.getOutputStream().close(); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         }
     }
 

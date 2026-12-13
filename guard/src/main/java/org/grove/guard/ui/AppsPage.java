@@ -135,7 +135,7 @@ public class AppsPage extends AppListPage {
 
     private void confirm(final Row r, final String action) {
         if ("info".equals(action)) {
-            try { a.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + r.pkg))); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
+            try { a.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + r.pkg))); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
             return;
         }
         if ("uninstaller".equals(action)) { // the uninstaller: keep data, all users, archive
