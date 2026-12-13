@@ -57,7 +57,7 @@ public final class Stats {
         if (daily.isEmpty() && blockedToday > 0) daily.put(day, blockedToday); // first run with day history: start from today's count
         String hs = s.getString("hours", "");
         String[] hp = hs.split(",");
-        for (int i = 0; i < 24 && i < hp.length; i++) try { hours[i] = Long.parseLong(hp[i]); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
+        for (int i = 0; i < 24 && i < hp.length; i++) if (hp[i].matches("\\d+")) hours[i] = Long.parseLong(hp[i]); // nothing saved yet = ""
         roll();
     }
 

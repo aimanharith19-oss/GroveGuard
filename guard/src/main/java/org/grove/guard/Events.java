@@ -77,7 +77,7 @@ public final class Events {
     private static void load() {
         if (loaded) return;
         loaded = true;
-        try (FileInputStream in = new FileInputStream(file())) {
+        if (file().exists()) try (FileInputStream in = new FileInputStream(file())) { // first run: nothing saved yet
             byte[] b = new byte[(int) file().length()];
             int off = 0, n;
             while (off < b.length && (n = in.read(b, off, b.length - off)) > 0) off += n;

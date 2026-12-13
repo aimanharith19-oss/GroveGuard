@@ -16,6 +16,8 @@ adb shell svc wifi disable; sleep 15; adb shell svc wifi enable; sleep 25; web
 adb shell am start -n org.grove.guard/.MainActivity --ei tab 12 --ei warp 0; sleep 3
 adb shell am start -n org.grove.guard/.MainActivity --ei tab 12 --ei dns_mode 0; sleep 4
 adb shell am start -n org.grove.guard/.MainActivity --ei tab 12 --ei dns_mode 1; sleep 30; web
+adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "http://example.com/login" -n org.grove.guard/.CheckActivity; sleep 8
+adb push "$(ls -v apk/Groveguard-*.apk | tail -1)" /sdcard/Download/test.apk; sleep 15
 adb shell am start -n org.grove.guard/.MainActivity --ei tab 24; sleep 4; shot problems
 adb shell input keyevent KEYCODE_HOME; sleep 10
 adb logcat -d -s GroveFail:W | grep GroveFail | sed 's/^.*GroveFail: //' | sort | uniq -c | sort -rn > fails.txt; echo "-- FAILURES" >> lists.txt; cat fails.txt >> lists.txt

@@ -384,7 +384,7 @@ public final class Dns {
         synchronized (LOG) {
             if (!logLoaded) {
                 logLoaded = true;
-                try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(new FileInputStream(logFile(c)), StandardCharsets.UTF_8))) {
+                if (logFile(c).exists()) try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(new FileInputStream(logFile(c)), StandardCharsets.UTF_8))) {
                     String line;
                     while ((line = r.readLine()) != null) {
                         try {
