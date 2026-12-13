@@ -1,0 +1,14 @@
+The following classes needed for analysis were missing:
+  org.bouncycastle.openpgp.PGPSignature
+  org.bouncycastle.openpgp.PGPObjectFactory
+  org.bouncycastle.openpgp.PGPSignatureList
+  org.bouncycastle.openpgp.operator.KeyFingerPrintCalculator
+  org.bouncycastle.openpgp.PGPPublicKey
+  org.bouncycastle.openpgp.operator.PGPContentVerifierBuilderProvider
+  org.bouncycastle.openpgp.PGPPublicKeyRingCollection
+  org.bouncycastle.openpgp.PGPPublicKeyRing
+  org.bouncycastle.openpgp.operator.bc.BcKeyFingerprintCalculator
+  org.bouncycastle.openpgp.operator.bc.BcPGPContentVerifierBuilderProvider
+  org.bouncycastle.openpgp.PGPUtil
+  java.rmi.Remote
+  java.util.Arrays$ArrayList
