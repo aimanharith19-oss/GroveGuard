@@ -115,7 +115,7 @@ public final class VirusTotal {
                 r.names = sb.toString();
             }
             return r;
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
             return null;
         } finally {
             if (con != null) con.disconnect();
