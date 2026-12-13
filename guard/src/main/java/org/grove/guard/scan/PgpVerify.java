@@ -135,7 +135,7 @@ public final class PgpVerify {
                     return ((b[q + 1] & 0xFFL) << 24) | ((b[q + 2] & 0xFFL) << 16) | ((b[q + 3] & 0xFFL) << 8) | (b[q + 4] & 0xFFL);
                 q += l;
             }
-        } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (java.io.IOException | RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
         return -1;
     }
 
