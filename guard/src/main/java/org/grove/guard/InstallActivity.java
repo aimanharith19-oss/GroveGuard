@@ -174,7 +174,7 @@ public class InstallActivity extends Activity {
             if (info.applicationInfo != null) { info.applicationInfo.sourceDir = baseApk.getAbsolutePath(); info.applicationInfo.publicSourceDir = baseApk.getAbsolutePath(); }
             runOnUiThread(new Runnable() { @Override public void run() { status("Checking it for malware…"); } });
             check();
-        } catch (final RuntimeException | java.io.IOException e) {
+        } catch (final Exception e) {
             // can't read it here (unusual format): let the installer try; it shows its own errors
             runOnUiThread(new Runnable() { @Override public void run() { next(true); } });
         }

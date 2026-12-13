@@ -203,7 +203,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                     if (cu != null && cu.moveToFirst()) { nm = cu.getString(0); if (nm != null && nm.endsWith(".conf")) nm = nm.substring(0, nm.length() - 5); }
                 } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
                 wgAdd(nm, bo.toString("UTF-8"));
-            } catch (RuntimeException e) { Ui.toast(this, "Couldn't read the file"); }
+            } catch (Exception e) { Ui.toast(this, "Couldn't read the file"); }
             return;
         }
         if (req == REQ_ADMIN) { if (Admin.on(this)) Ui.toast(this, "Uninstall protection on"); show(); return; }

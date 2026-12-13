@@ -101,7 +101,7 @@ public final class Shell {
             }
             if (!p.waitFor(60, TimeUnit.SECONDS)) { p.destroy(); return new Result(-1, o.toString("UTF-8")); }
             return new Result(p.exitValue(), o.toString("UTF-8"));
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
             return null;
         } finally {
             if (p != null) try { p.getOutputStream().close(); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }

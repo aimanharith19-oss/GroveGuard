@@ -132,7 +132,7 @@ public final class HttpsProxy {
             } else {
                 plain(c, cl, h);
             }
-        } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); } finally {
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } finally {
             close(cl); close(up);
         }
     }
@@ -411,7 +411,7 @@ public final class HttpsProxy {
             InputStream in = from.getInputStream(); OutputStream out = to.getOutputStream();
             byte[] buf = new byte[16384]; int n;
             while ((n = in.read(buf)) > 0) { out.write(buf, 0, n); out.flush(); BYTES.addAndGet(n); }
-        } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); } finally { try { to.shutdownOutput(); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } finally { try { to.shutdownOutput(); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } }
     }
 
     /** Connects using a lookup through Groveguard's filter (Groveguard is outside its own VPN). */

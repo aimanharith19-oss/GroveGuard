@@ -116,7 +116,7 @@ public final class WireGuard {
             if (net != null) try { net.bindSocket(n); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); } // pinned to the network that works
             sock = n;
             old.close(); // the receive loop picks up the new socket
-        } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         // Like WireGuard's roaming: keep the session and just say hello from the new network (a keepalive).
         // Cloudflare ignores a new handshake that comes soon after the last one, so forcing one here cut the internet.
         status = "Reconnecting";

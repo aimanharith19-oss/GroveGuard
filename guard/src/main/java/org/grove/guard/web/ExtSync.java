@@ -85,7 +85,7 @@ public final class ExtSync {
             }, "ext-sync");
             t.setDaemon(true);
             t.start();
-        } catch (RuntimeException e) { server = null; }
+        } catch (Exception e) { server = null; }
     } }
 
     public static void stop() { synchronized (CLASS_LOCK) {

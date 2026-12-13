@@ -393,7 +393,7 @@ public final class Dns {
                         } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
                     }
                     while (LOG.size() > KEEP) LOG.removeLast();
-                } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
+                } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
             }
             return new ArrayList<>(LOG);
         }
@@ -444,7 +444,7 @@ public final class Dns {
                 w.write(o.toString());
                 w.write('\n');
             }
-        } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
     }
 
     // ---------------------------------------------------------------- the VPN
@@ -528,7 +528,7 @@ public final class Dns {
                 }
                 tun = b.establish();
                 if (tun == null) { Events.add(Events.ERROR, "DNS filter couldn't start", "Allow Groveguard's VPN connection and try again."); stopSelf(); return; }
-            } catch (RuntimeException e) {
+            } catch (Exception e) {
                 Events.add(Events.ERROR, "DNS filter couldn't start", String.valueOf(e.getMessage()));
                 stopSelf();
                 return;
@@ -769,7 +769,7 @@ public final class Dns {
                 byte[] answer = resolve(q, host, type, app);
                 byte[] reply = ver == 4 ? wrap4(p, ipHdr, answer) : wrap6(p, answer);
                 synchronized (out) { out.write(reply); }
-            } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
+            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         }
 
         /** One lookup through the provider and the filter (counted and logged). Returns the answer to give back. */
@@ -843,7 +843,7 @@ public final class Dns {
                     else if (type == 28 && len == 16) { boolean z = true; for (int j = 0; j < 16; j++) if (m[d + j] != 0) z = false; if (z) a.sinkholed = true; }
                     i = d + len;
                 }
-            } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
+            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
             return a;
         }
 
@@ -934,7 +934,7 @@ public final class Dns {
                 int[] v = {1, 3600, 600, 86400, 300};      // serial, refresh, retry, expire, minimum
                 for (int x : v) { r[i++] = (byte) (x >> 24); r[i++] = (byte) (x >> 16); r[i++] = (byte) (x >> 8); r[i++] = (byte) x; }
                 return r;
-            } catch (RuntimeException e) { /* odd question: plain NXDOMAIN below */ org.grove.guard.Io.quiet(e); }
+            } catch (Exception e) { /* odd question: plain NXDOMAIN below */ org.grove.guard.Io.quiet(e); }
             byte[] r = q.clone();
             r[2] = (byte) (0x80 | (q[2] & 0x79)); // QR=1, keep opcode + RD
             r[3] = (byte) 0x83;                    // RA=1, rcode 3
@@ -980,7 +980,7 @@ public final class Dns {
                 byte[] a = box.poll(2500, java.util.concurrent.TimeUnit.MILLISECONDS);
                 warpDns.remove(sport);
                 return a;
-            } catch (RuntimeException e) { return null; }
+            } catch (Exception e) { return null; }
         }
 
         /** A packet from WARP: if it answers one of our lookups, take it (true); otherwise it's for an app. */
@@ -1058,7 +1058,7 @@ public final class Dns {
                 byte[] a = o.toByteArray();
                 if (a.length >= 2) { a[0] = q[0]; a[1] = q[1]; } // same ID as the question
                 return a;
-            } catch (RuntimeException e) {
+            } catch (Exception e) {
                 return null;
             } finally {
                 if (con != null) con.disconnect();

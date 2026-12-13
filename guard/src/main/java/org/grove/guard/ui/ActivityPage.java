@@ -106,7 +106,7 @@ public class ActivityPage {
                     rows.add(r);
                 } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
             }
-        } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
     }
 
     /** Brings in the newest NextDNS log in the background and refreshes if anything came in. */

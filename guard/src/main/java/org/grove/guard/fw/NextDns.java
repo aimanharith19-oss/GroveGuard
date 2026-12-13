@@ -138,7 +138,7 @@ public final class NextDns {
         if (lines.isEmpty()) return 0;
         File f = logFile(c);
         List<String> all = new ArrayList<>();
-        if (f.exists()) try (BufferedReader br = new BufferedReader(new FileReader(f))) { String l; while ((l = br.readLine()) != null) if (!l.isEmpty()) all.add(l); } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
+        if (f.exists()) try (BufferedReader br = new BufferedReader(new FileReader(f))) { String l; while ((l = br.readLine()) != null) if (!l.isEmpty()) all.add(l); } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         all.addAll(lines);
         if (all.size() > KEEP) all = all.subList(all.size() - KEEP, all.size());
         try (FileWriter w = new FileWriter(f)) { for (String l : all) { w.write(l); w.write('\n'); } } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }

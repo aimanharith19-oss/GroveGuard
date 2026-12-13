@@ -187,7 +187,7 @@ public final class Detect {
                 t.notifId = o.optInt("nid");
                 threats.add(t);
             }
-        } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
     }
 
     private static void save() {
@@ -202,6 +202,6 @@ public final class Detect {
             File tmp = new File(App.ctx().getFilesDir(), "threats.json.tmp");
             try (FileOutputStream out = new FileOutputStream(tmp)) { out.write(a.toString().getBytes(StandardCharsets.UTF_8)); }
             if (!tmp.renameTo(file())) org.grove.guard.Io.delete(tmp);
-        } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
     }
 }

@@ -86,7 +86,7 @@ public final class Events {
                 JSONObject o = a.getJSONObject(i);
                 list.add(new Event(o.optLong("t"), o.optString("k"), o.optString("ti"), o.optString("d")));
             }
-        } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
     }
 
     private static void save() {
@@ -98,7 +98,7 @@ public final class Events {
             File tmp = new File(App.ctx().getFilesDir(), "events.json.tmp");
             try (FileOutputStream out = new FileOutputStream(tmp)) { out.write(a.toString().getBytes(StandardCharsets.UTF_8)); }
             if (!tmp.renameTo(file())) org.grove.guard.Io.delete(tmp);
-        } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
+        } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
     }
 
     /** Short "5 min ago" style time. */

@@ -308,7 +308,7 @@ public final class WebFilter {
                 AdRules one = new AdRules();
                 try (BufferedReader br = new BufferedReader(new InputStreamReader(new GZIPInputStream(new FileInputStream(file(c, l))), "UTF-8"))) {
                     one.readCompact(br);
-                } catch (RuntimeException ignored) { continue; }
+                } catch (Exception ignored) { continue; }
                 r.merge(one);
             }
             rules = r;
@@ -462,7 +462,7 @@ public final class WebFilter {
                     String line;
                     while ((line = br.readLine()) != null) { if (!line.startsWith("if (typeof module")) sb.append(line).append('\n'); }
                     scriptletLib = sb.toString();
-                } catch (RuntimeException e) { return null; }
+                } catch (Exception e) { return null; }
             }
         }
         return "(function(){" + scriptletLib + "\ngroveScriptlets(" + list + ");})();";
@@ -559,7 +559,7 @@ public final class WebFilter {
                         read.add(new Entry(o.optLong("t"), o.optString("y"), o.optString("h"), o.optString("u"), o.optString("p"), o.optBoolean("b"), o.optString("w"), o.optString("a")));
                     } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
                 }
-            } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
+            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
             for (Entry e : read) LOG.addFirst(e); // file is oldest first
             while (LOG.size() > LOG_KEEP) LOG.removeLast();
         }
@@ -585,7 +585,7 @@ public final class WebFilter {
         synchronized (LOG) {
             try (Writer w = new OutputStreamWriter(new FileOutputStream(f, true), "UTF-8")) {
                 for (Entry e : out) w.write(json(e) + "\n");
-            } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
+            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
             if (f.length() > LOG_KEEP * 2L * 400) { // rewrite with only the newest entries
                 File tmp = new File(f.getPath() + ".tmp");
                 try (Writer w = new OutputStreamWriter(new FileOutputStream(tmp), "UTF-8")) {

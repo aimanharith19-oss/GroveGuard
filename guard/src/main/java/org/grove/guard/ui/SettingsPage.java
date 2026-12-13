@@ -408,7 +408,7 @@ public class SettingsPage {
             try (FileOutputStream o = new FileOutputStream(new File(dir, "GroveGuard-" + names[i] + "-Test-" + r + ".txt"))) {
                 o.write(content[i].getBytes(StandardCharsets.UTF_8));
                 ok++;
-            } catch (RuntimeException ignored) { org.grove.guard.Io.quiet(ignored); }
+            } catch (Exception ignored) { org.grove.guard.Io.quiet(ignored); }
         }
         Ui.toast(a, ok == 3 ? "Wrote 3 test files to Download — expect 3 alerts" : "Couldn't write the test files");
     }
