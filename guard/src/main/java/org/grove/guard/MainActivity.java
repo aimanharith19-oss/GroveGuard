@@ -58,7 +58,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     private TextView appLabel;
     private LinearLayout menu;         // expanded app-bar menu
     private int shownTab = -1;
-    private volatile int tab;
+    private int tab; // UI thread only
     private FirewallPage firewallPage;
     private org.grove.guard.ui.BackgroundPage backgroundPage;
     private org.grove.guard.ui.AppsPage appsPage;

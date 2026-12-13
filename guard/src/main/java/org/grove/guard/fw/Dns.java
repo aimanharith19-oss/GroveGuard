@@ -652,7 +652,7 @@ public final class Dns {
             }
         };
 
-        private boolean warpMode;
+        private volatile boolean warpMode; // read by the tunnel thread
         /** Your own WireGuard profile when one is on (instead of WARP), or null. */
         private org.grove.guard.fw.warp.Profiles.Profile profile;
         volatile org.grove.guard.fw.warp.WireGuard wg;
@@ -991,7 +991,7 @@ public final class Dns {
             int dport = ((b[off + h + 2] & 0xFF) << 8) | (b[off + h + 3] & 0xFF);
             java.util.concurrent.ArrayBlockingQueue<byte[]> box = warpDns.get(dport);
             if (box == null) return false;
-            box.offer(java.util.Arrays.copyOfRange(b, off + h + 8, off + len));
+            if (!box.offer(java.util.Arrays.copyOfRange(b, off + h + 8, off + len))) org.grove.guard.Io.quiet(new IllegalStateException("WARP DNS reply dropped: nobody waiting"));
             return true;
         }
 

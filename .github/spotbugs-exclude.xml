@@ -11,4 +11,8 @@
   <Match><Class name="org.grove.guard.fw.Dns$Service"/><Method name="loop"/><Bug pattern="OBL_UNSATISFIED_OBLIGATION,OS_OPEN_STREAM"/></Match>
   <!-- The restart timer is only read and written on the main thread. -->
   <Match><Class name="org.grove.guard.fw.Dns"/><Method name="restartSoon"/><Bug pattern="LI_LAZY_INIT_UPDATE_STATIC"/></Match>
+  <!-- Broad catches are deliberate: a network, file or JSON failure and an unexpected runtime error both fall back the same safe way (filter keeps running). -->
+  <Match><Bug pattern="REC_CATCH_EXCEPTION"/></Match>
+  <!-- List rows use Boolean as three states: on, off, or no switch at all (null). -->
+  <Match><Method name="rowSwitch"/><Bug pattern="NP_BOOLEAN_RETURN_NULL"/></Match>
 </FindBugsFilter>

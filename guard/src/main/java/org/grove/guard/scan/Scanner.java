@@ -254,7 +254,7 @@ public final class Scanner {
         org.grove.guard.App.IO.execute(new Runnable() {
             @Override public void run() {
                 long t;
-                try { t = c.getPackageManager().getPackageInfo(pkg, 0).lastUpdateTime; } catch (Exception e) { return; }
+                try { t = c.getPackageManager().getPackageInfo(pkg, 0).lastUpdateTime; } catch (Exception e) { org.grove.guard.Io.quiet(e); return; } // uninstalled meanwhile
                 synchronized (afterDone) { Long d = afterDone.get(pkg); if (d != null && d == t) return; afterDone.put(pkg, t); }
                 boolean fresh;
                 try { android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(pkg, 0); fresh = pi.firstInstallTime == pi.lastUpdateTime; } catch (Exception e) { fresh = false; }
