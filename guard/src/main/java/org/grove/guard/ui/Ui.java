@@ -325,7 +325,7 @@ public final class Ui {
         else if (n.matches(".*(globe|wifi|dns|net|cloud|link|web|vpn|world|signal).*")) f = BLUE;
         else if (n.matches(".*(batt|bolt|warn|bell|clock|history|time|alert|notif|update|refresh).*")) f = ORANGE;
         else if (n.matches(".*(shield|check|scan|safe|ok|guard).*")) f = GREEN;
-        else f = Math.abs(n.hashCode()) % 5;
+        else f = Math.floorMod(n.hashCode(), 5); // Math.abs(MIN_VALUE) stays negative
         return tone(f);
     }
 

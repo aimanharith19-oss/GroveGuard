@@ -167,7 +167,7 @@ public final class PrivateDns {
             if (nc == null || !nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return null;
             WifiInfo wi = c.getApplicationContext().getSystemService(WifiManager.class).getConnectionInfo();
             String s = wi == null ? null : wi.getSSID();
-            if (s == null || s.equals(WifiManager.UNKNOWN_SSID) || s.equals("<unknown ssid>")) return null;
+            if (s == null || s.equals(WifiManager.UNKNOWN_SSID)) return null;
             if (s.length() > 1 && s.startsWith("\"") && s.endsWith("\"")) s = s.substring(1, s.length() - 1);
             return s;
         } catch (Exception e) { return null; }

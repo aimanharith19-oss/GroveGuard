@@ -214,6 +214,10 @@ public final class Dns {
     public static void setBypass(Context ctx, java.util.Set<String> pkgs) {
         final Context c = ctx.getApplicationContext();
         Prefs.set(c, BYPASS, pkgs);
+        App.MAIN.post(new Runnable() { @Override public void run() { restartSoon(c); } }); // the timer is only touched on the main thread
+    }
+
+    private static void restartSoon(final Context c) {
         if (pendingRestart != null) App.MAIN.removeCallbacks(pendingRestart);
         pendingRestart = new Runnable() { @Override public void run() { pendingRestart = null; restart(c); } };
         App.MAIN.postDelayed(pendingRestart, 1200);
@@ -345,11 +349,11 @@ public final class Dns {
     private static boolean logLoaded;
     private static int sinceFlush;
     private static long lastFlush = System.currentTimeMillis();
-    private static long queries, blockedTotal;
+    private static final java.util.concurrent.atomic.AtomicLong queries = new java.util.concurrent.atomic.AtomicLong(), blockedTotal = new java.util.concurrent.atomic.AtomicLong();
 
-    public static long queries() { return queries; }
+    public static long queries() { return queries.get(); }
 
-    public static long blocked() { return blockedTotal; }
+    public static long blocked() { return blockedTotal.get(); }
 
     private static File logFile(Context c) { return new File(c.getFilesDir(), "dns-log.jsonl"); }
 
@@ -772,7 +776,7 @@ public final class Dns {
         byte[] resolve(byte[] q, String host, String type, String app) {
                 // 1. ask your DNS provider first (its own blocking applies), 2. then Groveguard's filter checks the
                 //    name and every name the answer points to (trackers hidden behind a CNAME)
-                queries++; lastQuery = System.currentTimeMillis();
+                queries.incrementAndGet(); lastQuery = System.currentTimeMillis();
                 WebFilter.Verdict v = WebFilter.decideDns(this, host);
                 byte[] up = null;
                 if (!v.block) { // blocked names never go out: no radio wake-up, no data, for every ad request apps repeat
@@ -793,7 +797,7 @@ public final class Dns {
                 String why = v.block ? v.why : byProvider ? "blocked by " + providerName(this) : "";
                 org.grove.guard.Stats.dns(this, blocked, v.block ? org.grove.guard.Stats.source(v.kind, v.why) : byProvider ? providerName(this) : null);
                 byte[] answer = v.block ? blockedAnswer(q) : up != null ? up : failAnswer(q); // the provider's own block answer passes through; no answer → "try again" at once instead of a hang
-                if (blocked) blockedTotal++;
+                if (blocked) blockedTotal.incrementAndGet();
                 add(this, new Entry(System.currentTimeMillis(), host, type, app, blocked, why));
                 return answer;
         }

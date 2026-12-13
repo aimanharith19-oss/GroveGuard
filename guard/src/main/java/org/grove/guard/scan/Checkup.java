@@ -201,7 +201,7 @@ public final class Checkup {
         notifyRisk(c, r);
     }
 
-    static int notifId(String pkg) { return 0x6000 + (Math.abs(pkg.hashCode()) % 100000); }
+    static int notifId(String pkg) { return 0x6000 + Math.floorMod(pkg.hashCode(), 100000); }
 
     public static void notifyRisk(Context c, Risk r) {
         int id = notifId(r.pkg);

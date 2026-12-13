@@ -41,7 +41,7 @@ public final class WireGuard {
     private volatile boolean closed;
 
     // handshake in flight
-    private byte[] hsEphPriv, hsCk, hsH; private int hsIdx; private long hsSent;
+    private byte[] hsEphPriv, hsCk, hsH; private int hsIdx; private volatile long hsSent; // read by the timer thread without the lock
     // current session
     private static final class Session { byte[] sendKey, recvKey; int localIdx, remoteIdx; long sendCtr, born; Cipher enc, dec; }
     private volatile Session cur, prev;

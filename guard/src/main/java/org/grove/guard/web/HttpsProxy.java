@@ -43,7 +43,7 @@ public final class HttpsProxy {
     private static ServerSocket server;
     private static ExecutorService pool;
     private static final Map<String, Long> NO_MITM = new ConcurrentHashMap<>();
-    private static volatile int filtered, blocked;
+    private static final java.util.concurrent.atomic.AtomicInteger filtered = new java.util.concurrent.atomic.AtomicInteger(), blocked = new java.util.concurrent.atomic.AtomicInteger();
     /** Bytes of browser traffic carried through Groveguard (Android counts these against Groveguard's battery use). */
     public static final java.util.concurrent.atomic.AtomicLong BYTES = new java.util.concurrent.atomic.AtomicLong();
 
@@ -51,7 +51,7 @@ public final class HttpsProxy {
 
     public static boolean running() { return server != null; }
 
-    public static int[] counts() { return new int[]{filtered, blocked}; }
+    public static int[] counts() { return new int[]{filtered.get(), blocked.get()}; }
 
     /** Starts the proxy (once) and returns its port, or -1. */
     public static synchronized int start(final Context c) {
@@ -124,7 +124,7 @@ public final class HttpsProxy {
                     NO_MITM.put(host, System.currentTimeMillis());
                     return;
                 }
-                filtered++;
+                filtered.incrementAndGet();
                 https(c, tls, host, port);
             } else {
                 plain(c, cl, h);
@@ -203,7 +203,7 @@ public final class HttpsProxy {
         if (ref != null) try { page = new URI(ref).getHost(); } catch (Exception ignored) { }
         WebFilter.Verdict v = WebFilter.check(c, url, page, main, dest == null ? "request" : dest, "Browser (HTTPS filter)");
         if (!v.block) return false;
-        blocked++;
+        blocked.incrementAndGet();
         boolean frame = "iframe".equals(dest) || "frame".equals(dest);
         byte[] body = frame ? "<!doctype html><body style=display:none><script>parent.postMessage('gg-blocked','*')</script>".getBytes("UTF-8") : main
                 ? ("<!doctype html><meta name=viewport content='width=device-width'><body style='font-family:sans-serif;background:#202020;color:#fff;padding:24px'><h2>Blocked by Groveguard</h2><p>" + esc(v.why) + "</p></body>").getBytes("UTF-8")

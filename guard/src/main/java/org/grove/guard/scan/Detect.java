@@ -106,7 +106,7 @@ public final class Detect {
             t.id = Long.toHexString(System.nanoTime()) + Integer.toHexString(path.hashCode());
             t.path = path; t.type = hashType; t.sha256 = sha256; t.origin = origin; t.time = System.currentTimeMillis();
             t.pkg = packageFor(c, path);
-            t.notifId = 0x4000 + (int) (Math.abs(t.id.hashCode()) % 100000);
+            t.notifId = 0x4000 + Math.floorMod(t.id.hashCode(), 100000);
             threats.add(0, t);
             save();
         }

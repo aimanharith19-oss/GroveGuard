@@ -79,6 +79,7 @@ public final class Trust {
                 sigs = c.getPackageManager().getPackageInfo(pkg, PackageManager.GET_SIGNATURES).signatures;
                 if (sigs == null || sigs.length != 1) return null;
             }
+            if (sigs == null || sigs.length == 0) return null;
             return PgpVerify.hex(MessageDigest.getInstance("SHA-256").digest(sigs[0].toByteArray()));
         } catch (Exception e) {
             return null;

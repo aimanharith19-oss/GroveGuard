@@ -756,7 +756,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         // from the lookup log (newest few thousand lookups)
         java.util.List<org.grove.guard.fw.Dns.Entry> log = org.grove.guard.fw.Dns.log(this);
         java.util.Map<String, long[]> sites = new java.util.HashMap<>(), apps = new java.util.HashMap<>(), visited = new java.util.HashMap<>();
-        long[] days = new long[7], daysAll = new long[7];
+        long[] days = new long[7];
         java.util.Calendar cal = java.util.Calendar.getInstance();
         cal.set(java.util.Calendar.HOUR_OF_DAY, 0); cal.set(java.util.Calendar.MINUTE, 0); cal.set(java.util.Calendar.SECOND, 0); cal.set(java.util.Calendar.MILLISECOND, 0);
         long today0 = cal.getTimeInMillis(), oldest = Long.MAX_VALUE;
@@ -764,7 +764,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             oldest = Math.min(oldest, e.time);
             String site = siteOf(e.host);
             int ago = e.time >= today0 ? 0 : (int) ((today0 - e.time) / 86_400_000L) + 1;
-            if (ago < 7) { daysAll[6 - ago]++; if (e.blocked) days[6 - ago]++; }
+            if (ago < 7 && e.blocked) days[6 - ago]++;
             if (e.blocked) {
                 bump(sites, site);
                 bump(apps, e.app == null || e.app.isEmpty() ? "Unknown app" : e.app);

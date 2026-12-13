@@ -34,7 +34,7 @@ public final class NetStatus {
         String net = networkDns(c);
         boolean auto = PrivateDns.AUTO.equals(PrivateDns.mode(c));
         return new String[]{net == null ? "Your network's DNS" : net,
-                (net == null ? "From your Wi‑Fi or mobile network" : "From your Wi‑Fi or mobile network") + (auto ? " · encrypted only if it supports it" : " · not encrypted")};
+                "From your Wi‑Fi or mobile network" + (auto ? " · encrypted only if it supports it" : " · not encrypted")};
     }
 
     /** The filter is running but Android's Private DNS (a hostname) sends lookups around it. */
