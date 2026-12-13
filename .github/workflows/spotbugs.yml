@@ -15,7 +15,9 @@ jobs:
           python3 .github/miuix-patch.py miuix
       - name: Compile
         env: { GITHUB_ACTOR: "${{ github.actor }}", GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
-        run: chmod +x gradlew && set -o pipefail && ./gradlew :app:assembleStableRelease --no-configuration-cache -q 2>&1 | grep -E "error:|warning: \[|FAILED" -A2 | head -60
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleStableRelease --no-configuration-cache -q > build.log 2>&1 || { grep -E "error:|FAILED" -A2 build.log | head -80; exit 1; }
       - name: SpotBugs
         run: |
           V=$(curl -sI https://github.com/spotbugs/spotbugs/releases/latest | grep -i '^location' | sed 's#.*/tag/##' | tr -d '\r'); echo "SpotBugs $V"
