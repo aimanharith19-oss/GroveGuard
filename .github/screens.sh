@@ -18,6 +18,6 @@ adb shell am start -n org.grove.guard/.MainActivity --ei tab 12 --ei dns_mode 0;
 adb shell am start -n org.grove.guard/.MainActivity --ei tab 12 --ei dns_mode 1; sleep 30; web
 adb shell am start -n org.grove.guard/.MainActivity --ei tab 24; sleep 4; shot problems
 adb shell input keyevent KEYCODE_HOME; sleep 10
-adb logcat -d -s GroveFail:W | grep GroveFail | sed 's/^.*GroveFail: //' | sort | uniq -c | sort -rn > fails.txt
+adb logcat -d -s GroveFail:W | grep GroveFail | sed 's/^.*GroveFail: //' | sort | uniq -c | sort -rn > fails.txt; echo "-- FAILURES" >> lists.txt; cat fails.txt >> lists.txt
 adb logcat -d | grep -E "FATAL" -A10 | head -30 > log.txt
 echo "crashes: $(grep -c FATAL log.txt)" >> lists.txt
