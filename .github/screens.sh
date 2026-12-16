@@ -7,7 +7,7 @@ shot() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$1.png"; 
 adb shell am start -n org.grove.guard/.MainActivity; sleep 15
 adb push "$(ls -v apk/Bastion-*.apk | tail -1)" /sdcard/Download/test.apk
 adb logcat -c
-adb shell am start -a android.intent.action.VIEW -t application/vnd.android.package-archive -d file:///sdcard/Download/test.apk -n org.grove.guard/.InstallActivity; sleep 25; shot inst1
+adb shell am start -a android.intent.action.VIEW -t application/vnd.android.package-archive -d file:///sdcard/Download/test.apk -n org.grove.guard/.InstallActivity; sleep 12; shot inst1
 sleep 30; shot inst2
 PID=$(adb shell pidof org.grove.guard); adb shell kill -3 $PID; sleep 3
 adb shell "cat /data/anr/* 2>/dev/null" | head -1 > /dev/null
