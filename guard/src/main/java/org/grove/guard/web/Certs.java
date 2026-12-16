@@ -70,7 +70,7 @@ public final class Certs {
             KeyPairGenerator g = KeyPairGenerator.getInstance("RSA");
             g.initialize(2048);
             KeyPair ca = g.generateKeyPair(), leaf = g.generateKeyPair();
-            byte[] cert = makeCert("Bastion HTTPS filter", ca.getPublic(), ca.getPrivate(), "Bastion HTTPS filter", true, null, 3650);
+            byte[] cert = makeCert("Bastion HTTPS filter", ca.getPublic(), ca.getPrivate(), null, true, null, 3650);
             write(kf, ca.getPrivate().getEncoded()); write(cf, cert);
             write(lk, leaf.getPrivate().getEncoded()); write(lp, leaf.getPublic().getEncoded());
         }
@@ -87,7 +87,8 @@ public final class Certs {
         ensure(c);
         SSLContext ctx = CACHE.get(host);
         if (ctx != null) return ctx;
-        byte[] der = makeCert(host, leafPub, caKey, "Bastion HTTPS filter", false, host, 365);
+        // the issuer must be the installed authority's exact name (it was made before the app was renamed on some phones)
+        byte[] der = makeCert(host, leafPub, caKey, caCert.getSubjectX500Principal().getEncoded(), false, host, 365);
         X509Certificate leaf = (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(new java.io.ByteArrayInputStream(der));
         KeyStore ks = KeyStore.getInstance(KeyStore.getDefaultType());
         ks.load(null, null);
@@ -125,12 +126,13 @@ public final class Certs {
 
     // ---------------------------------------------------------------- a tiny X.509 writer (DER)
 
-    private static byte[] makeCert(String cn, PublicKey pub, PrivateKey signer, String issuerCn, boolean ca, String san, int days) throws Exception {
+    /** issuer: the signing authority's encoded name, or null for a self-signed authority. */
+    private static byte[] makeCert(String cn, PublicKey pub, PrivateKey signer, byte[] issuer, boolean ca, String san, int days) throws Exception {
         byte[] alg = seq(oid("1.2.840.113549.1.1.11"), new byte[]{0x05, 0x00});
         byte[] serial = tlv(0x02, new BigInteger(1, rnd(16)).setBit(127).toByteArray());
         long now = System.currentTimeMillis();
         byte[] validity = seq(time(new Date(now - 86400000L)), time(new Date(now + days * 86400000L)));
-        byte[] subjectName = name(cn, ca ? "Bastion" : null), issuerName = name(issuerCn, "Bastion");
+        byte[] subjectName = name(cn, ca ? "Bastion" : null), issuerName = issuer != null ? issuer : subjectName;
         ByteArrayOutputStream ext = new ByteArrayOutputStream();
         if (ca) {
             ext.write(extension("2.5.29.19", true, seq(new byte[]{0x01, 0x01, (byte) 0xFF})));
