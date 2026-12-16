@@ -102,7 +102,51 @@ public class InstallActivity extends Activity {
         apks.clear();
         status(queue.size() > 1 ? "Checking app " + (i + 1) + " of " + queue.size() + " for malware…" : "Checking for malware…");
         final Uri uri = queue.get(i);
-        App.IO.execute(new Runnable() { @Override public void run() { prepare(uri); } });
+        checkingFor = i;
+        // its own thread: the check never waits behind database or block-list downloads
+        Thread t = new Thread(new Runnable() {
+            @Override public void run() {
+                try { prepare(uri); }
+                catch (Throwable e) { // even out of memory: never leave you stuck on "Checking…"
+                    org.grove.guard.Io.fail(e);
+                    runOnUiThread(new Runnable() { @Override public void run() { if (checkingFor == qi) slow("The check failed (" + e.getClass().getSimpleName() + ")."); } });
+                }
+            }
+        }, "Bastion-install-check");
+        t.setPriority(Thread.MAX_PRIORITY);
+        t.start();
+        App.MAIN.postDelayed(new Runnable() {
+            @Override public void run() { if (checkingFor == i && !isFinishing()) slow("This is taking longer than usual."); }
+        }, 30_000);
+    }
+
+    /** -1 when no check is running, else the app being checked. */
+    private volatile int checkingFor = -1;
+
+    /** The check is slow or failed: say so, and let you decide instead of waiting forever. */
+    private void slow(String why) {
+        col.removeAllViews();
+        LinearLayout c = card();
+        TextView t = Ui.text(this, why + " Big apps take longer to check; you can keep waiting, install without the check, or cancel.", 14, p.text);
+        c.addView(t);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 48));
+        bl.topMargin = Ui.dp(this, 14);
+        c.addView(Ui.button(this, "Keep waiting", 1, new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                status("Checking for malware…");
+                final int i = qi;
+                App.MAIN.postDelayed(new Runnable() { @Override public void run() { if (checkingFor == i && !isFinishing()) slow("Still checking."); } }, 30_000);
+            }
+        }), bl);
+        LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 48));
+        b2.topMargin = Ui.dp(this, 8);
+        c.addView(Ui.button(this, "Install without the check", 0, new View.OnClickListener() {
+            @Override public void onClick(View v) { checkingFor = -1; Events.add(Events.SCAN, "Installed without the malware check", sourceName); next(true); }
+        }), b2);
+        LinearLayout.LayoutParams b3 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 48));
+        b3.topMargin = Ui.dp(this, 8);
+        c.addView(Ui.button(this, "Cancel", 0, new View.OnClickListener() { @Override public void onClick(View v) { checkingFor = -1; finish(); } }), b3);
+        col.addView(c);
     }
 
     /** This file is fine (or you chose to install it anyway): check the next one, or hand everything to the installer. */
@@ -176,7 +220,8 @@ public class InstallActivity extends Activity {
             check();
         } catch (final Exception e) {
             // can't read it here (unusual format): let the installer try; it shows its own errors
-            runOnUiThread(new Runnable() { @Override public void run() { next(true); } });
+            org.grove.guard.Io.fail(e);
+            runOnUiThread(new Runnable() { @Override public void run() { if (checkingFor == qi) { checkingFor = -1; next(true); } } });
         }
     }
 
@@ -217,7 +262,13 @@ public class InstallActivity extends Activity {
         Events.add(malware != null ? Events.THREAT : Events.SCAN, (malware != null ? "Malware in an app you were installing: " : "Checked before installing: ") + label(),
                 malware != null ? "Matched a " + malware + " fingerprint" : risk != null && risk.level() > 0 ? TextUtils.join(" · ", risk.reasons) : "No known malware");
         final boolean safe = malware == null && signerNote == null && (risk == null || risk.level() < 2);
-        runOnUiThread(new Runnable() { @Override public void run() { if (safe) next(true); else showResult(); } });
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                if (checkingFor != qi) return; // you already chose (install without the check / cancel)
+                checkingFor = -1;
+                if (safe) next(true); else showResult();
+            }
+        });
     }
 
     private static boolean sameSigner(PackageInfo a, PackageInfo b) {

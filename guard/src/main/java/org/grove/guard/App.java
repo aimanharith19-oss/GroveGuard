@@ -19,8 +19,8 @@ import java.util.concurrent.Executors;
 
 public class App extends Application {
     public static final Handler MAIN = new Handler(Looper.getMainLooper());
-    /** General background work (database, firewall commands, UI loading). */
-    public static final ExecutorService IO = Executors.newFixedThreadPool(3);
+    /** General background work (database, firewall commands, UI loading). Grows as needed: a long download never makes other work wait. */
+    public static final ExecutorService IO = Executors.newCachedThreadPool();
 
     public static final String CH_ALERTS = "alerts";       // malware and dangerous-site alerts
     public static final String CH_BACKGROUND = "background"; // the realtime scanner's required (silent) notification
