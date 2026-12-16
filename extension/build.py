@@ -34,7 +34,7 @@ chrome.alarms.onAlarm.addListener(a => {
     if (!!userScriptsApi() !== !!(await kv('user-scripts'))) await registerScriptlets(); // "Allow user scripts" was just switched on or off
   }).catch(() => {});
 });
-chrome.runtime.onInstalled.addListener(() => { refreshCache().then(ensure).then(() => updateAll(false)).then(ensureAdult).catch(e => console.warn('Groveguard: first update', e)); });
+chrome.runtime.onInstalled.addListener(() => { refreshCache().then(ensure).then(() => updateAll(false)).then(ensureAdult).catch(e => console.warn('Bastion: first update', e)); });
 chrome.runtime.onStartup.addListener(() => { refreshCache().then(ensure).then(userChanged).then(syncApp).catch(() => {}); });
 refreshCache().catch(() => {});
 '''
@@ -49,7 +49,7 @@ def manifest3():
         'host_permissions': ['<all_urls>'],
         'background': {'service_worker': 'sw.js'},
         'content_scripts': m['content_scripts'],
-        'action': {'default_popup': 'popup.html', 'default_title': 'Groveguard', 'default_icon': {'48': 'icon48.png'}},
+        'action': {'default_popup': 'popup.html', 'default_title': 'Bastion', 'default_icon': {'48': 'icon48.png'}},
         'options_ui': {'page': 'options.html', 'open_in_tab': True},
         'web_accessible_resources': [{'resources': m['web_accessible_resources'], 'matches': ['<all_urls>']}],
     }
@@ -65,7 +65,7 @@ ff = dict(base); ff['manifest.json'] = open(os.path.join(here, 'manifest-firefox
 pack(os.path.join(here, 'groveguard-firefox.xpi'), ff)
 cr = {k: v for k, v in base.items() if k != 'bg.js'}
 cr['bg3.js'] = bg3().encode()
-cr['sw.js'] = b"// Groveguard service worker (Manifest V3)\nimportScripts('bloom.js', 'adblock.js', 'scriptlets.js', 'bg3.js');\n"
+cr['sw.js'] = b"// Bastion service worker (Manifest V3)\nimportScripts('bloom.js', 'adblock.js', 'scriptlets.js', 'bg3.js');\n"
 cr['manifest.json'] = json.dumps(manifest3(), indent=2).encode()
 pack(os.path.join(here, 'groveguard-chromium.zip'), cr)
 un = os.path.join(here, 'build-chromium')

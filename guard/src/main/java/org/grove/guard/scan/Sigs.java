@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * Database layout and sources from Hypatia (Copyright (C) 2017-2018 Divested Computing Group,
  * Copyleft 2025 MaintainTeam), rewritten.
  * SPDX-License-Identifier: AGPL-3.0-or-later
@@ -258,7 +258,7 @@ public final class Sigs {
             @Override public void run() {
                 Context ac = c.getApplicationContext();
                 PowerManager.WakeLock wl = ((PowerManager) ac.getSystemService(Context.POWER_SERVICE))
-                        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "GroveGuard:update");
+                        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Bastion:update");
                 wl.setReferenceCounted(false);
                 wl.acquire(30 * 60 * 1000L);
                 boolean changedAny = false;
@@ -394,7 +394,7 @@ public final class Sigs {
                     : new URL(url).openConnection());
             con.setConnectTimeout(onion ? 90000 : 30000);
             con.setReadTimeout(60000);
-            con.setRequestProperty("User-Agent", "GroveGuard");
+            con.setRequestProperty("User-Agent", "Bastion");
             if (existing != null && existing.exists()) con.setIfModifiedSince(existing.lastModified());
             int code = con.getResponseCode();
             if (code != 200) return code;

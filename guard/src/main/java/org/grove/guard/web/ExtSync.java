@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard.web;
@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Receives website history from the Groveguard browser extension on this phone.
+ * Receives website history from the Bastion browser extension on this phone.
  * Listens only on 127.0.0.1 (not reachable from the network), only while a pairing code is set, and only accepts
  * visits sent with that code. It never sends anything back but "ok".
  */
@@ -216,7 +216,7 @@ public final class ExtSync {
         byte[] b = text.getBytes(StandardCharsets.UTF_8);
         String st = code == 200 ? "OK" : code == 204 ? "No Content" : code == 403 ? "Forbidden" : code == 404 ? "Not Found" : "Error";
         out.write(("HTTP/1.1 " + code + " " + st + "\r\nContent-Type: text/plain\r\nContent-Length: " + b.length
-                + "\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: Content-Type, X-Groveguard-Key, X-Groveguard-Browser\r\n"
+                + "\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: Content-Type, X-Bastion-Key, X-Bastion-Browser\r\n"
                 + "Access-Control-Allow-Methods: POST\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
         out.write(b);
         out.flush();

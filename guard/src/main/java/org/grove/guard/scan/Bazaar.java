@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard.scan;
@@ -26,7 +26,7 @@ import java.util.Locale;
 
 /**
  * MalwareBazaar (abuse.ch): millions of malware fingerprints that security researchers share every day, Android
- * banking trojans included. Groveguard's GitHub job turns the daily dump into a compact list (the first 8 bytes of
+ * banking trojans included. Bastion's GitHub job turns the daily dump into a compact list (the first 8 bytes of
  * each SHA-256, sorted) that's downloaded here and checked alongside the main database.
  */
 public final class Bazaar {

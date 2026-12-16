@@ -1,4 +1,4 @@
-// Groveguard browser extension — content blocker using uBlock Origin / EasyList filter lists.
+// Bastion browser extension — content blocker using uBlock Origin / EasyList filter lists.
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Engine ported from Grove Launcher's AdRules: domain rules (||host^ with $third-party etc.), path rules,
 // exceptions (@@), hosts files, and site-specific element hiding (host##selector, :style()).

@@ -109,7 +109,7 @@ private fun InnerButton(button: DialogButton, modifier: Modifier = Modifier, pri
             hasLongPressed = false
         },
         modifier = modifier.fillMaxWidth(),
-        // Groveguard: Fluent buttons — the main action in the accent colour, the rest "standard" with a hairline stroke
+        // Bastion: Fluent buttons — the main action in the accent colour, the rest "standard" with a hairline stroke
         shape = RoundedCornerShape(4.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,

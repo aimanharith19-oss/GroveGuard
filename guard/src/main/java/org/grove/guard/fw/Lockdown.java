@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard.fw;
@@ -32,7 +32,7 @@ import java.util.List;
  * Lockdown: closes the doors phone scams use, through Shizuku (Android's own permission switches, the same ones in
  * Settings, flipped for many apps at once). Each switch is remembered and re-applied to apps installed later.
  *
- *  - installs: only app stores and Groveguard may install apps (APKs sent over chat apps and browsers are the usual way in);
+ *  - installs: only app stores and Bastion may install apps (APKs sent over chat apps and browsers are the usual way in);
  *    "allow for 10 minutes" lifts it for a Grove update and it locks again by itself;
  *  - screen: apps not from a store lose accessibility (screen reading/control);
  *  - sms: apps not from a store can't read or receive SMS;
@@ -61,7 +61,7 @@ public final class Lockdown {
                 String err = apply(c, key, v);
                 if (err == null) {
                     Prefs.set(c, key, v);
-                    Events.add(Events.FW, (v ? "Lockdown on: " : "Lockdown off: ") + name(key), v ? "Groveguard re-applies it to new apps" : "Back to how Android had it");
+                    Events.add(Events.FW, (v ? "Lockdown on: " : "Lockdown off: ") + name(key), v ? "Bastion re-applies it to new apps" : "Back to how Android had it");
                 } else Events.add(Events.ERROR, "Couldn't change Lockdown: " + name(key), err);
                 if (done != null) {
                     final String e = err;

@@ -23,7 +23,7 @@ async function applyUser() {
   if (s.paused.length) add.push({ id: 13, priority: P_PAUSE, action: { type: 'allowAllRequests' }, condition: { requestDomains: s.paused, resourceTypes: ['main_frame', 'sub_frame'] } });
   if (!s.blocking) add.push({ id: 14, priority: P_OFF, action: { type: 'allow' }, condition: { urlFilter: '*', resourceTypes: ALL } });
   const old = (await DNR.getDynamicRules()).map(r => r.id).filter(id => id < ID_LISTS);
-  try { await DNR.updateDynamicRules({ removeRuleIds: old, addRules: add }); } catch (e) { console.warn('Groveguard: your rules', e); }
+  try { await DNR.updateDynamicRules({ removeRuleIds: old, addRules: add }); } catch (e) { console.warn('Bastion: your rules', e); }
 }
 function okFilter(f) { return f && f.length < 1000 && /^[\x21-\x7e]+$/.test(f) && !f.startsWith('||*') && f !== '*' && f !== '|'; }
 /** adds rules in batches; a batch the browser refuses is split until the bad rule is found and dropped */
@@ -88,7 +88,7 @@ async function rebuild() {
   try { await applying; } finally { applying = null; }
 }
 /** Chromium: the scriptlets are registered as a user script in the page's own world, so they run before the page's scripts.
- *  Needs "Allow user scripts" switched on for Groveguard on the extensions page; without it they still run, but can be late. */
+ *  Needs "Allow user scripts" switched on for Bastion on the extensions page; without it they still run, but can be late. */
 function userScriptsApi() { try { return chrome.userScripts && chrome.userScripts.register ? chrome.userScripts : null; } catch (e) { return null; } }
 async function registerScriptlets() {
   const us = userScriptsApi();
@@ -102,7 +102,7 @@ async function registerScriptlets() {
   const o = { id: 'gg-scriptlets', matches, js: [{ code: scriptletCode(r) }], runAt: 'document_start', world: 'MAIN', allFrames: true };
   const ex = scriptletExcludes();
   if (ex.length) o.excludeMatches = ex;
-  try { await us.register([o]); } catch (e) { console.warn('Groveguard: scriptlets', e); return false; }
+  try { await us.register([o]); } catch (e) { console.warn('Bastion: scriptlets', e); return false; }
   return true;
 }
 async function userChanged() { await applyUser(); await registerScriptlets(); }

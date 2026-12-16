@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard;
@@ -14,7 +14,7 @@ import java.security.SecureRandom;
 public final class Io {
     private Io() { }
 
-    private static final String TAG = "Groveguard";
+    private static final String TAG = "Bastion";
 
     /** One strong random source for keys, ids and certificates. */
     public static final SecureRandom RNG = new SecureRandom();

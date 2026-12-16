@@ -10,6 +10,6 @@ document.title = title.charAt(0).toUpperCase() + title.slice(1);
 $('t').textContent = title;
 if (kind === 'adult') document.body.className = 'adult';
 $('host').textContent = dot(h);
-$('text').textContent = kind === 'adult' ? 'This site is on an adult-content list switched on in Groveguard.' : 'You added this site to your block list in Groveguard.';
+$('text').textContent = kind === 'adult' ? 'This site is on an adult-content list switched on in Bastion.' : 'You added this site to your block list in Bastion.';
 $('why').textContent = 'Reason: ' + why + (m && m !== h ? ' · listed as ' + dot(m) : '');
 $('back').onclick = () => { if (history.length > 1) history.back(); else location.href = 'about:blank'; };

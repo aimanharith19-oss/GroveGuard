@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * Hash-matching approach from Hypatia (Copyright (C) 2017-2018 Divested Computing Group), rewritten.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -93,13 +93,13 @@ public final class Scanner {
         StatusProvider.changed(c);
         new Thread(new Runnable() {
             @Override public void run() { s.runFull(c.getApplicationContext()); }
-        }, "GroveGuard-scan").start();
+        }, "Bastion-scan").start();
         return true;
     }
 
     private void runFull(Context c) {
         PowerManager.WakeLock wl = ((PowerManager) c.getSystemService(Context.POWER_SERVICE))
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "GroveGuard:scan");
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Bastion:scan");
         wl.setReferenceCounted(false);
         final Result r = new Result();
         long t0 = SystemClock.elapsedRealtime();

@@ -1,4 +1,4 @@
-// Groveguard — element hiding. Runs in every page: asks the background for this site's cosmetic filters, then tells it
+// Bastion — element hiding. Runs in every page: asks the background for this site's cosmetic filters, then tells it
 // which class and id names the page actually uses so only the matching generic filters are applied (fast, like uBlock Origin).
 // SPDX-License-Identifier: AGPL-3.0-or-later
 (() => {

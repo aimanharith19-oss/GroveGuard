@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard.fw;
@@ -156,7 +156,7 @@ public final class Shizuku {
         return granted;
     }
 
-    /** Shows Shizuku's "allow Groveguard?" prompt; runs {@code then} (in the background) once allowed. */
+    /** Shows Shizuku's "allow Bastion?" prompt; runs {@code then} (in the background) once allowed. */
     public static void requestPermission(Runnable then) {
         IBinder b = binder;
         if (b == null) return;
@@ -257,6 +257,6 @@ public final class Shizuku {
         } finally { d1.recycle(); r1.recycle(); }
     }
 
-    /** Shizuku delivers its binder here when it starts, and whenever Groveguard starts. */
+    /** Shizuku delivers its binder here when it starts, and whenever Bastion starts. */
 
 }

@@ -1,4 +1,4 @@
-// Groveguard on Reddit: 18+ (NSFW) posts are hidden from feeds and search, and 18+ communities, profiles and posts
+// Bastion on Reddit: 18+ (NSFW) posts are hidden from feeds and search, and 18+ communities, profiles and posts
 // are blocked like any other 18+ site. Locked on, like the 18+ lists.
 (() => {
   if (window !== window.top) return;

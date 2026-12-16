@@ -148,7 +148,7 @@ class ProcessInstallationUseCase(
                 },
             )
 
-            // Groveguard: scan the installed app right away
+            // Bastion: scan the installed app right away
             selected.forEach { runCatching { org.grove.guard.scan.Scanner.afterInstall(it.app.packageName) } }
 
             // 5. Emit success if it is a single task or the last task in a batch

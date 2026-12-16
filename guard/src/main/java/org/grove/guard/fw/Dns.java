@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard.fw;
@@ -47,13 +47,13 @@ import java.util.concurrent.Executors;
 /**
  * DNS protection, two ways:
  *
- *  - "Groveguard filter": a local VPN that carries ONLY DNS (the address book lookups apps make before connecting).
- *    Every lookup from every app is checked against Groveguard's lists (ads, trackers, dangerous sites, 18+, your
+ *  - "Bastion filter": a local VPN that carries ONLY DNS (the address book lookups apps make before connecting).
+ *    Every lookup from every app is checked against Bastion's lists (ads, trackers, dangerous sites, 18+, your
  *    rules), blocked ones get "doesn't exist", the rest are sent encrypted (DNS-over-HTTPS) to the provider you pick,
  *    and every lookup, allowed or blocked, with the app that made it, goes to Activity. Only tiny DNS packets pass
  *    through it, so it costs very little battery (no traffic is tunnelled).
  *  - "Private DNS only": sets Android's own Private DNS to the provider (through Shizuku), like ADNS does. Nothing
- *    runs in Groveguard, but there's no local log: the provider does the blocking.
+ *    runs in Bastion, but there's no local log: the provider does the blocking.
  */
 public final class Dns {
     private Dns() { }
@@ -62,7 +62,7 @@ public final class Dns {
     // provider index changed meaning in 1.18 (more providers): a new key so old choices don't point at the wrong one
     public static final int OFF = 0, FILTER = 1, PRIVATE = 2;
 
-    /** name, what it blocks, DNS-over-HTTPS address (Groveguard filter), Private DNS host name (null: no DNS-over-TLS). Same set as ADNS, plus more. */
+    /** name, what it blocks, DNS-over-HTTPS address (Bastion filter), Private DNS host name (null: no DNS-over-TLS). Same set as ADNS, plus more. */
     public static final String[][] PROVIDERS = {
             {"Cloudflare", "Fast, no blocking", "https://cloudflare-dns.com/dns-query", "one.one.one.one"},
             {"Cloudflare · malware", "Blocks malware", "https://security.cloudflare-dns.com/dns-query", "security.cloudflare-dns.com"},
@@ -117,11 +117,11 @@ public final class Dns {
 
     /**
      * Android can't use its own Private DNS while a VPN filter runs (it tries to reach the provider through the VPN
-     * and fails, so there's no internet). When it's switched on anyway, Groveguard takes that provider as the
+     * and fails, so there's no internet). When it's switched on anyway, Bastion takes that provider as the
      * filter's encrypted upstream and sets Android's switch back to Automatic. Blocking.
      */
     /**
-     * Looks a name up through the filter, for Groveguard's own HTTPS proxy (Groveguard itself is outside the VPN, so
+     * Looks a name up through the filter, for Bastion's own HTTPS proxy (Bastion itself is outside the VPN, so
      * its normal lookups would skip the filter). Null = blocked or failed; falls back to the system when the filter is off.
      */
     public static java.net.InetAddress[] lookup(String host, String app) throws java.io.IOException {
@@ -180,18 +180,18 @@ public final class Dns {
             } else if (!h.equals(privateHost(c))) e.putInt(PROVIDER, CUSTOM).putString(CUSTOM_DOT, h).putString(CUSTOM_DOH, "https://" + h + "/dns-query");
             e.putString(PrivateDns.WANT, PrivateDns.HOST).apply();
         }
-        String err = PrivateDns.set(c, PrivateDns.AUTO, null, "Runs inside Groveguard's filter now");
+        String err = PrivateDns.set(c, PrivateDns.AUTO, null, "Runs inside Bastion's filter now");
         if (err != null) {
             android.app.Notification n = new android.app.Notification.Builder(c, App.CH_FIREWALL)
                     .setSmallIcon(R.drawable.ic_stat)
                     .setContentTitle("Set Android's Private DNS to Automatic")
-                    .setContentText("With Groveguard's filter on, Private DNS runs inside the filter (" + providerName(c) + "). Android's own switch breaks the internet while a VPN is on.")
+                    .setContentText("With Bastion's filter on, Private DNS runs inside the filter (" + providerName(c) + "). Android's own switch breaks the internet while a VPN is on.")
                     .setStyle(new android.app.Notification.BigTextStyle())
                     .setAutoCancel(true)
                     .setContentIntent(PendingIntent.getActivity(c, 11, new Intent(Settings.ACTION_WIRELESS_SETTINGS), PendingIntent.FLAG_IMMUTABLE))
                     .build();
             c.getSystemService(android.app.NotificationManager.class).notify(0x3D7, n);
-        } else Events.add(Events.FW, "Private DNS moved into the filter: " + providerName(c), "Sent encrypted to the provider, then checked by Groveguard");
+        } else Events.add(Events.FW, "Private DNS moved into the filter: " + providerName(c), "Sent encrypted to the provider, then checked by Bastion");
     }
 
     // ---------------------------------------------------------------- switching
@@ -238,7 +238,7 @@ public final class Dns {
         if (mode != FILTER) c.stopService(new Intent(c, Service.class));
         if (mode == PRIVATE) {
             String host = privateHost(c);
-            if (host == null) return provider(c) == NEXT ? "Enter your NextDNS profile ID first" : providerName(c) + " has no Private DNS address. Use the Groveguard filter with it, or pick another provider.";
+            if (host == null) return provider(c) == NEXT ? "Enter your NextDNS profile ID first" : providerName(c) + " has no Private DNS address. Use the Bastion filter with it, or pick another provider.";
             savePrivateDns(c);
             Prefs.set(c, PrivateDns.WANT, PrivateDns.HOST);
             return PrivateDns.set(c, PrivateDns.HOST, host, "DNS protection");
@@ -247,8 +247,8 @@ public final class Dns {
             // Android's Private DNS (DNS-over-TLS) would go around the filter: switch it off while the filter runs
             savePrivateDns(c);
             String pm = Settings.Global.getString(c.getContentResolver(), "private_dns_mode");
-            if ("hostname".equals(pm) && PrivateDns.set(c, PrivateDns.AUTO, null, "Groveguard DNS filter turned on") != null)
-                Events.add(Events.ERROR, "Private DNS is on", "It goes around Groveguard's DNS filter. Turn it off: Settings → Network → Private DNS → Automatic.");
+            if ("hostname".equals(pm) && PrivateDns.set(c, PrivateDns.AUTO, null, "Bastion DNS filter turned on") != null)
+                Events.add(Events.ERROR, "Private DNS is on", "It goes around Bastion's DNS filter. Turn it off: Settings → Network → Private DNS → Automatic.");
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(new Intent(c, Service.class)); else c.startService(new Intent(c, Service.class));
             Events.add(Events.FW, "DNS filter on", "Every lookup is checked and logged in Activity");
             return null;
@@ -282,7 +282,7 @@ public final class Dns {
     /**
      * Keeps the filter running whenever it's switched on: called at app start, after restarts and updates, on
      * network changes and every 15 minutes. If another VPN took Android's VPN slot, a notification asks you to
-     * switch Groveguard's back on (Android needs a tap for that).
+     * switch Bastion's back on (Android needs a tap for that).
      */
     public static void ensure(Context ctx) {
         Context c = ctx.getApplicationContext();
@@ -301,7 +301,7 @@ public final class Dns {
         Notification n = new Notification.Builder(c, App.CH_FIREWALL)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle("DNS filter is off")
-                .setContentText("Another VPN is using Android's VPN slot. Tap to turn Groveguard's filter back on.")
+                .setContentText("Another VPN is using Android's VPN slot. Tap to turn Bastion's filter back on.")
                 .setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(c, 10, new Intent(c, MainActivity.class).putExtra("tab", 12).putExtra("dns_mode", FILTER),
                         PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
@@ -309,13 +309,13 @@ public final class Dns {
         c.getSystemService(android.app.NotificationManager.class).notify(0x3D6, n);
     }
 
-    /** Android's own "Always-on VPN" for Groveguard: Android starts the filter at boot and restarts it if it stops. */
+    /** Android's own "Always-on VPN" for Bastion: Android starts the filter at boot and restarts it if it stops. */
     public static boolean alwaysOn(Context c) {
         try { return c.getPackageName().equals(Settings.Secure.getString(c.getContentResolver(), "always_on_vpn_app")); }
         catch (Exception e) { return Prefs.on(c, "dns_always_on", false); } // Android hides this setting from apps; go by what we set
     }
 
-    /** Turns Android's Always-on VPN for Groveguard on or off (needs the Private DNS permission, or Shizuku). Blocking. */
+    /** Turns Android's Always-on VPN for Bastion on or off (needs the Private DNS permission, or Shizuku). Blocking. */
     public static String setAlwaysOn(Context c, boolean on) {
         String v = on ? c.getPackageName() : null;
         try {
@@ -329,7 +329,7 @@ public final class Dns {
         Shell.Result r = Shell.run(c, on ? "settings put secure always_on_vpn_app " + c.getPackageName() + "\nsettings put secure always_on_vpn_lockdown 0\n"
                 : "settings delete secure always_on_vpn_app\n");
         if (r != null) Prefs.set(c, "dns_always_on", on);
-        return r == null ? "Needs Shizuku, or the permission from Private DNS → Permission. You can also switch it on yourself in Android's VPN settings (gear next to Groveguard)." : null;
+        return r == null ? "Needs Shizuku, or the permission from Private DNS → Permission. You can also switch it on yourself in Android's VPN settings (gear next to Bastion)." : null;
     }
 
     // ---------------------------------------------------------------- the log
@@ -476,7 +476,7 @@ public final class Dns {
         private void start() {
             try {
                 Builder b = new Builder();
-                b.setSession("Groveguard DNS filter");
+                b.setSession("Bastion DNS filter");
                 profile = org.grove.guard.fw.warp.Profiles.active(this);
                 warpMode = !warpOff && (profile != null || (org.grove.guard.fw.warp.Warp.on(this) && org.grove.guard.fw.warp.Warp.registered(this)));
                 if (profile == null && org.grove.guard.fw.warp.Warp.on(this) && !warpMode && !warpOff) { // first time: make the free WARP account, then restart with it
@@ -500,7 +500,7 @@ public final class Dns {
                     b.addDnsServer(V4_DNS);
                     if (!profile.full()) { try { b.addAddress(V4_ADDR, 32); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } b.addRoute(V4_DNS, 32); } // split tunnel: lookups still come here
                     b.setMtu(profile.mtu);
-                } else if (warpMode) { // everything goes through Groveguard: lookups are filtered here, the rest is sent through Cloudflare WARP
+                } else if (warpMode) { // everything goes through Bastion: lookups are filtered here, the rest is sent through Cloudflare WARP
                     b.addAddress(org.grove.guard.fw.warp.Warp.v4(this), 32);
                     b.addRoute("0.0.0.0", 0);
                     b.addDnsServer(V4_DNS);
@@ -510,12 +510,12 @@ public final class Dns {
                 } else {
                     b.addAddress(V4_ADDR, 32);
                     b.addDnsServer(V4_DNS);
-                    b.addRoute(V4_DNS, 32); // only DNS goes through Groveguard; everything else uses the network directly
+                    b.addRoute(V4_DNS, 32); // only DNS goes through Bastion; everything else uses the network directly
                     try { b.addAddress(V6_ADDR, 128); b.addDnsServer(V6_DNS); b.addRoute(V6_DNS, 128); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                     b.setMtu(1500);
                 }
                 b.setBlocking(true);
-                // Groveguard stays outside its own filter, except with WARP: then its HTTPS-filter traffic (your browser's) must go
+                // Bastion stays outside its own filter, except with WARP: then its HTTPS-filter traffic (your browser's) must go
                 // through WARP too. Its encrypted DNS still goes straight out over the real network (see doh), so nothing loops.
                 if (!warpMode) try { b.addDisallowedApplication(getPackageName()); } catch (PackageManager.NameNotFoundException ignored) { org.grove.guard.Io.fail(ignored); }
                 for (String p : bypass(this)) { // apps that skip the filter (e.g. Android Auto), chosen in Settings
@@ -523,12 +523,12 @@ public final class Dns {
                     try { b.addDisallowedApplication(p); } catch (PackageManager.NameNotFoundException e) { org.grove.guard.Io.fail(e); }
                 }
                 if (Build.VERSION.SDK_INT >= 29) b.setMetered(false);
-                if (Build.VERSION.SDK_INT >= 29 && org.grove.guard.web.HttpsProxy.enabled(this)) { // HTTPS filtering: browsers send web requests through Groveguard's local proxy
+                if (Build.VERSION.SDK_INT >= 29 && org.grove.guard.web.HttpsProxy.enabled(this)) { // HTTPS filtering: browsers send web requests through Bastion's local proxy
                     int port = org.grove.guard.web.HttpsProxy.start(getApplicationContext());
                     if (port > 0) b.setHttpProxy(android.net.ProxyInfo.buildDirectProxy("127.0.0.1", port));
                 }
                 tun = b.establish();
-                if (tun == null) { Events.add(Events.ERROR, "DNS filter couldn't start", "Allow Groveguard's VPN connection and try again."); stopSelf(); return; }
+                if (tun == null) { Events.add(Events.ERROR, "DNS filter couldn't start", "Allow Bastion's VPN connection and try again."); stopSelf(); return; }
             } catch (Exception e) {
                 Events.add(Events.ERROR, "DNS filter couldn't start", String.valueOf(e.getMessage()));
                 stopSelf();
@@ -557,7 +557,7 @@ public final class Dns {
         private android.database.ContentObserver pdnsWatch;
 
         @Override public void onRevoke() {
-            // stays switched on in Groveguard: the watchdog brings it back when Android allows it
+            // stays switched on in Bastion: the watchdog brings it back when Android allows it
             Events.add(Events.FW, "DNS filter paused", "Another VPN took Android's VPN slot, or it was stopped in Android's settings");
             shutdown();
             super.onRevoke();
@@ -775,7 +775,7 @@ public final class Dns {
 
         /** One lookup through the provider and the filter (counted and logged). Returns the answer to give back. */
         byte[] resolve(byte[] q, String host, String type, String app) {
-                // 1. ask your DNS provider first (its own blocking applies), 2. then Groveguard's filter checks the
+                // 1. ask your DNS provider first (its own blocking applies), 2. then Bastion's filter checks the
                 //    name and every name the answer points to (trackers hidden behind a CNAME)
                 queries.incrementAndGet(); lastQuery = System.currentTimeMillis();
                 WebFilter.Verdict v = WebFilter.decideDns(this, host);

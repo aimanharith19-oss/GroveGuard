@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard.ui;
@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/** DNS block lists: the ones you added (pause, update, remove), then every list Groveguard knows, to add. */
+/** DNS block lists: the ones you added (pause, update, remove), then every list Bastion knows, to add. */
 public class DnsListsPage {
     private final Activity a;
     private final Ui.Pal p;
@@ -46,7 +46,7 @@ public class DnsListsPage {
 
         // added
         Set<String> added = DnsLists.added(a);
-        col.addView(Ui.section(a, "Added to Groveguard" + (added.isEmpty() ? "" : " · " + String.format(Locale.getDefault(), "%,d sites", sum(added)))));
+        col.addView(Ui.section(a, "Added to Bastion" + (added.isEmpty() ? "" : " · " + String.format(Locale.getDefault(), "%,d sites", sum(added)))));
         LinearLayout ac = Ui.card(a);
         for (final String id : added) {
             final DnsLists.L l = DnsLists.find(a, id);

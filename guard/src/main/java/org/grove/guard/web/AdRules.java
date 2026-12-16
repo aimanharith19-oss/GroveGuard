@@ -1,7 +1,7 @@
 /*
- * Copyright 2026 The Canopy Launcher authors (Grove Launcher's filter engine, shared with Groveguard)
+ * Copyright 2026 The Canopy Launcher authors (Grove Launcher's filter engine, shared with Bastion)
  * SPDX-License-Identifier: GPL-3.0-or-later
- * Generic URL patterns added for Groveguard.
+ * Generic URL patterns added for Bastion.
  */
 package org.grove.guard.web;
 

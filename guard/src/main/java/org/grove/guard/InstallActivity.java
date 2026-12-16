@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard;
@@ -52,7 +52,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * Groveguard's app installer: open an APK (or a split bundle: .apks, .xapk, .apkm) with Groveguard and it's checked
+ * Bastion's app installer: open an APK (or a split bundle: .apks, .xapk, .apkm) with Bastion and it's checked
  * before anything is installed — known-malware fingerprints (main database + MalwareBazaar), what the app asks to do,
  * whether it's signed by the same developer as the version you have, and VirusTotal when a key is set. Only then the
  * Install button. With Shizuku it installs directly (works with Lockdown on); otherwise through Android's installer.
@@ -67,7 +67,7 @@ public class InstallActivity extends Activity {
         Ui.dismiss(this, new Runnable() { @Override public void run() { InstallActivity.super.finish(); } });
     }
 
-    /** The installer that does the actual installing (InstallerX, built in and renamed to Groveguard). */
+    /** The installer that does the actual installing (InstallerX, built in and renamed to Bastion). */
     static final String INSTALLER = "org.grove.guard.installer.ui.activity.InstallerActivity";
 
     private Ui.Pal p;
@@ -111,7 +111,7 @@ public class InstallActivity extends Activity {
         if (qi + 1 < queue.size()) start(qi + 1); else forward();
     }
 
-    /** Opens the installer with exactly what was shared with Groveguard. */
+    /** Opens the installer with exactly what was shared with Bastion. */
     private void forward() {
         try {
             Intent i = new Intent(getIntent());
@@ -251,7 +251,7 @@ public class InstallActivity extends Activity {
         r.addView(Ui.badge(this, R.drawable.ic_shield_check, p.primary, 0, 40));
         LinearLayout tt = Ui.col(this);
         tt.setPadding(Ui.dp(this, 14), 0, 0, 0);
-        TextView h = Ui.text(this, "Groveguard", 12, p.sub);
+        TextView h = Ui.text(this, "Bastion", 12, p.sub);
         tt.addView(h);
         TextView t = Ui.text(this, s, 18, p.text);
         t.setTypeface(Ui.semibold());
@@ -286,7 +286,7 @@ public class InstallActivity extends Activity {
 
     private void showResult() {
         col.removeAllViews();
-        TextView cap = Ui.text(this, "Checked by Groveguard before installing", 12, p.sub);
+        TextView cap = Ui.text(this, "Checked by Bastion before installing", 12, p.sub);
         cap.setPadding(Ui.dp(this, 24), Ui.dp(this, 12), 0, 0);
         col.addView(cap);
         // app header
@@ -323,7 +323,7 @@ public class InstallActivity extends Activity {
         vt.addView(vtt);
         vt.addView(Ui.text(this, malware != null ? "It matches a known-malware fingerprint (" + malware + "). Don't install it."
                 : level == 0 ? (Sigs.count() + Bazaar.count() > 0 ? "Checked against " + shortCount(Sigs.count() + Bazaar.count()) + " malware fingerprints and what it asks to do."
-                        : "Checked what it asks to do. Download the malware database in Groveguard to also check fingerprints.")
+                        : "Checked what it asks to do. Download the malware database in Bastion to also check fingerprints.")
                 : "Read why below before you decide.", 13, p.sub));
         vr.addView(vt, Ui.lpW(1));
         v.addView(vr);
@@ -354,7 +354,7 @@ public class InstallActivity extends Activity {
             bc.addView(full(Ui.bigButton(this, R.drawable.ic_close, "Don't install", 0, new View.OnClickListener() { @Override public void onClick(View x) { finish(); } })));
             View any = Ui.button(this, "Install anyway", 2, new View.OnClickListener() {
                 @Override public void onClick(View x) {
-                    Ui.confirm(InstallActivity.this, "Install anyway?", "Groveguard thinks this app is dangerous. It could steal passwords, bank codes or money.",
+                    Ui.confirm(InstallActivity.this, "Install anyway?", "Bastion thinks this app is dangerous. It could steal passwords, bank codes or money.",
                             "Install anyway", new Runnable() { @Override public void run() { next(true); } });
                 }
             });

@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard;
@@ -81,7 +81,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         titleBar.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 6), 0);
         android.widget.ImageView logo = Ui.icon(this, R.drawable.ic_shield_check, Ui.accentOnDark(this), 20);
         titleBar.addView(logo);
-        appLabel = Ui.text(this, "Groveguard", 18, Ui.FG);
+        appLabel = Ui.text(this, "Bastion", 18, Ui.FG);
         appLabel.setTypeface(Ui.semibold());
         appLabel.setSingleLine();
         appLabel.setPadding(Ui.dp(this, 12), 0, 0, 0);
@@ -620,7 +620,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         return sv;
     }
 
-    private View header(String subtitle) { return pageHeader(this, "Groveguard", subtitle); }
+    private View header(String subtitle) { return pageHeader(this, "Bastion", subtitle); }
 
     // ---------------------------------------------------------------- Protect
 
@@ -670,7 +670,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     private void handleRiskIntent(Intent i) {
         if (i == null) return;
         String ig = i.getStringExtra("risk_ignore");
-        if (ig != null) { org.grove.guard.scan.Checkup.ignore(this, ig); Ui.toast(this, "OK, Groveguard won't warn about it again"); refreshCheckup(); i.removeExtra("risk_ignore"); }
+        if (ig != null) { org.grove.guard.scan.Checkup.ignore(this, ig); Ui.toast(this, "OK, Bastion won't warn about it again"); refreshCheckup(); i.removeExtra("risk_ignore"); }
         if (i.hasExtra("warp") && tab == TAB_DNS) { Prefs.set(this, org.grove.guard.fw.warp.Warp.ON, i.getIntExtra("warp", 0) == 1); i.removeExtra("warp"); }
         if (i.hasExtra("dns_mode") && tab == TAB_DNS) { int m = i.getIntExtra("dns_mode", 0); i.removeExtra("dns_mode"); setDnsMode(m); }
         String r = i.getStringExtra("risk");
@@ -745,7 +745,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     /** Blocking stats: totals, by hour, by day, top blocked sites, apps, reasons and most visited sites. */
     private void buildStats(LinearLayout col) {
         final NumberFormat nf = NumberFormat.getInstance();
-        col.addView(pageHeader(this, "Blocking stats", "What Groveguard stopped, where it came from, and when"));
+        col.addView(pageHeader(this, "Blocking stats", "What Bastion stopped, where it came from, and when"));
         long[] d = Stats.dnsCounts(this);
         LinearLayout nums = Ui.row(this);
         nums.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
@@ -815,7 +815,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         col.addView(chartCard(new org.grove.guard.ui.Charts.Bars(this, month, new String[]{"30 days ago", "", "", "Today"}, Ui.tone(Ui.BLUE)[0], Ui.tone(Ui.RED)[0]), nf.format(monthSum) + " blocked in 30 days"));
         col.addView(Ui.section(this, "Blocked by month"));
         col.addView(chartCard(new org.grove.guard.ui.Charts.Bars(this, months, new String[]{ml[0], ml[4], ml[8], ml[11]}, Ui.tone(Ui.VIOLET)[0], Ui.tone(Ui.RED)[0]),
-                nf.format(d[3]) + " blocked overall · months fill in as you use Groveguard"));
+                nf.format(d[3]) + " blocked overall · months fill in as you use Bastion"));
 
         col.addView(Ui.section(this, "Most blocked sites"));
         col.addView(rankCard(sites, false, fam, "Nothing blocked yet"));
@@ -848,9 +848,9 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         btns.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), 0);
         btns.addView(Ui.button(this, "Copy report", 1, new View.OnClickListener() {
             @Override public void onClick(View v) {
-                StringBuilder sb = new StringBuilder("Groveguard problems\n");
+                StringBuilder sb = new StringBuilder("Bastion problems\n");
                 for (Object[] e : l) sb.append(e[2]).append("× ").append(e[0]).append(" — ").append(e[1]).append('\n');
-                getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("Groveguard problems", sb));
+                getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("Bastion problems", sb));
                 Ui.toast(MainActivity.this, "Copied");
             }
         }), new LinearLayout.LayoutParams(0, Ui.dp(this, 48), 1));
@@ -1002,7 +1002,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         LinearLayout wc = Ui.card(this);
         org.grove.guard.fw.warp.WireGuard wgt = org.grove.guard.fw.Dns.warp();
         String plusTxt = org.grove.guard.fw.warp.Warp.plus(this) ? "WARP+" : "WARP";
-        String wsub = !wOn ? "Off — send all your traffic through Cloudflare WARP, still filtered by Groveguard"
+        String wsub = !wOn ? "Off — send all your traffic through Cloudflare WARP, still filtered by Bastion"
                 : org.grove.guard.fw.Dns.warpOff() ? "Not connected · " + org.grove.guard.fw.Dns.warpProblem + " Tap twice to try again."
                 : wgt != null && wgt.connected() ? "Connected (" + wgt.engine() + ") · " + plusTxt + " · ↓ " + android.text.format.Formatter.formatShortFileSize(this, wgt.rx()) + " ↑ " + android.text.format.Formatter.formatShortFileSize(this, wgt.tx())
                 : !filter ? "Waiting for the DNS filter" : wgt != null ? wgt.status() + "…" : "Connecting…";
@@ -1036,19 +1036,19 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 App.MAIN.postDelayed(new Runnable() { @Override public void run() { if (tab == 1) show(); } }, 4000);
             }
         }));
-        wc.addView(Ui.item(this, R.drawable.ic_lock, "WARP+ key", k.isEmpty() ? "Add your key — Groveguard switches to WARP+ by itself"
+        wc.addView(Ui.item(this, R.drawable.ic_lock, "WARP+ key", k.isEmpty() ? "Add your key — Bastion switches to WARP+ by itself"
                 : (org.grove.guard.fw.warp.Warp.plus(this) ? "WARP+ active · " : "Saved · ") + k.substring(0, Math.min(8, k.length())) + "…", null, new View.OnClickListener() {
             @Override public void onClick(View v) { warpKey(); }
         }));
         if (wOn && org.grove.guard.web.HttpsProxy.enabled(this))
             wc.addView(Ui.text(this, "Browsers with HTTPS filtering on connect directly, not through WARP.", 11, p.sub));
         col.addView(wc);
-        // HTTPS filtering (like AdGuard): browsers' HTTPS is opened with Groveguard's own certificate so each address can be checked
+        // HTTPS filtering (like AdGuard): browsers' HTTPS is opened with Bastion's own certificate so each address can be checked
         final boolean hf = org.grove.guard.web.HttpsProxy.enabled(this);
         col.addView(Ui.section(this, "Filter inside web pages"));
         LinearLayout hc = Ui.card(this);
         int[] hn = org.grove.guard.web.HttpsProxy.counts();
-        hc.addView(Ui.item(this, R.drawable.ic_lock, "Filter HTTPS in browsers", !hf ? "Off — block ads inside pages, not just whole sites (needs the DNS filter and Groveguard's certificate)"
+        hc.addView(Ui.item(this, R.drawable.ic_lock, "Filter HTTPS in browsers", !hf ? "Off — block ads inside pages, not just whole sites (needs the DNS filter and Bastion's certificate)"
                         : !filter ? "Waiting for the DNS filter" : org.grove.guard.web.HttpsProxy.running() ? "On · " + hn[0] + " browser connections filtered, " + hn[1] + " requests blocked" : org.grove.guard.fw.Dns.running() ? "Not running — tap twice to restart it" : "Starting…",
                 hf, new View.OnClickListener() {
                     @Override public void onClick(View v) {
@@ -1058,7 +1058,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                         App.MAIN.postDelayed(new Runnable() { @Override public void run() { if (tab == 1) show(); } }, 2500); // show "On" once the proxy is up
                     }
                 }));
-        hc.addView(Ui.item(this, R.drawable.ic_shield_check, "Install Groveguard's certificate", "Needed once so browsers accept filtered HTTPS. Made on this phone; its key never leaves it.", null,
+        hc.addView(Ui.item(this, R.drawable.ic_shield_check, "Install Bastion's certificate", "Needed once so browsers accept filtered HTTPS. Made on this phone; its key never leaves it.", null,
                 new View.OnClickListener() { @Override public void onClick(View v) { installCert(); } }));
         col.addView(hc);
         LinearLayout l = Ui.card(this);
@@ -1078,7 +1078,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
 
     /** Your WireGuard tunnels: tap one to turn it on or off, long-press to delete; add by pasting or importing a .conf file. */
     private void buildWg(LinearLayout col) {
-        col.addView(pageHeader(this, "WireGuard", "Your own tunnels · one at a time, instead of WARP · lookups are still filtered by Groveguard"));
+        col.addView(pageHeader(this, "WireGuard", "Your own tunnels · one at a time, instead of WARP · lookups are still filtered by Bastion"));
         String act = org.grove.guard.fw.warp.Profiles.activeName(this);
         java.util.List<org.grove.guard.fw.warp.Profiles.Profile> all = org.grove.guard.fw.warp.Profiles.all(this);
         LinearLayout c = Ui.card(this);
@@ -1098,7 +1098,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             });
             it.setOnLongClickListener(new View.OnLongClickListener() {
                 @Override public boolean onLongClick(View v) {
-                    Ui.confirm(MainActivity.this, "Delete " + pf.name + "?", "The profile is removed from Groveguard.", "Delete", new Runnable() {
+                    Ui.confirm(MainActivity.this, "Delete " + pf.name + "?", "The profile is removed from Bastion.", "Delete", new Runnable() {
                         @Override public void run() { org.grove.guard.fw.warp.Profiles.delete(MainActivity.this, pf.name); org.grove.guard.fw.Dns.restart(MainActivity.this); show(); }
                     });
                     return true;
@@ -1181,7 +1181,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                         show();
                         if (w == null) { Ui.toast(MainActivity.this, "Couldn't save the certificate"); return; }
                         Ui.confirm(MainActivity.this, "Install the certificate",
-                                "Saved to " + w + ".\n\n1. Open Settings → Security → More security settings → Encryption & credentials → Install a certificate → CA certificate.\n2. Tap Install anyway and pick Groveguard-HTTPS.crt from Downloads.\n\nWorks in Chrome, Edge, Brave, Samsung Internet and Vivaldi. Firefox: Settings → About Firefox → tap the logo 5× → Secret settings → Use third party CA certificates. Apps (not browsers) aren't filtered this way — Android doesn't let apps trust it without root.",
+                                "Saved to " + w + ".\n\n1. Open Settings → Security → More security settings → Encryption & credentials → Install a certificate → CA certificate.\n2. Tap Install anyway and pick Bastion-HTTPS.crt from Downloads.\n\nWorks in Chrome, Edge, Brave, Samsung Internet and Vivaldi. Firefox: Settings → About Firefox → tap the logo 5× → Secret settings → Use third party CA certificates. Apps (not browsers) aren't filtered this way — Android doesn't let apps trust it without root.",
                                 "Open Settings", new Runnable() {
                                     @Override public void run() {
                                         try { startActivity(new Intent("android.settings.SECURITY_SETTINGS")); }
@@ -1227,7 +1227,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             g.addView(navItem(R.drawable.ic_shield_check, "Lockdown", "APKs from chats, SMS codes, screen control", TAB_LOCKDOWN));
             g.addView(navItem(R.drawable.ic_shield, "Security checkup", "What to fix on this phone", TAB_CHECKUP));
             final boolean prot = Admin.on(this);
-            g.addView(Ui.item(this, R.drawable.ic_lock, "Uninstall protection", prot ? "On · Groveguard can't be uninstalled until you switch this off" : "Off · stop Groveguard being uninstalled by accident or by another app", prot,
+            g.addView(Ui.item(this, R.drawable.ic_lock, "Uninstall protection", prot ? "On · Bastion can't be uninstalled until you switch this off" : "Off · stop Bastion being uninstalled by accident or by another app", prot,
                     new View.OnClickListener() { @Override public void onClick(View v) { toggleAdmin(); } }));
             col.addView(g);
             return;
@@ -1258,7 +1258,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     /** Uninstall protection (device admin): on asks Android (or uses Shizuku); off is immediate. */
     private void toggleAdmin() {
         if (Admin.on(this)) {
-            Ui.confirm(this, "Turn off uninstall protection?", "Groveguard can then be uninstalled like any app.", "Turn off", new Runnable() {
+            Ui.confirm(this, "Turn off uninstall protection?", "Bastion can then be uninstalled like any app.", "Turn off", new Runnable() {
                 @Override public void run() { Admin.turnOff(MainActivity.this); getWindow().getDecorView().postDelayed(new Runnable() { @Override public void run() { show(); } }, 400); }
             });
         } else Admin.turnOn(this, REQ_ADMIN, new Runnable() { @Override public void run() { Ui.toast(MainActivity.this, "Uninstall protection on"); show(); } });
@@ -1352,7 +1352,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 card.addView(ri);
             }
         }
-        // what you told Groveguard to ignore: tap one to be warned about it again
+        // what you told Bastion to ignore: tap one to be warned about it again
         final java.util.Set<String> ii = Prefs.set(this, org.grove.guard.scan.Checkup.IGNORED_ITEMS), tr = Prefs.set(this, org.grove.guard.scan.Checkup.TRUSTED), ri = Prefs.set(this, "risk_ignored");
         if (!ii.isEmpty() || !tr.isEmpty() || !ri.isEmpty()) {
             col.addView(Ui.section(this, "Ignored by you"));
@@ -1372,7 +1372,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     }
 
     /**
-     * How much Groveguard really uses: its own CPU time since it started, and the traffic it carries for other apps
+     * How much Bastion really uses: its own CPU time since it started, and the traffic it carries for other apps
      * (Android's battery screen counts traffic through a VPN or proxy against the app that carries it).
      */
     private void homeBattery(LinearLayout col) {
@@ -1391,20 +1391,20 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         if (proxy > 0) sub.append(" · browsers via HTTPS filtering ").append(android.text.format.Formatter.formatShortFileSize(this, proxy));
         if (warp > 0) sub.append(" · WARP ").append(android.text.format.Formatter.formatShortFileSize(this, warp));
         boolean carries = proxy > 0 || warp > 0;
-        String verdict = pct >= 3 ? "Groveguard itself is busy" : carries ? "Low — most is other apps' traffic it carries" : "Low";
-        if (carries) sub.append("\nAndroid counts traffic Groveguard carries (HTTPS filtering, WARP) as Groveguard's battery use — it's really your browser's and apps' data. Turn those off to see the difference.");
+        String verdict = pct >= 3 ? "Bastion itself is busy" : carries ? "Low — most is other apps' traffic it carries" : "Low";
+        if (carries) sub.append("\nAndroid counts traffic Bastion carries (HTTPS filtering, WARP) as Bastion's battery use — it's really your browser's and apps' data. Turn those off to see the difference.");
         org.grove.guard.fw.Battery.Report br = org.grove.guard.fw.Battery.last();
         org.grove.guard.fw.Battery.App me = br == null ? null : br.find(uid);
         col.addView(Ui.section(this, "Battery"));
         LinearLayout bc = Ui.card(this);
-        bc.addView(Ui.item(this, R.drawable.ic_battery, me != null ? "Groveguard: " + Math.round(me.pct) + "% since charging" : "Battery use: " + verdict,
+        bc.addView(Ui.item(this, R.drawable.ic_battery, me != null ? "Bastion: " + Math.round(me.pct) + "% since charging" : "Battery use: " + verdict,
                 "CPU " + cpuTxt + " · carried " + android.text.format.Formatter.formatShortFileSize(this, net) + " · tap for every app", null, new View.OnClickListener() {
             @Override public void onClick(View v) { openSub(TAB_BATTERY); }
         }));
         col.addView(bc);
     }
 
-    /** Battery: which apps used the most since the last charge (bars), and how much of Groveguard's share is traffic it carries. */
+    /** Battery: which apps used the most since the last charge (bars), and how much of Bastion's share is traffic it carries. */
     private void buildBattery(LinearLayout col) {
         col.addView(pageHeader(this, "Battery", "Since the last full charge"));
         org.grove.guard.fw.Battery.Report r = org.grove.guard.fw.Battery.last();
@@ -1419,7 +1419,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         long cpu = android.os.Process.getElapsedCpuTime();
         long up = Math.max(1, android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime());
         org.grove.guard.fw.Battery.App me = r.find(uid);
-        // Groveguard's share, split into its own work and the traffic it carries
+        // Bastion's share, split into its own work and the traffic it carries
         LinearLayout hc = Ui.card(this);
         LinearLayout h = Ui.row(this);
         h.setBackground(Ui.layer(this, Ui.LAYER));
@@ -1430,7 +1430,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         h.addView(ring, new LinearLayout.LayoutParams(Ui.dp(this, 76), Ui.dp(this, 76)));
         LinearLayout ht = Ui.col(this);
         ht.setPadding(Ui.dp(this, 16), 0, 0, 0);
-        ht.addView(Ui.title(this, me == null ? "Groveguard" : "Groveguard · " + pct + "%", 18));
+        ht.addView(Ui.title(this, me == null ? "Bastion" : "Bastion · " + pct + "%", 18));
         double radioShare = me == null || me.mah <= 0 ? 0 : me.radio / me.mah;
         String split = me == null ? "CPU " + String.format(java.util.Locale.getDefault(), "%.1f%%", cpu * 100f / up) + " of one core since it started"
                 : Math.round((1 - radioShare) * 100) + "% its own work · " + Math.round(radioShare * 100) + "% network traffic it carries";
@@ -1440,7 +1440,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         col.addView(hc);
         if (r.error != null) {
             LinearLayout ec = Ui.card(this);
-            if ("shizuku".equals(r.error)) ec.addView(Ui.item(this, R.drawable.ic_battery, "See every app's battery use", "Start Shizuku (or allow root) so Groveguard can read Android's battery stats", null, new View.OnClickListener() {
+            if ("shizuku".equals(r.error)) ec.addView(Ui.item(this, R.drawable.ic_battery, "See every app's battery use", "Start Shizuku (or allow root) so Bastion can read Android's battery stats", null, new View.OnClickListener() {
                 @Override public void onClick(View v) { openSub(TAB_FIREWALL); }
             }));
             else ec.addView(Ui.item(this, R.drawable.ic_battery, "No battery stats yet", r.error, null, null));
@@ -1469,7 +1469,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         col.addView(lc);
         if (org.grove.guard.web.HttpsProxy.enabled(this) || org.grove.guard.fw.warp.Warp.on(this)) {
             LinearLayout tc = Ui.card(this);
-            tc.addView(Ui.item(this, R.drawable.ic_bolt, "Why Groveguard looks high", "HTTPS filtering and WARP carry your browser's and apps' data, so Android counts that data as Groveguard's. Turn them off to move it back.", null, null));
+            tc.addView(Ui.item(this, R.drawable.ic_bolt, "Why Bastion looks high", "HTTPS filtering and WARP carry your browser's and apps' data, so Android counts that data as Bastion's. Turn them off to move it back.", null, null));
             col.addView(tc);
         }
     }
@@ -1512,7 +1512,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         String[] keys = org.grove.guard.fw.Lockdown.ALL;
         int[] icons = {R.drawable.ic_folder, R.drawable.ic_apps, R.drawable.ic_bug, R.drawable.ic_link};
         String[] titles = {"Block APKs from chats and browsers", "Remove screen control from unknown apps", "Protect SMS codes", "Stop pop-ups over other apps"};
-        String[] subs = {"Only app stores and Groveguard's installer can install apps", "Apps not from a store lose accessibility access",
+        String[] subs = {"Only app stores and Bastion's installer can install apps", "Apps not from a store lose accessibility access",
                 "Apps not from a store can't read your messages", "Apps not from a store can't draw fake login screens"};
         for (int i = 0; i < keys.length; i++) {
             final String k = keys[i];
@@ -1534,7 +1534,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             LinearLayout c2 = Ui.card(this);
             boolean paused = org.grove.guard.fw.Lockdown.installsPaused(this);
             c2.addView(Ui.item(this, R.drawable.ic_check, paused ? "Installs allowed for now" : "Allow installs for 10 minutes",
-                    "Tip: open APK files with Groveguard instead — it scans them first and installs them even with Lockdown on", null,
+                    "Tip: open APK files with Bastion instead — it scans them first and installs them even with Lockdown on", null,
                     paused ? null : new View.OnClickListener() { @Override public void onClick(View v) { org.grove.guard.fw.Lockdown.allowInstallsFor10Min(MainActivity.this); show(); } }));
             col.addView(c2);
         }
@@ -1563,9 +1563,9 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
 
     private void buildDns(LinearLayout col) {
         final int mode = org.grove.guard.fw.Dns.mode(this);
-        col.addView(pageHeader(this, "DNS protection", "Every app looks up website names before connecting. Groveguard can check those lookups for the whole phone."));
+        col.addView(pageHeader(this, "DNS protection", "Every app looks up website names before connecting. Bastion can check those lookups for the whole phone."));
         LinearLayout c = Ui.card(this);
-        String[] titles = {"Off", "Groveguard filter (recommended)", "Private DNS only"};
+        String[] titles = {"Off", "Bastion filter (recommended)", "Private DNS only"};
         String[] subs = {"Apps use your network's DNS",
                 "Blocks ads, trackers, dangerous and 18+ sites in every app, and logs every lookup in Activity. Uses a tiny local VPN that carries only DNS, so battery use stays low.",
                 "Android's own Private DNS points to your provider (Network → Provider & Private DNS). The provider does the blocking; nothing is logged on your phone."};
@@ -1583,7 +1583,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         fc.addView(Ui.item(this, R.drawable.ic_lock, "Stop apps skipping the filter", bd ? "On · apps and browsers can't use their own encrypted DNS (Google, Cloudflare, Quad9…)" : "Off · apps may use their own encrypted DNS and get ads", bd,
                 new View.OnClickListener() { @Override public void onClick(View v) { Prefs.set(MainActivity.this, "block_doh", !bd); show(); } }));
         final boolean ao = org.grove.guard.fw.Dns.alwaysOn(this);
-        LinearLayout aoi = Ui.item(this, R.drawable.ic_refresh, "Always on", "Android starts the filter after a restart and keeps it running. Groveguard also checks every 15 minutes.", ao, null);
+        LinearLayout aoi = Ui.item(this, R.drawable.ic_refresh, "Always on", "Android starts the filter after a restart and keeps it running. Bastion also checks every 15 minutes.", ao, null);
         aoi.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 App.IO.execute(new Runnable() {
@@ -1814,7 +1814,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 @Override public void onClick(View v) {
                     org.grove.guard.fw.Dns.adoptPrivateDns(MainActivity.this); // keeps your provider: the filter asks it, encrypted
                     if (org.grove.guard.fw.NetStatus.bypassed(MainActivity.this)) {
-                        Ui.toast(MainActivity.this, "Set Private DNS to Automatic in Settings → Network → Private DNS. Groveguard still uses your provider.");
+                        Ui.toast(MainActivity.this, "Set Private DNS to Automatic in Settings → Network → Private DNS. Bastion still uses your provider.");
                         try { startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS)); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                     }
                     show();
@@ -1822,7 +1822,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             }), 4));
             cc.addView(Ui.text(this, "Name lookups (DNS)", 12, p.sub));
             cc.addView(new org.grove.guard.ui.FlowView(this, "Phone", "Internet",
-                    new org.grove.guard.ui.FlowView.Lane("Filtered · " + nf, "Checked by Groveguard today", run).badge(run || dc[1] > 0 ? "✕ " + nbk : null).live(),
+                    new org.grove.guard.ui.FlowView.Lane("Filtered · " + nf, "Checked by Bastion today", run).badge(run || dc[1] > 0 ? "✕ " + nbk : null).live(),
                     new org.grove.guard.ui.FlowView.Lane("Not filtered", other, !run)));
             cc.addView(Ui.text(this, "Apps (VPN)", 12, p.sub));
             cc.addView(new org.grove.guard.ui.FlowView(this, "Apps", "Internet",
@@ -1890,7 +1890,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             if (!files) pc.addView(Ui.item(this, R.drawable.ic_folder, "Allow file access", "Needed to scan your storage and Downloads", null, new View.OnClickListener() {
                 @Override public void onClick(View v) { askFileAccess(); }
             }));
-            if (!notif) pc.addView(Ui.item(this, R.drawable.ic_warning, "Allow alerts", "So Groveguard can tell you when it finds something", null, new View.OnClickListener() {
+            if (!notif) pc.addView(Ui.item(this, R.drawable.ic_warning, "Allow alerts", "So Bastion can tell you when it finds something", null, new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
                 }
@@ -1927,14 +1927,14 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                             try {
                                 startActivity(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
                                         .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID, App.CH_BACKGROUND));
-                            } catch (Exception e) { Ui.toast(MainActivity.this, "Open Android's notification settings for Groveguard"); }
+                            } catch (Exception e) { Ui.toast(MainActivity.this, "Open Android's notification settings for Bastion"); }
                         }
                     }));
         }
         pc.addView(Ui.item(this, R.drawable.ic_globe, "Web protection & ad blocker (browser extension)",
                 "Blocks ads, trackers and dangerous sites in Firefox or Chromium browsers with uBlock Origin / EasyList lists. No accessibility needed.", null,
                 new View.OnClickListener() { @Override public void onClick(View v) { toggleWeb(); } }));
-        pc.addView(Ui.item(this, R.drawable.ic_link, "Check a link", "Or share a page from Firefox to Groveguard", null, new View.OnClickListener() {
+        pc.addView(Ui.item(this, R.drawable.ic_link, "Check a link", "Or share a page from Firefox to Bastion", null, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Ui.input(MainActivity.this, "Check a link", null, "example.com or https://…", "", new Ui.Cb<String>() {
                     @Override public void on(String s) {
@@ -2032,7 +2032,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         if (!Sigs.downloaded(this)) { update(); return; }
         if (Sigs.updating()) { Ui.toast(this, "Wait for the update to finish"); return; }
         if (Prefs.on(this, Prefs.SCAN_STORAGE, true) && !App.hasFileAccess(this)) {
-            Ui.confirm(this, "Scan without file access?", "Groveguard can't see your storage yet, so only apps will be scanned.", "Allow access", new Runnable() {
+            Ui.confirm(this, "Scan without file access?", "Bastion can't see your storage yet, so only apps will be scanned.", "Allow access", new Runnable() {
                 @Override public void run() { askFileAccess(); }
             });
         }
@@ -2083,17 +2083,17 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         Ui.dialog(this).setTitle("Web protection extension")
                 .setItems(names, new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int w) {
-                        if (w == 0) howTo("Grove Browser", "Groveguard is already built into Grove Browser and links to this app by itself. Nothing to install.", null, null);
+                        if (w == 0) howTo("Grove Browser", "Bastion is already built into Grove Browser and links to this app by itself. Nothing to install.", null, null);
                         else if (w == 1) howTo("Vivaldi", "1. In Vivaldi open the extensions page and turn on developer mode.\n"
-                                + "2. Remove any older Groveguard there.\n"
+                                + "2. Remove any older Bastion there.\n"
                                 + "3. Open your Files app \u2192 Downloads and drag groveguard-chromium.crx onto the extensions page.\n"
-                                + "4. Open Groveguard's options and pair it with this app.\n\n"
+                                + "4. Open Bastion's options and pair it with this app.\n\n"
                                 + "Don't use \u201Cload unpacked\u201D on Android, it crashes Vivaldi.", "groveguard-chromium.crx", "application/x-chrome-extension");
                         else if (w == 2) howTo("Firefox", "Signed by Mozilla, so Firefox installs it.\n\n"
                                 + "1. In Firefox open Settings \u2192 About Firefox and tap the Firefox logo 5 times.\n"
                                 + "2. Go back to Settings and tap \u201CInstall extension from file\u201D.\n"
                                 + "3. Pick groveguard-firefox.xpi from Downloads.\n"
-                                + "4. Open Groveguard's options and pair it with this app.", "groveguard-firefox.xpi", "application/x-xpinstall");
+                                + "4. Open Bastion's options and pair it with this app.", "groveguard-firefox.xpi", "application/x-xpinstall");
                         else howTo("Computer", "Unzip groveguard-chromium.zip into a folder you keep. On the browser's extensions page turn on developer mode, "
                                 + "choose \u201CLoad unpacked\u201D and pick that folder.", "groveguard-chromium.zip", "application/zip");
                     }
@@ -2141,7 +2141,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     // ---------------------------------------------------------------- Activity
 
     private void buildActivity(LinearLayout col) {
-        col.addView(pageHeader(this, "Activity", "What Groveguard has been doing"));
+        col.addView(pageHeader(this, "Activity", "What Bastion has been doing"));
         List<Events.Event> ev = Events.all();
         LinearLayout c = Ui.card(this);
         if (ev.isEmpty()) {

@@ -123,7 +123,7 @@ fun InstallerTheme(
     }
 
     // Only callers that opt in use AMOLED backgrounds, and only in dark mode.
-    // Groveguard: Fluent colours and accent instead of a generated palette
+    // Bastion: Fluent colours and accent instead of a generated palette
     val groveScheme = remember(isDark) { org.grove.guard.fluent.GroveFluent.scheme(groveContext, isDark) }
     val colorScheme = if (true) groveScheme else if (useAmoled && isDark) {
         baseColorScheme.copy(

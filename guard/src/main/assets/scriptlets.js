@@ -1,5 +1,5 @@
-// Groveguard scriptlets — small pieces of code run inside a page (before its own scripts) to switch off ad scripts,
-// anti-adblock checks and pop-ups. They implement the common uBlock Origin "+js(...)" filters, written for Groveguard.
+// Bastion scriptlets — small pieces of code run inside a page (before its own scripts) to switch off ad scripts,
+// anti-adblock checks and pop-ups. They implement the common uBlock Origin "+js(...)" filters, written for Bastion.
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One self-contained function, so it can be handed to the page as-is: groveScriptlets([[name, arg, …], …])
 function groveScriptlets(list) {

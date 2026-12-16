@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard.ui;
@@ -290,7 +290,7 @@ public final class Ui {
     public static LinearLayout bigTitle(Context c, String title) {
         LinearLayout l = col(c);
         l.setPadding(dp(c, 20), dp(c, 14), dp(c, 20), dp(c, 6));
-        TextView app = text(c, "Groveguard", 12, DIM);
+        TextView app = text(c, "Bastion", 12, DIM);
         l.addView(app);
         TextView t = text(c, lower(title), 28, FG);
         t.setTypeface(semibold());

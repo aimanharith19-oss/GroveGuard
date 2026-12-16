@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard.fw;
@@ -86,7 +86,7 @@ public final class PrivateDns {
         }
         if (!ok) {
             String sh = (HOST.equals(mode) ? "settings put global private_dns_specifier " + Shell.q(host) + "\n" : "") + "settings put global private_dns_mode " + Shell.q(mode) + "\n";
-            if (Shell.run(c, sh) == null) return "Groveguard needs permission to change Private DNS. Allow it once with Shizuku, or with a computer: " + adbCommand(c);
+            if (Shell.run(c, sh) == null) return "Bastion needs permission to change Private DNS. Allow it once with Shizuku, or with a computer: " + adbCommand(c);
         }
         Events.add(Events.FW, HOST.equals(mode) ? "Private DNS on: " + host : OFF.equals(mode) ? "Private DNS off" : "Private DNS automatic", why == null ? "Private DNS" : why);
         App.MAIN.post(new Runnable() { @Override public void run() { Tile.refresh(App.ctx()); } });
@@ -104,7 +104,7 @@ public final class PrivateDns {
         if (Dns.mode(c) == Dns.FILTER) {
             // Both at once: the filter checks every lookup on the phone, then sends it encrypted (DNS-over-HTTPS) to
             // this provider. Android's own Private DNS stays off meanwhile, otherwise apps' lookups would skip the filter.
-            Events.add(Events.FW, HOST.equals(mode) ? "Private DNS on with the filter: " + Dns.providerName(c) : "Private DNS off", "Sent encrypted to the provider, then checked by Groveguard");
+            Events.add(Events.FW, HOST.equals(mode) ? "Private DNS on with the filter: " + Dns.providerName(c) : "Private DNS off", "Sent encrypted to the provider, then checked by Bastion");
             Dns.restart(c);
             App.MAIN.post(new Runnable() { @Override public void run() { Tile.refresh(App.ctx()); } });
             return null;
@@ -198,7 +198,7 @@ public final class PrivateDns {
         }
     }
 
-    /** Asks Android to tell us about network changes even while Groveguard isn't running (no service needed). */
+    /** Asks Android to tell us about network changes even while Bastion isn't running (no service needed). */
     public static void watch(Context ctx) {
         Context c = ctx.getApplicationContext();
         try {

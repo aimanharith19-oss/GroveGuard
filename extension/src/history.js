@@ -15,9 +15,9 @@ $('unlink').onclick = () => { $('key').value = ''; api.runtime.sendMessage({ app
 function appStatus(r) {
   if (!r) return;
   $('appst').textContent = !data || !data.appKey && !$('key').value ? 'Not linked.' :
-    r.appState === 'ok' ? 'Linked · history is shown in the Groveguard app' + (r.pending ? ' (' + r.pending + ' waiting)' : '') :
-    r.appState === 'wrong code' ? 'Wrong code — check the code in the Groveguard app.' :
-    r.appState ? 'Linked, but ' + r.appState + ' — open Groveguard once; ' + r.pending + ' visits will be sent later.' : 'Linked.';
+    r.appState === 'ok' ? 'Linked · history is shown in the Bastion app' + (r.pending ? ' (' + r.pending + ' waiting)' : '') :
+    r.appState === 'wrong code' ? 'Wrong code — check the code in the Bastion app.' :
+    r.appState ? 'Linked, but ' + r.appState + ' — open Bastion once; ' + r.pending + ' visits will be sent later.' : 'Linked.';
 }
 function rule(host, list) { api.runtime.sendMessage({ rule: { host, list } }, load); }
 function draw() {

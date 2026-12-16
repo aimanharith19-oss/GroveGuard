@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard.web;
@@ -42,7 +42,7 @@ import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
 
 /**
- * Groveguard's own certificate authority for HTTPS filtering. It is made on this phone, its private key never leaves
+ * Bastion's own certificate authority for HTTPS filtering. It is made on this phone, its private key never leaves
  * it, and it only works once you install it yourself. Leaf certificates for each site are signed on the fly.
  */
 public final class Certs {
@@ -70,7 +70,7 @@ public final class Certs {
             KeyPairGenerator g = KeyPairGenerator.getInstance("RSA");
             g.initialize(2048);
             KeyPair ca = g.generateKeyPair(), leaf = g.generateKeyPair();
-            byte[] cert = makeCert("Groveguard HTTPS filter", ca.getPublic(), ca.getPrivate(), "Groveguard HTTPS filter", true, null, 3650);
+            byte[] cert = makeCert("Bastion HTTPS filter", ca.getPublic(), ca.getPrivate(), "Bastion HTTPS filter", true, null, 3650);
             write(kf, ca.getPrivate().getEncoded()); write(cf, cert);
             write(lk, leaf.getPrivate().getEncoded()); write(lp, leaf.getPublic().getEncoded());
         }
@@ -82,12 +82,12 @@ public final class Certs {
 
     public static boolean exists(Context c) { return new File(dir(c), "ca.der").exists(); }
 
-    /** A server-side TLS context that shows a certificate for this host, signed by Groveguard's authority. */
+    /** A server-side TLS context that shows a certificate for this host, signed by Bastion's authority. */
     public static SSLContext serverFor(Context c, String host) throws Exception { synchronized (CLASS_LOCK) {
         ensure(c);
         SSLContext ctx = CACHE.get(host);
         if (ctx != null) return ctx;
-        byte[] der = makeCert(host, leafPub, caKey, "Groveguard HTTPS filter", false, host, 365);
+        byte[] der = makeCert(host, leafPub, caKey, "Bastion HTTPS filter", false, host, 365);
         X509Certificate leaf = (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(new java.io.ByteArrayInputStream(der));
         KeyStore ks = KeyStore.getInstance(KeyStore.getDefaultType());
         ks.load(null, null);
@@ -101,12 +101,12 @@ public final class Certs {
         return ctx;
     } }
 
-    /** Saves the authority's certificate to Downloads (Groveguard-HTTPS.crt) so you can install it. Returns where. */
+    /** Saves the authority's certificate to Downloads (Bastion-HTTPS.crt) so you can install it. Returns where. */
     public static String export(Context c) throws Exception {
         ensure(c);
         byte[] der = caCert.getEncoded();
         String pem = "-----BEGIN CERTIFICATE-----\n" + Base64.encodeToString(der, Base64.DEFAULT) + "-----END CERTIFICATE-----\n";
-        String name = "Groveguard-HTTPS.crt";
+        String name = "Bastion-HTTPS.crt";
         if (Build.VERSION.SDK_INT >= 29) {
             ContentValues v = new ContentValues();
             v.put(MediaStore.Downloads.DISPLAY_NAME, name);
@@ -130,7 +130,7 @@ public final class Certs {
         byte[] serial = tlv(0x02, new BigInteger(1, rnd(16)).setBit(127).toByteArray());
         long now = System.currentTimeMillis();
         byte[] validity = seq(time(new Date(now - 86400000L)), time(new Date(now + days * 86400000L)));
-        byte[] subjectName = name(cn, ca ? "Groveguard" : null), issuerName = name(issuerCn, "Groveguard");
+        byte[] subjectName = name(cn, ca ? "Bastion" : null), issuerName = name(issuerCn, "Bastion");
         ByteArrayOutputStream ext = new ByteArrayOutputStream();
         if (ca) {
             ext.write(extension("2.5.29.19", true, seq(new byte[]{0x01, 0x01, (byte) 0xFF})));

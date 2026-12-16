@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard.fw;
@@ -16,7 +16,7 @@ import android.net.NetworkRequest;
 import android.os.Build;
 
 /**
- * Follows Wi-Fi ↔ mobile switches so "Wi-Fi only" blocks are switched on and off. Android wakes Groveguard
+ * Follows Wi-Fi ↔ mobile switches so "Wi-Fi only" blocks are switched on and off. Android wakes Bastion
  * through a PendingIntent when Wi-Fi or mobile data comes up (works even when the app isn't running); while
  * the app is running a live callback reacts faster.
  */

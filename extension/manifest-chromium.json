@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Groveguard",
+  "name": "Bastion",
   "version": "1.8.5",
   "description": "Blocks ads, trackers, 18+ and dangerous sites with uBlock Origin and EasyList filter lists you choose: network blocking, element hiding and scriptlets. Lists update daily; nothing you browse is sent anywhere.",
   "icons": {
@@ -48,7 +48,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Groveguard",
+    "default_title": "Bastion",
     "default_icon": {
       "48": "icon48.png"
     }

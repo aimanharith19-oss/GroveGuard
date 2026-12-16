@@ -1,5 +1,5 @@
 /*
- * Groveguard — Fluent look shared by the installer (InstallerX) and Private DNS (ADNS) screens.
+ * Bastion — Fluent look shared by the installer (InstallerX) and Private DNS (ADNS) screens.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard.fluent
@@ -13,7 +13,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-/** Reads Groveguard's own theme (System / Dark / Light) and accent so every screen looks like one app. */
+/** Reads Bastion's own theme (System / Dark / Light) and accent so every screen looks like one app. */
 object GroveFluent {
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("guard", Context.MODE_PRIVATE)
 

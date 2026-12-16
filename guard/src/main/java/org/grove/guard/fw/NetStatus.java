@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard.fw;
@@ -17,19 +17,19 @@ import java.net.InetAddress;
 public final class NetStatus {
     private NetStatus() { }
 
-    /** {title, detail}: e.g. {"Cloudflare", "Checked by Groveguard first, then sent encrypted"}. */
+    /** {title, detail}: e.g. {"Cloudflare", "Checked by Bastion first, then sent encrypted"}. */
     public static String[] dns(Context c) {
         if (bypassed(c)) {
             String h = PrivateDns.host(c);
-            return new String[]{h == null ? "Private DNS" : h, "Android's Private DNS is on, so lookups skip Groveguard's filter"};
+            return new String[]{h == null ? "Private DNS" : h, "Android's Private DNS is on, so lookups skip Bastion's filter"};
         }
         if (Dns.mode(c) == Dns.FILTER && Dns.running()) {
             String up = upstream(c);
-            return new String[]{up, "Asked encrypted, then checked by Groveguard's filter"};
+            return new String[]{up, "Asked encrypted, then checked by Bastion's filter"};
         }
         if (PrivateDns.HOST.equals(PrivateDns.mode(c))) {
             String h = PrivateDns.host(c);
-            return new String[]{h == null || h.isEmpty() ? "Private DNS" : h, "Android's Private DNS (encrypted) · not checked by Groveguard"};
+            return new String[]{h == null || h.isEmpty() ? "Private DNS" : h, "Android's Private DNS (encrypted) · not checked by Bastion"};
         }
         String net = networkDns(c);
         boolean auto = PrivateDns.AUTO.equals(PrivateDns.mode(c));

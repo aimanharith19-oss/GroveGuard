@@ -295,7 +295,7 @@ private fun Material3SettingsPagerContent(
     }
 }
 
-/** Groveguard's header and top tabs (icon + label, accent underline), so the installer looks like the rest of the app. */
+/** Bastion's header and top tabs (icon + label, accent underline), so the installer looks like the rest of the app. */
 @Composable
 private fun GroveTopTabs(
     tabs: List<NavigationTab>,

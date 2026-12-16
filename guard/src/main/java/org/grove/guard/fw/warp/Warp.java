@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard.fw.warp;
@@ -74,7 +74,7 @@ public final class Warp {
                 byte[] pk = X25519.newPrivate();
                 SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.000'Z'", Locale.ROOT); f.setTimeZone(TimeZone.getTimeZone("UTC"));
                 JSONObject body = new JSONObject().put("install_id", "").put("fcm_token", "").put("tos", f.format(new Date()))
-                        .put("key", Base64.encodeToString(X25519.publicOf(pk), Base64.NO_WRAP)).put("type", "Android").put("model", "Groveguard").put("locale", "en_US");
+                        .put("key", Base64.encodeToString(X25519.publicOf(pk), Base64.NO_WRAP)).put("type", "Android").put("model", "Bastion").put("locale", "en_US");
                 JSONObject r = call("POST", "/reg", null, body);
                 JSONObject cfg = r.getJSONObject("config");
                 SharedPreferences.Editor e = Prefs.sp(c).edit()

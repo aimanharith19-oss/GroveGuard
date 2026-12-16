@@ -1,6 +1,6 @@
-// Groveguard browser extension — dangerous-site check.
+// Bastion browser extension — dangerous-site check.
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Reads Hypatia's domain database (a Guava Bloom filter, MURMUR128_MITZ_64) — same list the Groveguard app uses.
+// Reads Hypatia's domain database (a Guava Bloom filter, MURMUR128_MITZ_64) — same list the Bastion app uses.
 const M64 = (1n << 64n) - 1n, C1 = 0x87c37b91114253d5n, C2 = 0x4cf5ad432745937fn;
 const rotl = (x, r) => ((x << BigInt(r)) | (x >> BigInt(64 - r))) & M64;
 const fmix = k => { k ^= k >> 33n; k = (k * 0xff51afd7ed558ccdn) & M64; k ^= k >> 33n; k = (k * 0xc4ceb9fe1a85ec53n) & M64; return k ^ (k >> 33n); };

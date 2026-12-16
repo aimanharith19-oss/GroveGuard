@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard.web;
@@ -39,9 +39,9 @@ import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 /**
- * Groveguard's own web filter, used by Grove Launcher's browser (and link checks): uBlock Origin / EasyList filter lists you
+ * Bastion's own web filter, used by Grove Launcher's browser (and link checks): uBlock Origin / EasyList filter lists you
  * choose, optional 18+ lists, the dangerous-site list, and your own allow/block rules — with a log of what was checked.
- * Same lists and behaviour as the Groveguard browser extension.
+ * Same lists and behaviour as the Bastion browser extension.
  */
 public final class WebFilter {
     /** Guards the class-wide state (a private lock: other code can't hold it). */
@@ -82,7 +82,7 @@ public final class WebFilter {
             new ListInfo("blp-porn", "Adult content (18+)", "Block List Project – Porn", "https://blocklistproject.github.io/Lists/porn.txt", false, true),
     };
 
-    /** Public encrypted-DNS servers apps and browsers use to go around the filter. Groveguard's own DoH runs outside the filter. */
+    /** Public encrypted-DNS servers apps and browsers use to go around the filter. Bastion's own DoH runs outside the filter. */
     static final java.util.Set<String> DOH = new java.util.HashSet<>(java.util.Arrays.asList(
             "dns.google", "dns.google.com", "8888.google", "cloudflare-dns.com", "mozilla.cloudflare-dns.com", "chrome.cloudflare-dns.com",
             "one.one.one.one", "1dot1dot1dot1.cloudflare-dns.com", "security.cloudflare-dns.com", "family.cloudflare-dns.com",
@@ -92,7 +92,7 @@ public final class WebFilter {
             "dns.alidns.com", "doh.pub", "doh.360.cn", "dns.twnic.tw", "doh.xfinity.com", "doh-01.spectrum.com", "dns.brahma.world",
             "chromium.dns.nextdns.io", "firefox.dns.nextdns.io", "dns.digitale-gesellschaft.ch", "doh.applied-privacy.net"));
 
-    /** Groveguard's own encrypted-DNS server stays reachable. */
+    /** Bastion's own encrypted-DNS server stays reachable. */
     private static boolean ownDoh(Context c, String host) {
         try { String u = org.grove.guard.fw.Dns.dohUrl(c); return u != null && host.equals(new java.net.URL(u).getHost()); } catch (Exception e) { return false; }
     }
@@ -199,7 +199,7 @@ public final class WebFilter {
         HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
         con.setConnectTimeout(30000);
         con.setReadTimeout(60000);
-        con.setRequestProperty("User-Agent", "Groveguard");
+        con.setRequestProperty("User-Agent", "Bastion");
         try {
             if (con.getResponseCode() != 200) throw new Exception("HTTP " + con.getResponseCode());
             ByteArrayOutputStream o = new ByteArrayOutputStream();
@@ -249,7 +249,7 @@ public final class WebFilter {
             con = (HttpURLConnection) new URL(l.url).openConnection();
             con.setConnectTimeout(30000);
             con.setReadTimeout(60000);
-            con.setRequestProperty("User-Agent", "Groveguard");
+            con.setRequestProperty("User-Agent", "Bastion");
             if (con.getResponseCode() != 200) throw new Exception("HTTP " + con.getResponseCode());
             File tmp = new File(file(c, l).getPath() + ".new");
             int count;
@@ -389,7 +389,7 @@ public final class WebFilter {
 
     private static Verdict decide(Context c, String host, String path, String url, String pageHost, boolean main) {
         if (rules == null) ensureLoaded(c);
-        if (!adultLoaded) loadAdult(c); // fast, so 18+ sites are blocked even on the first page after Groveguard starts
+        if (!adultLoaded) loadAdult(c); // fast, so 18+ sites are blocked even on the first page after Bastion starts
         { // 18+ is locked on: checked first, and not lifted by pausing a site or by your allow list
             List<DomainSet> sets = adultSets; List<String> names = adultNames;
             for (int i = 0; i < sets.size() && i < names.size(); i++) {
@@ -411,7 +411,7 @@ public final class WebFilter {
         return new Verdict(false, "", "");
     }
 
-    /** For Groveguard's DNS filter: should this host name be answered "doesn't exist"? Same lists as the web filter, by name only. */
+    /** For Bastion's DNS filter: should this host name be answered "doesn't exist"? Same lists as the web filter, by name only. */
     public static Verdict decideDns(Context c, String host) {
         host = host.toLowerCase(Locale.ROOT);
         if (host.endsWith(".")) host = host.substring(0, host.length() - 1);
@@ -540,7 +540,7 @@ public final class WebFilter {
     private static final int LOG_KEEP = 3000;
     private static long lastNotify;
 
-    // the log is saved on the phone (web-log.jsonl), so it survives Android closing Groveguard in the background
+    // the log is saved on the phone (web-log.jsonl), so it survives Android closing Bastion in the background
     private static File logFile() { Context c = App.ctx(); return c == null ? null : new File(c.getFilesDir(), "web-log.jsonl"); }
 
     private static void loadLog() {

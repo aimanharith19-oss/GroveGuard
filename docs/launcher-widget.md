@@ -1,4 +1,4 @@
-# Groveguard stats for Grove Launcher's widget
+# Bastion stats for Grove Launcher's widget
 
 Provider `org.grove.guard.status` (only Grove Launcher, checked by package + signing certificate, may read it).
 Register a ContentObserver on `content://org.grove.guard.status/status` — it fires (at most every ~5 s) when counters change.

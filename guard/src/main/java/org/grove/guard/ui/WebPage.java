@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard.ui;
@@ -58,11 +58,11 @@ public class WebPage {
         long seen = org.grove.guard.web.ExtSync.lastReceived();
         boolean groveBrowser = org.grove.guard.Io.installed(a.getPackageManager(), org.grove.guard.Trust.BROWSER);
         if (groveBrowser) st.addView(Ui.item(a, R.drawable.ic_globe, "Grove Browser", code.isEmpty()
-                ? "Installed · open it once and it links to Groveguard by itself"
+                ? "Installed · open it once and it links to Bastion by itself"
                 : "Linked by itself · follows this tab's settings" + ("Grove Browser".equals(org.grove.guard.web.ExtSync.lastBrowser()) && seen > 0 ? " · last contact " + Events.ago(a, seen) : ""), null, null));
         st.addView(Ui.item(a, R.drawable.ic_link, "Browser extension", code.isEmpty()
                 ? "Not linked · install it in Firefox or Chromium, then tap Pairing code below and type it into the extension"
-                : "Linked (code " + code + ") · follows this tab's settings · " + (seen > 0 ? "last contact " + Events.ago(a, seen) : "not heard from yet since Groveguard started"),
+                : "Linked (code " + code + ") · follows this tab's settings · " + (seen > 0 ? "last contact " + Events.ago(a, seen) : "not heard from yet since Bastion started"),
                 null, new View.OnClickListener() {
             @Override public void onClick(View v) { ((MainActivity) a).toggleWeb(); }
         }));
@@ -278,7 +278,7 @@ public class WebPage {
         if (code.isEmpty()) code = org.grove.guard.web.ExtSync.newCode(a);
         final String fc = code;
         Ui.dialog(a).setTitle("Pairing code: " + fc)
-                .setMessage("In your browser, open the Groveguard extension › history, type this code under \"Groveguard app\" and tap Link.\n\n"
+                .setMessage("In your browser, open the Bastion extension › history, type this code under \"Bastion app\" and tap Link.\n\n"
                         + "It only connects to this app on your phone (127.0.0.1, never over the internet).")
                 .setPositiveButton("Copy code", new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int w) {

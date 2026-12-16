@@ -236,6 +236,6 @@ class PreferredViewModel(
 
     private fun buildBackupFileName(): String {
         val timestamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        return "Groveguard-installer-backup-$timestamp.json"
+        return "Bastion-installer-backup-$timestamp.json"
     }
 }

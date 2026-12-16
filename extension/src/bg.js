@@ -1,4 +1,4 @@
-// Groveguard browser extension — background: dangerous-site warning page + uBlock-style content blocking.
+// Bastion browser extension — background: dangerous-site warning page + uBlock-style content blocking.
 // SPDX-License-Identifier: AGPL-3.0-or-later
 const api = typeof browser !== 'undefined' ? browser : chrome;
 const DANGER = 'https://maintainteam.github.io/HypatiaDatabases/hypatia-domains-bloom.bin';
@@ -10,7 +10,7 @@ function log(type, url, page, verdict, why) {
   let host = ''; try { host = new URL(url).hostname; } catch (e) { }
   LOG.push({ t: Date.now(), type, host, url: url.length > 300 ? url.slice(0, 300) + '…' : url, page: page || '', verdict, why: why || '' });
   if (LOG.length > LOG_MAX) LOG.splice(0, LOG.length - LOG_MAX);
-  // linked to the Groveguard app: pages and blocked requests also go to its web tab log
+  // linked to the Bastion app: pages and blocked requests also go to its web tab log
   if (cache && cache.appKey && (type === 'page' || verdict === 'blocked') && LOGBOX.length < 2000)
     LOGBOX.push({ t: Date.now(), type, h: host, u: url.length > 2000 ? url.slice(0, 2000) : url, page: page || '', b: verdict === 'blocked', w: why || '' });
 }
@@ -62,20 +62,20 @@ function mine(list, host) { return host && list ? list.find(p => host === p || h
 function blockUrl(kind, host, why, matched) {
   return api.runtime.getURL('adult.html') + '?k=' + kind + '&h=' + encodeURIComponent(host) + '&w=' + encodeURIComponent(why || '') + '&m=' + encodeURIComponent(matched || '');
 }
-// ---------------------------------------------------------------- history (every website opened, kept in this browser) + sync to the Groveguard app
+// ---------------------------------------------------------------- history (every website opened, kept in this browser) + sync to the Bastion app
 const HIST_MAX = 20000;
 let HIST = null, histDirty = false, OUTBOX = null;
 let BROWSER = navigator.userAgent.includes('Firefox') ? 'Firefox' : navigator.userAgent.includes('Edg/') ? 'Edge' : 'Chromium';
-/** Built into Grove Browser: the browser hands over the Groveguard app's pairing code, so linking needs no typing.
+/** Built into Grove Browser: the browser hands over the Bastion app's pairing code, so linking needs no typing.
  *  (Only Grove Browser's copy of this extension has the nativeMessaging permission; elsewhere this does nothing.) */
 let linkTries = 0, linkGot = false;
 function linkViaGroveBrowser() {
   try {
     if (!api.runtime.connectNative) { if (!linkTries++) console.log('groveguard: no native messaging here'); return; }
     if (linkGot) return;
-    console.log('groveguard: asking the browser for the Groveguard link, try', linkTries + 1);
+    console.log('groveguard: asking the browser for the Bastion link, try', linkTries + 1);
     const port = api.runtime.connectNative('groveguard');
-    // Grove Browser may not be listening yet right after start-up (or Groveguard isn't installed yet): ask again later
+    // Grove Browser may not be listening yet right after start-up (or Bastion isn't installed yet): ask again later
     let retried = false;
     const again = () => { if (retried || linkGot) return; retried = true; try { port.disconnect(); } catch (e) { } if (++linkTries < 40) setTimeout(linkViaGroveBrowser, Math.min(60000, 5000 * linkTries)); };
     port.onDisconnect.addListener(p => { console.log('groveguard: link port closed', (p && p.error && p.error.message) || ''); again(); });
@@ -114,7 +114,7 @@ async function histFlush() {
   syncApp();
 }
 let syncing = false, appState = '';
-/** sends new visits to the Groveguard app on this phone (it listens only on 127.0.0.1, and needs the pairing code) */
+/** sends new visits to the Bastion app on this phone (it listens only on 127.0.0.1, and needs the pairing code) */
 async function syncApp() {
   if (syncing || !cache || !cache.appKey) return;
   await histLoad();
@@ -135,11 +135,11 @@ async function syncApp() {
 }
 function appPost(path, body) {
   return fetch('http://127.0.0.1:47913' + path, { method: 'POST', cache: 'no-store', credentials: 'omit',
-    headers: { 'Content-Type': 'text/plain', 'X-Groveguard-Key': cache.appKey, 'X-Groveguard-Browser': BROWSER }, body: JSON.stringify(body) });
+    headers: { 'Content-Type': 'text/plain', 'X-Bastion-Key': cache.appKey, 'X-Bastion-Browser': BROWSER }, body: JSON.stringify(body) });
 }
 /** use the app's switches, lists and rules (the app's web tab controls the extension once linked) */
 async function pullSettings() {
-  const r = await fetch('http://127.0.0.1:47913/v1/settings', { cache: 'no-store', credentials: 'omit', headers: { 'X-Groveguard-Key': cache.appKey } });
+  const r = await fetch('http://127.0.0.1:47913/v1/settings', { cache: 'no-store', credentials: 'omit', headers: { 'X-Bastion-Key': cache.appKey } });
   if (!r.ok) return r.status;
   const a = await r.json(), s = await settings();
   let listsChanged = false;
@@ -420,7 +420,7 @@ api.runtime.onMessage.addListener((m, sender, reply) => {
     return false;
   }
   if (m && (m.cos !== undefined || m.survey)) { cosmetic(m, sender); return false; } // from cosmetic.js in a page
-  if (sender && sender.tab && sender.url && !sender.url.startsWith(api.runtime.getURL(''))) return false; // only Groveguard's own pages may change settings
+  if (sender && sender.tab && sender.url && !sender.url.startsWith(api.runtime.getURL(''))) return false; // only Bastion's own pages may change settings
   (async () => {
     if (cache && cache.appKey && (m.rule || m.setList || m.pause || m.blocking !== undefined)) {
       // linked: the app is in charge — save the change there too

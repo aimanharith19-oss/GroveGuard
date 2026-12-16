@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard;
@@ -95,7 +95,7 @@ public class StatusProvider extends ContentProvider {
     private void enforce() {
         Context c = getContext();
         if (c == null || !Trust.trustedUid(c, android.os.Binder.getCallingUid()))
-            throw new SecurityException("Only Grove Launcher may read Groveguard's status");
+            throw new SecurityException("Only Grove Launcher may read Bastion's status");
     }
 
     /**
@@ -107,11 +107,11 @@ public class StatusProvider extends ContentProvider {
      */
     @Override public android.os.Bundle call(String method, String arg, android.os.Bundle extras) {
         if ("extLink".equals(method)) {
-            // Grove Browser links its built-in Groveguard extension to this app (no code to type). Only the real
+            // Grove Browser links its built-in Bastion extension to this app (no code to type). Only the real
             // Grove Browser (Grove signing certificate) gets the pairing code.
             Context c = getContext();
             if (c == null || !(Trust.groveBrowser(c, android.os.Binder.getCallingUid()) || Trust.trustedUid(c, android.os.Binder.getCallingUid())))
-                throw new SecurityException("Only Grove Browser may link to Groveguard");
+                throw new SecurityException("Only Grove Browser may link to Bastion");
             String code = org.grove.guard.web.ExtSync.code(c);
             if (code.isEmpty()) code = org.grove.guard.web.ExtSync.newCode(c); else org.grove.guard.web.ExtSync.start(c);
             android.os.Bundle out = new android.os.Bundle();

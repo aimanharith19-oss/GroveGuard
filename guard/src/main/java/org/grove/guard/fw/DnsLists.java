@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard.fw;
@@ -106,7 +106,7 @@ public final class DnsLists {
             new L("hz-gambling", "Content", "HaGeZi Gambling", "Gambling and betting sites.", HZ + "gambling-onlydomains.txt", "~200k"),
             new L("hz-gambling-mini", "Content", "HaGeZi Gambling (mini)", "The most-visited gambling sites only.", HZ + "gambling.mini-onlydomains.txt", "~10k"),
             new L("blp-gambling", "Content", "Block List Project · Gambling", "Gambling sites.", BLP + "gambling-nl.txt", "~2k"),
-            new L("hz-nsfw", "Content", "HaGeZi NSFW", "18+ sites (Groveguard already always blocks 18+).", HZ + "nsfw-onlydomains.txt", "~80k"),
+            new L("hz-nsfw", "Content", "HaGeZi NSFW", "18+ sites (Bastion already always blocks 18+).", HZ + "nsfw-onlydomains.txt", "~80k"),
             new L("hz-piracy", "Content", "HaGeZi Anti-piracy", "Pirate streaming and download sites.", HZ + "anti.piracy-onlydomains.txt", "~10k"),
             new L("blp-piracy", "Content", "Block List Project · Piracy", "Piracy sites.", BLP + "piracy-nl.txt", "~2k"),
             new L("blp-torrent", "Content", "Block List Project · Torrent", "Torrent sites.", BLP + "torrent-nl.txt", "~2k"),
@@ -206,7 +206,7 @@ public final class DnsLists {
             con = (HttpURLConnection) new URL(l.url).openConnection();
             con.setConnectTimeout(20000);
             con.setReadTimeout(60000);
-            con.setRequestProperty("User-Agent", "Groveguard");
+            con.setRequestProperty("User-Agent", "Bastion");
             if (con.getResponseCode() != 200) return l.name + ": HTTP " + con.getResponseCode();
             File tmp = new File(dir(c), l.id + ".tmp");
             int count;

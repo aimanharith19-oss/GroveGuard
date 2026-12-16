@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard;
@@ -22,7 +22,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Block counters for Grove Launcher's widget (and Groveguard itself): DNS lookups and blocks today and all time,
+ * Block counters for Grove Launcher's widget (and Bastion itself): DNS lookups and blocks today and all time,
  * and which block list (source) stopped the most. Kept on the phone; counted in memory and saved every few seconds.
  */
 public final class Stats {

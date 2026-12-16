@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * Feature set modelled on ShizuWall (github.com/AhmetCanArslan/ShizuWall, GPL-3.0); written from scratch.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -266,7 +266,7 @@ public final class Firewall {
         });
     }
 
-    /** Runs Groveguard's helper as the shell/root user (see {@link Helper}). */
+    /** Runs Bastion's helper as the shell/root user (see {@link Helper}). */
     static String helperCmd(Context c, String args) {
         return "CLASSPATH=" + Shell.q(c.getApplicationInfo().sourceDir) + " app_process /system/bin " + Helper.class.getName() + " " + args;
     }
@@ -384,7 +384,7 @@ public final class Firewall {
     }
 
     static String noBackend(Context c) {
-        if (Shizuku.running() && !Shizuku.granted()) return "Allow Groveguard in Shizuku first (Firewall tab)";
+        if (Shizuku.running() && !Shizuku.granted()) return "Allow Bastion in Shizuku first (Firewall tab)";
         return "Shizuku isn't running and root isn't available";
     }
 
@@ -474,7 +474,7 @@ public final class Firewall {
         });
     }
 
-    /** Catches installs that happened while Groveguard wasn't running (checked by a periodic job and at start). */
+    /** Catches installs that happened while Bastion wasn't running (checked by a periodic job and at start). */
     public static void checkChangedPackages(Context c) {
         PackageManager pm = c.getPackageManager();
         int seq = Prefs.sp(c).getInt("fw_pkg_seq", -1);
@@ -529,7 +529,7 @@ public final class Firewall {
 
     /** Shizuku just connected (or permission was granted): finish a pending re-apply. */
     /**
-     * Makes sure every installed Reddit app is blocked right now: run when Groveguard starts or opens, after an update,
+     * Makes sure every installed Reddit app is blocked right now: run when Bastion starts or opens, after an update,
      * and when Shizuku connects. (Without this, Reddit apps installed before the always-block arrived were never applied.)
      */
     public static void ensureLocked(final Context ctx) {
@@ -666,7 +666,7 @@ public final class Firewall {
                     .setContentTitle("Firewall is off after restart")
                     .setContentText("Start Shizuku and it turns back on by itself")
                     .setStyle(new Notification.BigTextStyle().bigText("Android clears firewall rules when the phone restarts. "
-                            + "Start Shizuku (or allow root) and Groveguard re-applies them automatically."))
+                            + "Start Shizuku (or allow root) and Bastion re-applies them automatically."))
                     .setContentIntent(PendingIntent.getActivity(c, ID, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
                     .setAutoCancel(true)
                     .build();

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Grove Guard — malware scanner, web protection and firewall for Android.
+  Bastion — malware scanner, web protection and firewall for Android.
   A rewrite of Hypatia (Divested Computing Group / MaintainTeam). AGPL-3.0-or-later (see LICENSE).
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -47,7 +47,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Share a link, page or file to Grove Guard (works from Firefox), or "Check with Grove Guard" on selected text -->
+        <!-- Share a link, page or file to Bastion (works from Firefox), or "Check with Bastion" on selected text -->
         <activity
             android:name=".CheckActivity"
             android:exported="true"
@@ -72,11 +72,11 @@
             </intent-filter>
         </activity>
 
-        <!-- Groveguard installer: open APKs / split bundles with Groveguard, they're scanned before installing -->
+        <!-- Bastion installer: open APKs / split bundles with Bastion, they're scanned before installing -->
         <activity
             android:name=".InstallActivity"
             android:exported="true"
-            android:label="Install with Groveguard"
+            android:label="Install with Bastion"
             android:excludeFromRecents="true"
             android:taskAffinity="org.grove.guard.install"
             android:theme="@style/Dialogish">
@@ -172,7 +172,7 @@
         <receiver
             android:name=".Admin"
             android:exported="true"
-            android:label="Groveguard uninstall protection"
+            android:label="Bastion uninstall protection"
             android:permission="android.permission.BIND_DEVICE_ADMIN">
             <meta-data android:name="android.app.device_admin" android:resource="@xml/device_admin" />
             <intent-filter>

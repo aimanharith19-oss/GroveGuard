@@ -66,7 +66,7 @@ class SystemEnvProviderImpl(private val context: Context) : SystemEnvProvider {
 
     override fun setLauncherAliasEnabled(enabled: Boolean) {
         Unit
-        // Groveguard owns the launcher icon
+        // Bastion owns the launcher icon
     }
 
     override suspend fun getLatestLogUri(): String? = withContext(Dispatchers.IO) {

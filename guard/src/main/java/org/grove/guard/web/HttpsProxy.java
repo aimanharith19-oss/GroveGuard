@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard.web;
@@ -32,7 +32,7 @@ import javax.net.ssl.SSLSocketFactory;
 
 /**
  * HTTPS filtering: a local web proxy Android hands to apps through the VPN. Browsers (and only browsers) get their
- * HTTPS opened with Groveguard's own certificate, so each request's full address can be checked against the ad and
+ * HTTPS opened with Bastion's own certificate, so each request's full address can be checked against the ad and
  * tracker rules, like AdGuard. Everything else is tunnelled untouched. A site that refuses our certificate (pinning,
  * certificate not installed) is remembered and tunnelled untouched from then on, so nothing breaks.
  */
@@ -47,7 +47,7 @@ public final class HttpsProxy {
     private static ExecutorService pool;
     private static final Map<String, Long> NO_MITM = new ConcurrentHashMap<>();
     private static final java.util.concurrent.atomic.AtomicInteger filtered = new java.util.concurrent.atomic.AtomicInteger(), blocked = new java.util.concurrent.atomic.AtomicInteger();
-    /** Bytes of browser traffic carried through Groveguard (Android counts these against Groveguard's battery use). */
+    /** Bytes of browser traffic carried through Bastion (Android counts these against Bastion's battery use). */
     public static final java.util.concurrent.atomic.AtomicLong BYTES = new java.util.concurrent.atomic.AtomicLong();
 
     public static boolean enabled(Context c) { return Prefs.on(c, PREF, false); }
@@ -147,7 +147,7 @@ public final class HttpsProxy {
                 Head h = Head.read(cin);
                 if (h == null) return;
                 String url = "https://" + host + (port == 443 ? "" : ":" + port) + (h.target.startsWith("/") ? h.target : "/" + h.target);
-                if (h.target.startsWith(GG_PATH)) { serveOwn(c, h, cout); skipBody(cin, h); continue; } // Groveguard's own ad-hiding script
+                if (h.target.startsWith(GG_PATH)) { serveOwn(c, h, cout); skipBody(cin, h); continue; } // Bastion's own ad-hiding script
                 if (blockedReq(c, h, url, cout)) { skipBody(cin, h); continue; }
                 Context page = isPage(h) && WebFilter.enabled(c) ? c : null;
                 boolean reused = up != null && !up.isClosed();
@@ -208,7 +208,7 @@ public final class HttpsProxy {
         blocked.incrementAndGet();
         boolean frame = "iframe".equals(dest) || "frame".equals(dest);
         byte[] body = frame ? "<!doctype html><body style=display:none><script>parent.postMessage('gg-blocked','*')</script>".getBytes("UTF-8") : main
-                ? ("<!doctype html><meta name=viewport content='width=device-width'><body style='font-family:sans-serif;background:#202020;color:#fff;padding:24px'><h2>Blocked by Groveguard</h2><p>" + esc(v.why) + "</p></body>").getBytes("UTF-8")
+                ? ("<!doctype html><meta name=viewport content='width=device-width'><body style='font-family:sans-serif;background:#202020;color:#fff;padding:24px'><h2>Blocked by Bastion</h2><p>" + esc(v.why) + "</p></body>").getBytes("UTF-8")
                 : new byte[0];
         cout.write(("HTTP/1.1 " + (main ? "403 Forbidden" : frame ? "200 OK" : "204 No Content") + "\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + body.length + "\r\nCache-Control: no-store\r\n\r\n").getBytes("US-ASCII"));
         cout.write(body);
@@ -414,7 +414,7 @@ public final class HttpsProxy {
         } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } finally { try { to.shutdownOutput(); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } }
     }
 
-    /** Connects using a lookup through Groveguard's filter (Groveguard is outside its own VPN). */
+    /** Connects using a lookup through Bastion's filter (Bastion is outside its own VPN). */
     private static Socket connect(String host, int port) throws IOException {
         IOException last = null;
         for (InetAddress a : org.grove.guard.fw.Dns.lookup(host, "Browser")) {

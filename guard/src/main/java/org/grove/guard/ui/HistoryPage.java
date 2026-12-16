@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard.ui;
@@ -73,7 +73,7 @@ public class HistoryPage {
         LinearLayout ex = Ui.card(a);
         long last = org.grove.guard.web.ExtSync.lastReceived();
         ex.addView(Ui.item(a, org.grove.guard.R.drawable.ic_link, "Link browser extension", code.isEmpty()
-                ? "Also show history from Firefox or Chromium with the Groveguard extension"
+                ? "Also show history from Firefox or Chromium with the Bastion extension"
                 : "Code " + code + (org.grove.guard.web.ExtSync.running() ? " · listening" : " · not listening")
                 + (last > 0 ? " · last visit received " + org.grove.guard.Events.ago(a, last) : ""), null, new View.OnClickListener() {
             @Override public void onClick(View v) { linkMenu(); }
@@ -169,9 +169,9 @@ public class HistoryPage {
         if (code.isEmpty()) code = org.grove.guard.web.ExtSync.newCode(a);
         final String fc = code;
         Ui.dialog(a).setTitle("link browser extension")
-                .setMessage("In your browser, open the Groveguard extension › history, type this code under \"Groveguard app\" and tap link:\n\n"
+                .setMessage("In your browser, open the Bastion extension › history, type this code under \"Bastion app\" and tap link:\n\n"
                         + fc + "\n\nVisits are sent straight to this app on your phone (127.0.0.1 only, never over the internet). "
-                        + "If Groveguard isn't running, the extension keeps them and sends them later.")
+                        + "If Bastion isn't running, the extension keeps them and sends them later.")
                 .setPositiveButton("Copy code", new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         android.content.ClipboardManager cm = a.getSystemService(android.content.ClipboardManager.class);

@@ -1,6 +1,6 @@
 /*
- * Groveguard — malware scanner, link guard and firewall for Android.
- * Copyright (C) 2026 Groveguard contributors.
+ * Bastion — malware scanner, link guard and firewall for Android.
+ * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package org.grove.guard.ui;
@@ -113,7 +113,7 @@ public class SettingsPage {
                         else ((MainActivity) a).openSub(MainActivity.TAB_FIREWALL);
                     }
                 }));
-        if (backend != null) sz.addView(Ui.item(a, 0, "Set up Groveguard with " + backend, "Grants file access, alerts and battery exemption in one go", null,
+        if (backend != null) sz.addView(Ui.item(a, 0, "Set up Bastion with " + backend, "Grants file access, alerts and battery exemption in one go", null,
                 new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         App.IO.execute(new Runnable() {
@@ -124,7 +124,7 @@ public class SettingsPage {
                         });
                     }
                 }));
-        TextView szn = Ui.text(a, "With Shizuku, Groveguard runs the firewall, the Background and Apps tabs, and scans app data folders. If Groveguard isn't listed in Shizuku, stop and start Shizuku once.", 12, p.sub);
+        TextView szn = Ui.text(a, "With Shizuku, Bastion runs the firewall, the Background and Apps tabs, and scans app data folders. If Bastion isn't listed in Shizuku, stop and start Shizuku once.", 12, p.sub);
         szn.setPadding(Ui.dp(a, 4), Ui.dp(a, 6), Ui.dp(a, 4), 0);
         sz.addView(szn);
         col.addView(sz);
@@ -174,7 +174,7 @@ public class SettingsPage {
         // ---------------- web
         col.addView(Ui.section(a, "Web protection"));
         LinearLayout web = Ui.card(a);
-        web.addView(Ui.item(a, R.drawable.ic_lock, "Pairing code", "The code to type into the Groveguard browser extension", null,
+        web.addView(Ui.item(a, R.drawable.ic_lock, "Pairing code", "The code to type into the Bastion browser extension", null,
                 new View.OnClickListener() { @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(org.grove.guard.MainActivity.TAB_WEB); } }));
         web.addView(Ui.item(a, R.drawable.ic_globe, "Browser extension", "Save the Firefox or Chromium extension and see how to install it", null,
                 new View.OnClickListener() { @Override public void onClick(View v) { ((MainActivity) a).toggleWeb(); } }));
@@ -182,9 +182,9 @@ public class SettingsPage {
         web.addView(Ui.item(a, 0, "Allowed sites", allowed.isEmpty() ? "None" : allowed.size() + (allowed.size() == 1 ? " site" : " sites"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { editAllowed(); }
         }));
-        TextView wn = Ui.text(a, "Groveguard has no accessibility service, so banking apps don't flag it. "
-                + "\u201CAllowed sites\u201D apply to link checks in the app; the extension keeps its own list. You can also share any page or link to Groveguard, "
-                + "or select text and choose \u201CCheck with Groveguard\u201D. Grove Launcher's browser asks Groveguard directly.", 12, p.sub);
+        TextView wn = Ui.text(a, "Bastion has no accessibility service, so banking apps don't flag it. "
+                + "\u201CAllowed sites\u201D apply to link checks in the app; the extension keeps its own list. You can also share any page or link to Bastion, "
+                + "or select text and choose \u201CCheck with Bastion\u201D. Grove Launcher's browser asks Bastion directly.", 12, p.sub);
         wn.setPadding(Ui.dp(a, 4), Ui.dp(a, 6), Ui.dp(a, 4), 0);
         web.addView(wn);
         col.addView(web);
@@ -234,7 +234,7 @@ public class SettingsPage {
         col.addView(Ui.section(a, "Security"));
         LinearLayout sec = Ui.card(a);
         final boolean lockOn = Lock.enabled(a);
-        sec.addView(Ui.item(a, R.drawable.ic_shield_check, "App lock", lockOn ? "On · fingerprint or your screen lock" : "Ask for fingerprint or your screen lock to open Groveguard",
+        sec.addView(Ui.item(a, R.drawable.ic_shield_check, "App lock", lockOn ? "On · fingerprint or your screen lock" : "Ask for fingerprint or your screen lock to open Bastion",
                 lockOn, new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         if (!Lock.deviceSecure(a)) { Ui.toast(a, "Set a screen lock (PIN, pattern or password) in Android settings first"); return; }
@@ -265,7 +265,7 @@ public class SettingsPage {
         }
         final String mode = org.grove.guard.Trust.mode(a);
         String modeName = "off".equals(mode) ? "Nobody (Grove Launcher still works)" : "any".equals(mode) ? "Any app (not recommended)" : "Apps that send the key";
-        sec.addView(Ui.item(a, R.drawable.ic_link, "Other apps can control Groveguard", modeName, null, new View.OnClickListener() {
+        sec.addView(Ui.item(a, R.drawable.ic_link, "Other apps can control Bastion", modeName, null, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 final String[] ids = {"key", "off", "any"};
                 String[] n = {"Apps that send the key (Tasker, adb)", "Nobody — only Grove Launcher", "Any app, no key (not recommended)"};
@@ -289,7 +289,7 @@ public class SettingsPage {
             }
         }));
         TextView sn = Ui.text(a, "Always on: databases must be signed by the pinned key and can't be swapped for older ones; HTTPS only, with the phone's "
-                + "built-in certificates; taps are ignored while another app draws over Groveguard; only Grove Launcher can read its status.", 12, p.sub);
+                + "built-in certificates; taps are ignored while another app draws over Bastion; only Grove Launcher can read its status.", 12, p.sub);
         sn.setPadding(Ui.dp(a, 4), Ui.dp(a, 6), Ui.dp(a, 4), 0);
         sec.addView(sn);
         col.addView(sec);
@@ -306,7 +306,7 @@ public class SettingsPage {
         LinearLayout ab = Ui.card(a);
         String ver = "";
         try { PackageInfo pi = a.getPackageManager().getPackageInfo(a.getPackageName(), 0); ver = pi.versionName; } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
-        ab.addView(Ui.item(a, R.drawable.ic_shield, "Groveguard " + ver, "Free software under the GNU Affero General Public License v3 or later", null, new View.OnClickListener() {
+        ab.addView(Ui.item(a, R.drawable.ic_shield, "Bastion " + ver, "Free software under the GNU Affero General Public License v3 or later", null, new View.OnClickListener() {
             @Override public void onClick(View v) { licences(); }
         }));
         col.addView(ab);
@@ -372,7 +372,7 @@ public class SettingsPage {
         Sigs.Source s = Sigs.source(a);
         if (!"custom".equals(s.id)) {
             Ui.dialog(a).setTitle("Signing key").setMessage(s.name + " databases must be signed by the key with fingerprint\n\n" + group(Sigs.fingerprint(a, s).isEmpty()
-                    ? "(pinned on first update)" : Sigs.fingerprint(a, s)) + "\n\nGroveguard refuses any database that isn't.")
+                    ? "(pinned on first update)" : Sigs.fingerprint(a, s)) + "\n\nBastion refuses any database that isn't.")
                     .setPositiveButton(android.R.string.ok, null).show();
             return;
         }
@@ -409,7 +409,7 @@ public class SettingsPage {
         File dir = new File(Environment.getExternalStorageDirectory(), "Download");
         int ok = 0;
         for (int i = 0; i < 3; i++) {
-            try (FileOutputStream o = new FileOutputStream(new File(dir, "GroveGuard-" + names[i] + "-Test-" + r + ".txt"))) {
+            try (FileOutputStream o = new FileOutputStream(new File(dir, "Bastion-" + names[i] + "-Test-" + r + ".txt"))) {
                 o.write(content[i].getBytes(StandardCharsets.UTF_8));
                 ok++;
             } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
@@ -439,11 +439,11 @@ public class SettingsPage {
 
     private void showKey() {
         final String k = org.grove.guard.Trust.key(a);
-        Ui.dialog(a).setTitle("Automation key").setMessage(k + "\n\nAnyone with this key can control Groveguard. Change it if it leaks.")
+        Ui.dialog(a).setTitle("Automation key").setMessage(k + "\n\nAnyone with this key can control Bastion. Change it if it leaks.")
                 .setPositiveButton("Copy", new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int w) {
                         android.content.ClipboardManager cm = a.getSystemService(android.content.ClipboardManager.class);
-                        android.content.ClipData cd = android.content.ClipData.newPlainText("Groveguard key", k);
+                        android.content.ClipData cd = android.content.ClipData.newPlainText("Bastion key", k);
                         if (android.os.Build.VERSION.SDK_INT >= 33) {
                             android.os.PersistableBundle pb = new android.os.PersistableBundle();
                             pb.putBoolean("android.content.extra.IS_SENSITIVE", true); // hidden from the clipboard preview
@@ -459,8 +459,8 @@ public class SettingsPage {
     }
 
     private void licences() {
-        String s = "Groveguard is a rewrite of Hypatia, the realtime malware scanner by Divested Computing Group (2017–2018) and "
-                + "MaintainTeam (2025), licensed AGPL-3.0-or-later; Groveguard is released under the same licence. The source code comes with every release.\n\n"
+        String s = "Bastion is a rewrite of Hypatia, the realtime malware scanner by Divested Computing Group (2017–2018) and "
+                + "MaintainTeam (2025), licensed AGPL-3.0-or-later; Bastion is released under the same licence. The source code comes with every release.\n\n"
                 + "Signature databases: MaintainTeam HypatiaDatabases (built from ClamAV, ESET, MalwareBazaar, ThreatFox, VirusShare, "
                 + "Amnesty International, Echap stalkerware indicators, Nex and others). Website list: Divested hosts list.\n\n"
                 + "The firewall's features are modelled on ShizuWall by Ahmet Can Arslan (GPL-3.0); no ShizuWall code is included.\n\n"
