@@ -13,3 +13,4 @@ for t in 0 1 3 7 23 24; do adb shell am start -n org.grove.guard/.MainActivity -
 echo "-- FAILURES" >> lists.txt
 adb logcat -d -s GroveFail:W | grep GroveFail | sed 's/^.*GroveFail: //' | sort | uniq -c | sort -rn >> lists.txt
 adb logcat -d | grep -E "FATAL|NetworkOnMainThread" -A6 | head -20 > log.txt; echo "crashes: $(grep -c FATAL log.txt)" >> lists.txt
+touch none.png
