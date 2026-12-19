@@ -29,17 +29,38 @@ public final class Io {
         for (StackTraceElement e : new Throwable().getStackTrace()) if (!e.getClassName().equals(Io.class.getName())) { at = e; break; }
         String where = at == null ? "?" : at.getClassName().replace("org.grove.guard.", "") + "." + at.getMethodName() + ":" + at.getLineNumber();
         String what = t.getClass().getSimpleName() + (t.getMessage() == null ? "" : ": " + t.getMessage());
-        Log.w("GroveFail", where + " — " + what);
+        boolean net = isNetwork(t);
+        Log.w("GroveFail", (net ? "[network] " : "") + where + " — " + what);
         synchronized (PROBLEMS) {
+            load();
             String key = where + "|" + t.getClass().getSimpleName();
             Object[] p = PROBLEMS.get(key);
-            if (p == null) { if (PROBLEMS.size() >= 200) return; PROBLEMS.put(key, p = new Object[]{where, what, 0, 0L}); }
+            if (p == null) { if (PROBLEMS.size() >= 200) return; PROBLEMS.put(key, p = new Object[]{where, what, 0, 0L, net}); }
             p[1] = what; p[2] = (Integer) p[2] + 1; p[3] = System.currentTimeMillis();
         }
         saveSoon();
     }
 
-    /** where → {where, last message, count, last time} */
+    /**
+     * The network let us down, not the app: no signal, a site or app closed the connection, a timeout, a blocked
+     * name, an app that refused Bastion's certificate. Kept apart from app problems, still counted and shown.
+     */
+    public static boolean isNetwork(Throwable t) {
+        for (Throwable x = t; x != null; x = x.getCause()) {
+            if (x instanceof java.net.SocketException || x instanceof java.net.SocketTimeoutException
+                    || x instanceof java.net.UnknownHostException || x instanceof javax.net.ssl.SSLException
+                    || x instanceof java.io.EOFException || x instanceof NetEvent) return true;
+            String m = x.getMessage();
+            if (m != null && (m.contains("ENETUNREACH") || m.contains("ENOTCONN") || m.contains("ECONNRESET") || m.contains("EPIPE")
+                    || m.contains("ETIMEDOUT") || m.contains("EHOSTUNREACH") || m.contains("ECONNREFUSED"))) return true;
+        }
+        return false;
+    }
+
+    /** A network event that isn't an exception from the system (e.g. a reply that came too late). */
+    public static final class NetEvent extends RuntimeException { public NetEvent(String m) { super(m); } }
+
+    /** where → {where, last message, count, last time, network?} */
     private static final java.util.LinkedHashMap<String, Object[]> PROBLEMS = new java.util.LinkedHashMap<>();
     private static boolean loaded;
     private static final Runnable SAVE = new Runnable() { @Override public void run() { save(); } };
@@ -55,7 +76,7 @@ public final class Io {
             org.json.JSONArray a = new org.json.JSONArray(new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8"));
             for (int i = 0; i < a.length(); i++) {
                 org.json.JSONObject o = a.getJSONObject(i);
-                PROBLEMS.put(o.getString("k"), new Object[]{o.getString("w"), o.getString("m"), o.getInt("n"), o.getLong("t")});
+                PROBLEMS.put(o.getString("k"), new Object[]{o.getString("w"), o.getString("m"), o.getInt("n"), o.getLong("t"), o.optBoolean("net", false)});
             }
         } catch (java.io.IOException | org.json.JSONException | RuntimeException e) { Log.w("GroveFail", "problems list unreadable: " + e); }
     }
@@ -68,7 +89,7 @@ public final class Io {
             load();
             try {
                 for (java.util.Map.Entry<String, Object[]> e : PROBLEMS.entrySet())
-                    a.put(new org.json.JSONObject().put("k", e.getKey()).put("w", e.getValue()[0]).put("m", e.getValue()[1]).put("n", e.getValue()[2]).put("t", e.getValue()[3]));
+                    a.put(new org.json.JSONObject().put("k", e.getKey()).put("w", e.getValue()[0]).put("m", e.getValue()[1]).put("n", e.getValue()[2]).put("t", e.getValue()[3]).put("net", e.getValue()[4]));
             } catch (org.json.JSONException e) { Log.w("GroveFail", "problems list: " + e); return; }
         }
         App.IO.execute(new Runnable() {

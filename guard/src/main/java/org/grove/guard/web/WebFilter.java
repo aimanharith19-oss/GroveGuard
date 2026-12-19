@@ -374,11 +374,10 @@ public final class WebFilter {
     /** Checks a request (main = the page itself). pageHost may be null. Logs it. */
     public static Verdict check(Context c, String url, String pageHost, boolean main, String type, String app) {
         String host = null, path = "/";
-        try {
-            URI u = new URI(url);
-            host = u.getHost();
-            path = (u.getRawPath() == null ? "/" : u.getRawPath()) + (u.getRawQuery() == null ? "" : "?" + u.getRawQuery());
-        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
+        // lenient parse: real links often carry characters a strict URI refuses ({ } | in queries)
+        android.net.Uri u = android.net.Uri.parse(url);
+        host = u.getHost();
+        path = (u.getEncodedPath() == null ? "/" : u.getEncodedPath()) + (u.getEncodedQuery() == null ? "" : "?" + u.getEncodedQuery());
         if (host == null) return new Verdict(false, "", "");
         host = host.toLowerCase(Locale.ROOT);
         Verdict v = decide(c, host, path, url, pageHost, main);

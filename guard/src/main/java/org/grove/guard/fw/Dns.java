@@ -614,7 +614,11 @@ public final class Dns {
                 }
                 try { setUnderlyingNetworks(n == null ? null : new android.net.Network[]{n}); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } // tells Android which network the VPN rides on
                 org.grove.guard.fw.warp.WireGuard w = wg;
-                if (w != null && n != null) { android.util.Log.i("GroveWARP", "network changed: reconnecting"); w.networkChanged(n); }
+                if (w != null && n != null) { // a new socket and a handshake: never on the main thread
+                    android.util.Log.i("GroveWARP", "network changed: reconnecting");
+                    final org.grove.guard.fw.warp.WireGuard fw = w; final android.net.Network fn = n;
+                    App.IO.execute(new Runnable() { @Override public void run() { fw.networkChanged(fn); } });
+                }
             }
         };
 
@@ -992,7 +996,7 @@ public final class Dns {
             int dport = ((b[off + h + 2] & 0xFF) << 8) | (b[off + h + 3] & 0xFF);
             java.util.concurrent.ArrayBlockingQueue<byte[]> box = warpDns.get(dport);
             if (box == null) return false;
-            if (!box.offer(java.util.Arrays.copyOfRange(b, off + h + 8, off + len))) org.grove.guard.Io.fail(new IllegalStateException("WARP DNS reply dropped: nobody waiting"));
+            if (!box.offer(java.util.Arrays.copyOfRange(b, off + h + 8, off + len))) org.grove.guard.Io.fail(new org.grove.guard.Io.NetEvent("WARP DNS reply came after the lookup gave up"));
             return true;
         }
 

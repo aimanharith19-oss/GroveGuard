@@ -94,6 +94,7 @@ public final class HttpsProxy {
 
     private static void serve(Context c, Socket cl) {
         Socket up = null;
+        String host = null;
         try {
             cl.setSoTimeout(120_000);
             InputStream in = cl.getInputStream();
@@ -102,8 +103,14 @@ public final class HttpsProxy {
             if (h == null) return;
             if ("CONNECT".equals(h.method)) {
                 String hp = h.target; int colon = hp.lastIndexOf(':');
-                String host = (colon > 0 ? hp.substring(0, colon) : hp).toLowerCase(Locale.ROOT).replace("[", "").replace("]", "");
+                host = (colon > 0 ? hp.substring(0, colon) : hp).toLowerCase(Locale.ROOT).replace("[", "").replace("]", "");
                 int port = colon > 0 ? Integer.parseInt(hp.substring(colon + 1)) : 443;
+                if (WebFilter.decideDns(c, host).block) { // blocked: answer at once instead of failing a lookup (apps retry these constantly)
+                    blocked.incrementAndGet();
+                    out.write("HTTP/1.1 403 Blocked by Bastion\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes("US-ASCII"));
+                    out.flush();
+                    return;
+                }
                 String ua = h.get("user-agent");
                 Long bad = NO_MITM.get(host);
                 boolean ipLiteral = host.matches("[0-9.]+") || host.contains(":"); // certificates can't be made for bare IPs: tunnel those
@@ -132,7 +139,11 @@ public final class HttpsProxy {
             } else {
                 plain(c, cl, h);
             }
-        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } finally {
+        } catch (javax.net.ssl.SSLException e) {
+            // the app or browser doesn't accept Bastion's certificate (pinned, or the authority isn't installed there): tunnel it from now on
+            if (host != null) NO_MITM.put(host, System.currentTimeMillis());
+            org.grove.guard.Io.fail(e);
+        } catch (Exception e) { org.grove.guard.Io.fail(e); } finally {
             close(cl); close(up);
         }
     }
@@ -411,13 +422,20 @@ public final class HttpsProxy {
             InputStream in = from.getInputStream(); OutputStream out = to.getOutputStream();
             byte[] buf = new byte[16384]; int n;
             while ((n = in.read(buf)) > 0) { out.write(buf, 0, n); out.flush(); BYTES.addAndGet(n); }
-        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } finally { try { to.shutdownOutput(); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } }
+        } catch (Exception e) { org.grove.guard.Io.fail(e); }
+        finally { // tell the other side we're done, unless that connection is already gone
+            if (!to.isClosed() && to.isConnected() && !to.isOutputShutdown()) try { to.shutdownOutput(); } catch (IOException e) { org.grove.guard.Io.fail(e); }
+        }
     }
 
     /** Connects using a lookup through Bastion's filter (Bastion is outside its own VPN). */
     private static Socket connect(String host, int port) throws IOException {
         IOException last = null;
-        for (InetAddress a : org.grove.guard.fw.Dns.lookup(host, "Browser")) {
+        InetAddress[] all = org.grove.guard.fw.Dns.lookup(host, "Browser");
+        java.util.Arrays.sort(all, new java.util.Comparator<InetAddress>() { // IPv4 first: many networks have no IPv6 route
+            @Override public int compare(InetAddress x, InetAddress y) { return Boolean.compare(x instanceof java.net.Inet6Address, y instanceof java.net.Inet6Address); }
+        });
+        for (InetAddress a : all) {
             Socket s = new Socket();
             try { s.connect(new InetSocketAddress(a, port), 10_000); return s; } catch (IOException e) { last = e; close(s); }
         }

@@ -837,19 +837,29 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     /** Every failure the app met, grouped by where it happened — nothing is silently ignored. */
     private void buildProblems(LinearLayout col) {
         final java.util.List<Object[]> l = Io.problems();
-        col.addView(pageHeader(this, "Problems", l.isEmpty() ? "Nothing has gone wrong" : l.size() + (l.size() == 1 ? " kind of failure" : " kinds of failure") + " recorded"));
+        java.util.List<Object[]> app = new java.util.ArrayList<>(), net = new java.util.ArrayList<>();
+        for (Object[] e : l) (Boolean.TRUE.equals(e[4]) ? net : app).add(e);
+        col.addView(pageHeader(this, "Problems", app.isEmpty() ? "No app problems" : app.size() + (app.size() == 1 ? " app problem" : " app problems") + " recorded"));
         LinearLayout c = Ui.card(this);
-        if (l.isEmpty()) c.addView(Ui.text(this, "When something fails — a download, a connection, a file — it shows up here with how often and when, so it can be fixed instead of hidden.", 13, p.sub));
-        for (Object[] e : l)
+        if (app.isEmpty()) c.addView(Ui.text(this, "When something in Bastion fails — a file, a setting, a check — it shows up here with how often and when, so it can be fixed instead of hidden.", 13, p.sub));
+        for (Object[] e : app)
             c.addView(Ui.item(this, R.drawable.ic_bug, String.valueOf(e[1]), e[0] + " · " + e[2] + (((Integer) e[2]) == 1 ? " time" : " times") + " · last " + Events.ago(this, (Long) e[3]), null, null));
         col.addView(c);
+        if (!net.isEmpty()) {
+            col.addView(Ui.section(this, "Network events · not app errors"));
+            LinearLayout nc = Ui.card(this);
+            nc.addView(Ui.text(this, "No signal, a site or app closing its connection, a timeout, a blocked address. Counted so you can see them; nothing to fix in Bastion.", 12.5f, p.sub));
+            for (Object[] e : net)
+                nc.addView(Ui.item(this, R.drawable.ic_globe, String.valueOf(e[1]), e[0] + " · " + e[2] + (((Integer) e[2]) == 1 ? " time" : " times") + " · last " + Events.ago(this, (Long) e[3]), null, null));
+            col.addView(nc);
+        }
         if (l.isEmpty()) return;
         LinearLayout btns = Ui.row(this);
         btns.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), 0);
         btns.addView(Ui.button(this, "Copy report", 1, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 StringBuilder sb = new StringBuilder("Bastion problems\n");
-                for (Object[] e : l) sb.append(e[2]).append("× ").append(e[0]).append(" — ").append(e[1]).append('\n');
+                for (Object[] e : l) sb.append(Boolean.TRUE.equals(e[4]) ? "[network] " : "").append(e[2]).append("× ").append(e[0]).append(" — ").append(e[1]).append('\n');
                 getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("Bastion problems", sb));
                 Ui.toast(MainActivity.this, "Copied");
             }
@@ -1797,7 +1807,10 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             if (other == null || other.isEmpty()) other = "your network's DNS";
             java.util.Set<String> bp = org.grove.guard.fw.Dns.bypass(this);
             java.util.List<android.graphics.drawable.Drawable> bicons = new java.util.ArrayList<>();
-            for (String pk : bp) try { bicons.add(getPackageManager().getApplicationIcon(pk)); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } // not installed
+            for (String pk : bp) {
+                if (!Io.installed(getPackageManager(), pk)) continue; // uninstalled since it was chosen
+                try { bicons.add(getPackageManager().getApplicationIcon(pk)); } catch (android.content.pm.PackageManager.NameNotFoundException e) { Io.fail(e); }
+            }
             int nb = bicons.size();
             long[] dc = Stats.dnsCounts(this);
             String nf = NumberFormat.getInstance().format(dc[0]), nbk = NumberFormat.getInstance().format(dc[1]) + " blocked";

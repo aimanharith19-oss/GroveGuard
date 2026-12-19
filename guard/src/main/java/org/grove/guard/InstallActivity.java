@@ -228,7 +228,10 @@ public class InstallActivity extends Activity {
     private String displayName(Uri u) {
         try (android.database.Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (c != null && c.moveToFirst()) return c.getString(0);
-        } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
+        } catch (SecurityException notShared) {
+            // some file managers let us read the file but not ask its name: the link's own name is used instead
+            android.util.Log.i("Bastion", "file name not shared by " + u.getAuthority());
+        } catch (RuntimeException e) { org.grove.guard.Io.fail(e); }
         String s = u.getLastPathSegment();
         return s == null ? "" : s;
     }

@@ -49,7 +49,8 @@ public class SettingsPage {
         secCard.addView(Ui.item(a, R.drawable.ic_globe, "Web protection", "Block lists, your own rules, browser extension", null, new View.OnClickListener() {
             @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(8); }
         }));
-        int np = org.grove.guard.Io.problems().size();
+        int np = 0;
+        for (Object[] e : org.grove.guard.Io.problems()) if (!Boolean.TRUE.equals(e[4])) np++; // app problems; network events are listed on the page
         secCard.addView(Ui.item(a, R.drawable.ic_bug, "Problems", np == 0 ? "Nothing has gone wrong" : np + (np == 1 ? " kind of failure recorded" : " kinds of failure recorded"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(org.grove.guard.MainActivity.TAB_PROBLEMS); }
         }));
