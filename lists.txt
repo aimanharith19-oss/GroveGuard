@@ -1,0 +1,8 @@
+example.com: 
+wikipedia.org: HTTP/1.1 301 Moved Permanently
+example.com: 
+wikipedia.org: HTTP/1.1 301 Moved Permanently
+example.com: 
+wikipedia.org: HTTP/1.1 301 Moved Permanently
+-- FAILURES
+crashes: 0
