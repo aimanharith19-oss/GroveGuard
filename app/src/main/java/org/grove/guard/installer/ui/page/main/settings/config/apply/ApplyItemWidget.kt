@@ -17,14 +17,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -132,22 +128,7 @@ fun ApplyItemWidget(
         Switch(
             checked = isApplied,
             onCheckedChange = onToggle,
-            colors = SwitchDefaults.colors(
-                checkedIconColor = MaterialTheme.colorScheme.primary,
-                uncheckedIconColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            ),
-            thumbContent = if (isM3e) {
-                {
-                    val iconVector = if (isApplied) Icons.Filled.Check else Icons.Filled.Close
-                    Icon(
-                        imageVector = iconVector,
-                        contentDescription = null,
-                        modifier = Modifier.size(SwitchDefaults.IconSize),
-                    )
-                }
-            } else {
-                null
-            },
+            colors = org.grove.guard.look.Mono.switchColors(),
         )
     }
 }
@@ -192,18 +173,7 @@ fun UnknownScopeItemWidget(
         Switch(
             checked = isApplied,
             onCheckedChange = onToggle,
-            colors = SwitchDefaults.colors(
-                checkedIconColor = MaterialTheme.colorScheme.primary,
-                uncheckedIconColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            ),
-            thumbContent = {
-                val iconVector = if (isApplied) Icons.Filled.Check else Icons.Filled.Close
-                Icon(
-                    imageVector = iconVector,
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                )
-            },
+            colors = org.grove.guard.look.Mono.switchColors(),
         )
     }
 }

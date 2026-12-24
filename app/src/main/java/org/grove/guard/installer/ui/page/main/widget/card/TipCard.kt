@@ -55,7 +55,7 @@ private fun TipCard(
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         },
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.8f),
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
         ),
         shape = cardShape,
     ) {
@@ -91,12 +91,12 @@ fun ScopeTipCard(
                 Icon(
                     imageVector = AppIcons.Tip,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onTertiary,
+                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
                 )
                 Text(
                     text = stringResource(R.string.scope_tips),
                     style = MaterialTheme.typography.bodyMediumEmphasized,
-                    color = MaterialTheme.colorScheme.onTertiary,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
                 )
             }
         },
@@ -107,7 +107,7 @@ fun ScopeTipCard(
                 .align(Alignment.End)
                 .padding(bottom = 2.dp),
             colors = ButtonDefaults.textButtonColors(
-                contentColor = MaterialTheme.colorScheme.onTertiary,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
             ),
         ) {
             Text(stringResource(R.string.got_it))
@@ -129,13 +129,13 @@ fun InfoTipCard(text: String, modifier: Modifier = Modifier, icon: ImageVector? 
                     Icon(
                         imageVector = it,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onTertiary,
+                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
                     )
                 }
                 Text(
                     text = text,
                     style = MaterialTheme.typography.bodyMediumEmphasized,
-                    color = MaterialTheme.colorScheme.onTertiary,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
                 )
             }
         },
@@ -165,19 +165,19 @@ fun TitleTipCard(
                         Icon(
                             imageVector = it,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onTertiary,
+                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
                         )
                     }
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onTertiary,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
                     )
                 }
                 Text(
                     text = text,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onTertiary,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
                 )
             }
         },

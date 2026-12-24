@@ -343,11 +343,7 @@ private fun GroveTopTabs(
                         .padding(start = 12.dp, end = 12.dp, top = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        BadgedBox(badge = { ConfigBadge(showBadge = index == 1 && configCount > 1, configCount = configCount) }) {
-                            Icon(imageVector = tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-                        }
-                        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                    BadgedBox(badge = { ConfigBadge(showBadge = index == 1 && configCount > 1, configCount = configCount) }) {
                         Text(
                             text = tab.label,
                             color = color,

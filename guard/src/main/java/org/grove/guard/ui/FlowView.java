@@ -88,12 +88,12 @@ public final class FlowView extends View {
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) invalidate(); }
 
     @Override protected void onMeasure(int w, int h) {
-        setMeasuredDimension(MeasureSpec.getSize(w), (int) (128 * d));
+        setMeasuredDimension(MeasureSpec.getSize(w), (int) (152 * d));
     }
 
     @Override protected void onDraw(Canvas cv) {
         float w = getWidth(), h = getHeight(), node = 62 * d, nh = 30 * d;
-        float cy = h / 2, ly0 = 30 * d, ly1 = h - 30 * d;
+        float cy = h / 2, ly0 = 42 * d, ly1 = h - 42 * d;
         float lx = node + 14 * d, rx = w - node - 14 * d;
         boolean any = false;
         for (int i = 0; i < 2; i++) {

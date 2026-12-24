@@ -17,6 +17,7 @@ public class Score extends View {
     private final float d;
     private final String unit;
     private float shown;
+    private final android.graphics.Rect box = new android.graphics.Rect();
     private int value = -1;
     private static int last = -1; // the number only counts up when it changed
 
@@ -49,7 +50,8 @@ public class Score extends View {
     @Override protected void onDraw(Canvas c) {
         float base = 90 * d, h = Math.max(1, d);
         String s = value < 0 ? "\u2013" : String.valueOf(Math.round(shown));
-        c.drawText(s, -5 * d, base, num);
+        num.getTextBounds(s, 0, 1, box);
+        c.drawText(s, -box.left, base, num); // the digit itself starts at the edge
         if (value >= 0) c.drawText(unit, num.measureText(s) + 6 * d, base, small);
         float y = getHeight() - 4 * d;
         line.setColor(Ui.LINE);

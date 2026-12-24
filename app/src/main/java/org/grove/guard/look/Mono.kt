@@ -22,6 +22,15 @@ object Mono {
             else -> systemDark
         }
 
+    /** Same switch as Ui.styleSwitch: white track when on, an empty outline when off. */
+    @androidx.compose.runtime.Composable
+    fun switchColors() = with(androidx.compose.material3.MaterialTheme.colorScheme) {
+        androidx.compose.material3.SwitchDefaults.colors(
+            checkedThumbColor = onPrimary, checkedTrackColor = primary, checkedBorderColor = primary,
+            uncheckedThumbColor = onSurfaceVariant, uncheckedTrackColor = background, uncheckedBorderColor = onSurfaceVariant,
+        )
+    }
+
     fun scheme(dark: Boolean): ColorScheme {
         val bg = if (dark) Color.Black else Color.White
         val fg = if (dark) Color.White else Color.Black
