@@ -25,7 +25,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -36,7 +35,6 @@ import kotlinx.coroutines.delay
 fun dialogButtons(id: String, content: (@Composable () -> List<DialogButton>)) = DialogInnerParams(id) {
     val buttons = content.invoke()
     Column(
-        modifier = Modifier.clip(RoundedCornerShape(28.dp)),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val single = if (buttons.size > 2) buttons.size % 2 else buttons.size

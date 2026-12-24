@@ -199,8 +199,36 @@ public final class DnsLists {
 
     // ---------------------------------------------------------------- adding, removing, updating
 
-    /** Downloads one list into its compact file. Null when done, else the error. Blocking. */
+    private static final Object DOWNLOAD = new Object();
+    private static final java.util.concurrent.ConcurrentHashMap<String, Long> FETCHED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Downloads one list into its compact file. Null when done, else the error. Blocking. One at a time: two at once would mix up their files. */
     public static String download(Context c, L l) {
+        long asked = android.os.SystemClock.elapsedRealtime();
+        synchronized (DOWNLOAD) {
+            Long t = FETCHED.get(l.id);
+            if (t != null && t > asked && file(c, l.id).exists()) return null; // someone else fetched it while this waited
+            String e = fetch(c, l);
+            if (e != null && e.endsWith(PARTIAL)) e = fetch(c, l); // cut off half-way: once more
+            if (e == null) FETCHED.put(l.id, android.os.SystemClock.elapsedRealtime());
+            return e;
+        }
+    }
+
+    private static final String PARTIAL = "only part of the list arrived";
+
+    /** Fewest sites a complete copy can have: a fortieth of what the catalogue says (its numbers are rough), or a quarter of the last good copy. */
+    private static int fewest(Context c, L l) {
+        int about = 0;
+        String n = l.size.replace("~", "").trim();
+        try {
+            if (n.endsWith("M")) about = (int) (Double.parseDouble(n.substring(0, n.length() - 1)) * 1e6);
+            else if (n.endsWith("k")) about = (int) (Double.parseDouble(n.substring(0, n.length() - 1)) * 1e3);
+        } catch (NumberFormatException e) { org.grove.guard.Io.fail(e); }
+        return about >= 1000 ? about / 40 : Math.max(0, size(c, l.id)) / 4;
+    }
+
+    private static String fetch(Context c, L l) {
         HttpURLConnection con = null;
         try {
             con = (HttpURLConnection) new URL(l.url).openConnection();
@@ -213,9 +241,8 @@ public final class DnsLists {
             try (java.io.InputStream in = con.getInputStream()) { count = DomainSet.compile(in, tmp); }
             if (count == 0) { //noinspection ResultOfMethodCallIgnored
                 org.grove.guard.Io.delete(tmp); return l.name + ": the list was empty"; }
+            if (count < fewest(c, l)) { org.grove.guard.Io.delete(tmp); return l.name + ": " + PARTIAL; } // the old copy stays in use
             File f = file(c, l.id);
-            //noinspection ResultOfMethodCallIgnored
-            org.grove.guard.Io.delete(f);
             if (!tmp.renameTo(f)) return l.name + ": couldn't save";
             Prefs.sp(c).edit().putLong("dnsl_upd_" + l.id, System.currentTimeMillis()).putInt("dnsl_n_" + l.id, count).apply();
             return null;
@@ -292,7 +319,7 @@ public final class DnsLists {
         for (String id : added(c)) {
             L l = find(c, id);
             if (l == null) continue;
-            if (!force && file(c, id).exists() && System.currentTimeMillis() - updated(c, id) < 24 * 3600 * 1000L) continue;
+            if (!force && file(c, id).exists() && size(c, id) >= fewest(c, l) && System.currentTimeMillis() - updated(c, id) < 24 * 3600 * 1000L) continue;
             String e = download(c, l);
             if (e != null) errs.add(e);
         }

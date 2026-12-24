@@ -38,7 +38,7 @@ public final class DomainSet {
     public static int compile(java.io.InputStream in, File out) throws java.io.IOException {
         if (org.grove.guard.scan.NativeSets.ok()) {
             File txt = new File(out.getPath() + ".txt");
-            try (java.io.OutputStream o = new FileOutputStream(txt)) { byte[] b = new byte[1 << 16]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); }
+            try (java.io.OutputStream o = new FileOutputStream(txt)) { byte[] b = new byte[1 << 16]; int n; while ((n = in.read(b)) >= 0) o.write(b, 0, n); }
             long n = org.grove.guard.scan.NativeSets.compileList(txt.getAbsolutePath(), out.getAbsolutePath());
             //noinspection ResultOfMethodCallIgnored
             org.grove.guard.Io.delete(txt);
