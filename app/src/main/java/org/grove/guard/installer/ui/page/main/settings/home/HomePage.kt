@@ -302,11 +302,7 @@ private fun InstallerStatusCard(
     ElevatedCard(
         onClick = onClick,
         colors = CardDefaults.cardColors(
-            containerColor = if (useBlur && displayAsActive) {
-                containerColor.copy(alpha = 0.15f)
-            } else {
-                containerColor
-            },
+            containerColor = MaterialTheme.colorScheme.background,
         ),
         elevation = if (useBlur) {
             CardDefaults.elevatedCardElevation(
@@ -332,7 +328,7 @@ private fun InstallerStatusCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp),
+                    .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(

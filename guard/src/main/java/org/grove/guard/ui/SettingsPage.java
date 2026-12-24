@@ -40,7 +40,7 @@ public class SettingsPage {
     private void redraw() { if (a instanceof MainActivity) ((MainActivity) a).recreateTab(); }
 
     public void build(LinearLayout col) {
-        col.addView(MainActivity.pageHeader(a, "Settings", "Back returns to where you were"));
+        col.addView(MainActivity.pageHeader(a, "Settings", ""));
 
         final MainActivity m = (MainActivity) a;
         col.addView(Ui.section(a, "Protection"));

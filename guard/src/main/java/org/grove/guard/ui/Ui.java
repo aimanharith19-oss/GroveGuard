@@ -159,9 +159,12 @@ public final class Ui {
         return new RippleDrawable(ColorStateList.valueOf(PRESS), null, round(0xFFFFFFFF, radius));
     }
 
-    /** Sentence case ("Scan now"). */
+    /** Sentence case ("Scan now"); web addresses stay as they are. */
     static String sentence(String s) {
         if (s == null || s.isEmpty()) return s;
+        String first = s.split("[ /]", 2)[0];
+        int dot = first.indexOf('.');
+        if (s.startsWith("http") || dot > 0 && dot < first.length() - 1) return s;
         return s.substring(0, 1).toUpperCase(Locale.getDefault()) + s.substring(1);
     }
 
@@ -338,8 +341,8 @@ public final class Ui {
         TextView b = text(c, sentence(label), 15, FG);
         b.setGravity(Gravity.CENTER);
         b.setPadding(dp(c, 18), 0, dp(c, 18), 0);
+        b.setSingleLine(); // resets the minimum height, so it goes first
         b.setMinHeight(dp(c, 44));
-        b.setSingleLine();
         b.setEllipsize(TextUtils.TruncateAt.END);
         b.setTypeface(semibold());
         float r = dp(c, 28);

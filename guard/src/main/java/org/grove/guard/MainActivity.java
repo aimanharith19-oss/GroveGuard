@@ -334,6 +334,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             TextView l = Ui.text(this, TABS[i], 11, c);
             if (i == mainTab) l.setTypeface(Ui.semibold());
             l.setPadding(0, Ui.dp(this, 4), 0, 0);
+            l.setGravity(Gravity.CENTER_HORIZONTAL);
             b.addView(l);
             b.setContentDescription(TABS[i] + (i == mainTab ? ", selected" : ""));
             b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openTab(idx); } });
@@ -603,7 +604,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         TextView of = Ui.text(this, !dnsOn && d[0] == 0 ? "Turn on the DNS filter to start blocking" : "of " + NumberFormat.getInstance().format(d[0]) + " lookups", 14, p.sub);
         of.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 14));
         c.addView(of);
-        c.addView(new org.grove.guard.ui.Charts.Bars(this, two, new String[]{"12 am", "6 am", "12 pm", "6 pm"}));
+        c.addView(new org.grove.guard.ui.Charts.Bars(this, two, new String[]{"12 am", "6 am", "12 pm", "6 pm", ""}));
         TextView more = Ui.title(this, "All statistics  \u203A", 14); more.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 6));
         c.addView(more);
         c.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_STATS); } });
@@ -693,7 +694,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         col.addView(Ui.section(this, "Blocked today, by hour"));
         long[] hr = Stats.hourly(this), two = new long[12];
         for (int i = 0; i < 24; i++) two[i / 2] += hr[i];
-        col.addView(chartCard(new org.grove.guard.ui.Charts.Bars(this, two, new String[]{"12 am", "6 am", "12 pm", "6 pm"}), null));
+        col.addView(chartCard(new org.grove.guard.ui.Charts.Bars(this, two, new String[]{"12 am", "6 am", "12 pm", "6 pm", ""}), null));
 
         // days, months and overall, from the per-day history (kept from now on; older days come from the lookup log)
         java.util.Map<String, Long> hist = Stats.daily(this);

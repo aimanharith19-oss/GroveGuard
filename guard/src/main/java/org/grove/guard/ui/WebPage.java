@@ -155,7 +155,7 @@ public class WebPage {
         for (final WebFilter.ListInfo l : WebFilter.LISTS) {
             if (!l.group.equals(group)) {
                 group = l.group;
-                TextView g = Ui.text(a, group.toUpperCase(java.util.Locale.getDefault()), 12, p.sub);
+                TextView g = Ui.text(a, group, 13, p.sub);
                 g.setPadding(0, Ui.dp(a, 12), 0, Ui.dp(a, 2));
                 fl.addView(g);
             }

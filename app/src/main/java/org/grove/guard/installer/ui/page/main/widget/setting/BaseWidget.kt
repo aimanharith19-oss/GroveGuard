@@ -2,12 +2,12 @@
 // Copyright (C) 2023-2026 iamr0s, InstallerX Revived contributors
 package org.grove.guard.installer.ui.page.main.widget.setting
 
-import androidx.compose.foundation.border
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import org.grove.guard.look.hairline
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -187,7 +187,7 @@ fun BaseWidget(
 
     val itemModifier = modifier
         .fillMaxWidth()
-        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, baseShape)
+        .hairline(MaterialTheme.colorScheme.outlineVariant)
         .heightIn(min = adaptiveMinHeight)
 
     val leadingContent: (@Composable () -> Unit)? =

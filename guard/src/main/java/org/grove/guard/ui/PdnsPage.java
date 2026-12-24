@@ -73,7 +73,7 @@ public class PdnsPage {
             c.addView(t);
         }
         if (Dns.mode(a) == Dns.FILTER) {
-            TextView t = Ui.text(a, "Works together with Bastion's DNS filter: every lookup goes encrypted to " + Dns.providerName(a) + " first (its own blocking applies), then Bastion's filter checks the answer (block lists, 18+, dangerous sites, trackers hidden behind other names). Android's own Private DNS switch stays off meanwhile, so no app can skip the filter.", 13, p.primary);
+            TextView t = Ui.text(a, "Works together with Bastion's DNS filter: every lookup goes encrypted to " + Dns.providerName(a) + " first (its own blocking applies), then Bastion's filter checks the answer (block lists, 18+, dangerous sites, trackers hidden behind other names). Android's own Private DNS switch stays off meanwhile, so no app can skip the filter.", 13, p.sub);
             t.setPadding(0, Ui.dp(a, 8), 0, 0);
             c.addView(t);
         }
@@ -83,7 +83,7 @@ public class PdnsPage {
         if (!PrivateDns.canWrite(a)) {
             col.addView(Ui.section(a, "Permission"));
             LinearLayout pc = Ui.card(a);
-            pc.addView(Ui.text(a, "Allow Bastion to change Private DNS once. After that it works even when Shizuku isn't running (after a restart too).", 14, p.text));
+            pc.addView(Ui.text(a, "Allow Bastion to change Private DNS once. After that it works even when Shizuku isn't running (after a restart too).", 13, p.sub));
             LinearLayout r = Ui.row(a);
             r.setPadding(0, Ui.dp(a, 10), 0, 0);
             r.addView(Ui.button(a, "Allow with Shizuku", 0, new View.OnClickListener() {
@@ -96,7 +96,7 @@ public class PdnsPage {
                     });
                 }
             }));
-            r.addView(Ui.button(a, "Copy computer command", 2, new View.OnClickListener() {
+            r.addView(Ui.button(a, "Copy command", 2, new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     a.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("adb", PrivateDns.adbCommand(a)));
                     Ui.toast(a, "Copied — run it with the phone plugged into a computer (USB debugging on)");

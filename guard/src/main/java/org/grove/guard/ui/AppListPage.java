@@ -111,8 +111,11 @@ public abstract class AppListPage {
             if (!q.isEmpty() && !r.label.toLowerCase(Locale.ROOT).contains(q) && !r.pkg.toLowerCase(Locale.ROOT).contains(q)) continue;
             shown.add(r);
         }
+        if (hint != null) hint.setText(loading ? "Loading apps…" : listHint());
         adapter.notifyDataSetChanged();
     }
+
+    private TextView hint;
 
     public void refreshHeader() {
         boolean hadFocus = search != null && search.hasFocus();
@@ -139,7 +142,7 @@ public abstract class AppListPage {
         });
         lc.addView(search, Ui.lpW(1));
         head.addView(lc);
-        TextView hint = Ui.text(a, loading ? "Loading apps…" : listHint(), 12, p.sub);
+        hint = Ui.text(a, "", 13, p.sub);
         hint.setPadding(Ui.dp(a, Ui.GUTTER), Ui.dp(a, 4), Ui.dp(a, Ui.GUTTER), Ui.dp(a, 6));
         head.addView(hint);
         if (hadFocus) { search.requestFocus(); search.setSelection(search.getText().length()); }

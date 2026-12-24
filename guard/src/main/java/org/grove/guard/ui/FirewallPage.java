@@ -172,8 +172,8 @@ public class FirewallPage {
             w.setPadding(0, 0, 0, Ui.dp(a, 6));
             mc.addView(w);
         }
-                TextView ml = Ui.text(a, "Mode", 13, p.sub);
-        ml.setPadding(Ui.dp(a, 4), Ui.dp(a, 6), 0, 0);
+        TextView ml = Ui.text(a, "Mode", 13, p.sub);
+        ml.setPadding(0, Ui.dp(a, 6), 0, 0);
         mc.addView(ml);
         LinearLayout modes = new MainActivity.FlowLayout(a);
         final boolean allow = Firewall.MODE_ALLOW.equals(Firewall.mode(a));
@@ -193,7 +193,7 @@ public class FirewallPage {
 
         // profiles
         TextView pl = Ui.text(a, "Profiles", 13, p.sub);
-        pl.setPadding(Ui.dp(a, 4), Ui.dp(a, 10), 0, 0);
+        pl.setPadding(0, Ui.dp(a, 10), 0, 0);
         mc.addView(pl);
         LinearLayout prof = new MainActivity.FlowLayout(a);
         String activeId = Prefs.str(a, Prefs.FW_PROFILE, "");

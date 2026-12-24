@@ -104,7 +104,7 @@ public class AppsPage extends AppListPage {
 
     @Override protected Boolean rowSwitch(Row r) { return null; }
 
-    @Override protected String listHint() { return shownCount() + " apps · tap one for options"; }
+    @Override protected String listHint() { return shownCount() + (shownCount() == 1 ? " app" : " apps") + " · tap one for options"; }
 
     @Override protected void onRowClick(final Row r) {
         final List<String> labels = new ArrayList<>();
