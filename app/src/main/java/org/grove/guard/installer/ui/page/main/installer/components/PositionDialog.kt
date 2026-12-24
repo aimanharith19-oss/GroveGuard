@@ -42,7 +42,7 @@ fun PositionDialog(
     properties: DialogProperties = DialogProperties(),
     useBlur: Boolean = false,
     onDismissRequest: () -> Unit,
-    shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), // Bastion: Fluent dialog corners
+    shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     iconContentColor: Color = AlertDialogDefaults.iconContentColor,
     titleContentColor: Color = AlertDialogDefaults.titleContentColor,
@@ -90,7 +90,7 @@ fun PositionDialog(
                     shape = shape,
                     color = containerColor,
                     tonalElevation = tonalElevation,
-                    shadowElevation = 24.dp, // Bastion: Fluent dialog depth and hairline stroke
+                    shadowElevation = 0.dp,
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 ) {
                     Box(

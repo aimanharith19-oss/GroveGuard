@@ -8,18 +8,14 @@ package org.grove.guard;
 import android.app.Activity;
 import android.content.Intent;
 import android.database.Cursor;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import org.grove.guard.scan.Scanner;
@@ -45,30 +41,12 @@ public class CheckActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        org.grove.guard.ui.Ui.apply(this); // dark or light Fluent theme
-        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        org.grove.guard.ui.Ui.apply(this);
         p = Ui.pal(this);
-        FrameLayout root = new FrameLayout(this);
-        root.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { finish(); } });
-        LinearLayout card = Ui.col(this);
-        card.setBackground(Ui.layer(this, Ui.LAYER));
-        card.setPadding(Ui.dp(this, 22), Ui.dp(this, 20), Ui.dp(this, 22), Ui.dp(this, 14));
-        card.setClickable(true);
-        LinearLayout head = Ui.row(this);
-        head.addView(Ui.badge(this, R.drawable.ic_shield_check, p.primary, p.container, 40));
-        TextView t = Ui.title(this, "Bastion", 20);
-        t.setPadding(Ui.dp(this, 12), 0, 0, 0);
-        head.addView(t, Ui.lpW(1));
-        card.addView(head);
+        LinearLayout col = Ui.popup(this, new Runnable() { @Override public void run() { finish(); } });
         body = Ui.col(this);
-        body.setPadding(0, Ui.dp(this, 12), 0, 0);
-        ScrollView sv = new ScrollView(this);
-        sv.addView(body);
-        card.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-        lp.setMargins(Ui.dp(this, 12), 0, Ui.dp(this, 12), Ui.dp(this, 24));
-        root.addView(card, lp);
-        setContentView(root);
+        body.setPadding(Ui.dp(this, 24), Ui.dp(this, 10), Ui.dp(this, 24), Ui.dp(this, 10));
+        col.addView(body);
         handle(getIntent());
     }
 
@@ -164,10 +142,9 @@ public class CheckActivity extends Activity {
             if (hit != null) bad++;
             LinearLayout r = Ui.row(this);
             r.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
-            r.addView(Ui.badge(this, hit != null ? R.drawable.ic_warning : R.drawable.ic_check,
-                    hit != null ? p.danger : p.primary, hit != null ? p.dangerBg : p.container, 36));
+            r.addView(Ui.icon(this, hit != null ? R.drawable.ic_warning : R.drawable.ic_check, hit != null ? p.danger : p.text, 24));
             LinearLayout tx = Ui.col(this);
-            tx.setPadding(Ui.dp(this, 12), 0, 0, 0);
+            tx.setPadding(Ui.dp(this, 16), 0, 0, 0);
             TextView name = Ui.title(this, hit != null ? WebCheck.defang(h) : h, 16);
             tx.addView(name);
             String sub = hit != null ? "On the dangerous-domain list" + (hit.listed.equals(h) ? "" : " (as " + WebCheck.defang(hit.listed) + ")")
@@ -240,10 +217,9 @@ public class CheckActivity extends Activity {
             boolean err = r[1] == null, bad = !err && !r[1].isEmpty();
             LinearLayout row = Ui.row(this);
             row.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
-            row.addView(Ui.badge(this, bad || err ? R.drawable.ic_warning : R.drawable.ic_check,
-                    bad ? p.danger : err ? p.warn : p.primary, bad ? p.dangerBg : err ? p.warnBg : p.container, 36));
+            row.addView(Ui.icon(this, bad || err ? R.drawable.ic_warning : R.drawable.ic_check, bad ? p.danger : p.text, 24));
             LinearLayout tx = Ui.col(this);
-            tx.setPadding(Ui.dp(this, 12), 0, 0, 0);
+            tx.setPadding(Ui.dp(this, 16), 0, 0, 0);
             TextView n = Ui.title(this, r[0], 16);
             n.setSingleLine();
             n.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);

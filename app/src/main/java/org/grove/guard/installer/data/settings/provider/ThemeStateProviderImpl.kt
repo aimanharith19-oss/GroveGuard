@@ -50,17 +50,17 @@ class ThemeStateProviderImpl(appSettingsRepo: AppSettingsRepository, appScope: C
 
         ThemeState(
             isLoaded = true,
-            useMiuix = prefs.showMiuixUI,
+            useMiuix = false, // one look everywhere: Bastion's black and white
             themeMode = prefs.themeMode,
             useAmoled = prefs.useAmoled,
             paletteStyle = prefs.paletteStyle,
             colorSpec = prefs.colorSpec,
             useDynamicColor = prefs.useDynamicColor,
-            useMiuixOs4 = prefs.useMiuixOs4,
+            useMiuixOs4 = false,
             useMiuixMonet = prefs.useMiuixMonet,
             useAppleFloatingBar = prefs.useAppleFloatingBar,
             seedColor = effectiveSeedColor,
-            useBlur = prefs.useBlur,
+            useBlur = false,
             predictiveBackAnimation = prefs.predictiveBackAnimation,
             predictiveBackExitDirection = prefs.predictiveBackExitDirection,
         )

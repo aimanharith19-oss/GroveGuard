@@ -169,11 +169,10 @@ public class FirewallPage {
         mc.addView(sw);
         if (wanted && !active) {
             TextView w = Ui.text(a, "Android cleared the rules when the phone restarted. They come back by themselves once Shizuku or root is available.", 13, p.warn);
-            w.setPadding(Ui.dp(a, 4), 0, Ui.dp(a, 4), Ui.dp(a, 6));
+            w.setPadding(0, 0, 0, Ui.dp(a, 6));
             mc.addView(w);
         }
-        mc.addView(Ui.divider(a));
-        TextView ml = Ui.text(a, "Mode", 13, p.sub);
+                TextView ml = Ui.text(a, "Mode", 13, p.sub);
         ml.setPadding(Ui.dp(a, 4), Ui.dp(a, 6), 0, 0);
         mc.addView(ml);
         LinearLayout modes = new MainActivity.FlowLayout(a);
@@ -224,7 +223,7 @@ public class FirewallPage {
 
         // list controls
         LinearLayout lc = Ui.row(a);
-        lc.setPadding(Ui.dp(a, 16), Ui.dp(a, 10), Ui.dp(a, 16), Ui.dp(a, 4));
+        lc.setPadding(Ui.dp(a, Ui.GUTTER), Ui.dp(a, 10), Ui.dp(a, Ui.GUTTER), Ui.dp(a, 4));
         search = Ui.field(a, "Search apps", query);
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int st, int c, int af) { }
@@ -241,7 +240,7 @@ public class FirewallPage {
         head.addView(lc);
         int nSel = Firewall.selected(a).size();
         TextView hint = Ui.text(a, loading ? "Loading apps…" : (allow ? "Ticked apps are allowed online · " : "Ticked apps are blocked — tap \u201CAll networks\u201D to block only Wi-Fi or mobile data · ") + nSel + " ticked · " + all.size() + " apps use the internet", 12, p.sub);
-        hint.setPadding(Ui.dp(a, 30), Ui.dp(a, 4), Ui.dp(a, 30), Ui.dp(a, 6));
+        hint.setPadding(Ui.dp(a, Ui.GUTTER), Ui.dp(a, 4), Ui.dp(a, Ui.GUTTER), Ui.dp(a, 6));
         head.addView(hint);
         if (hadFocus) { search.requestFocus(); search.setSelection(search.getText().length()); }
     }
@@ -322,7 +321,7 @@ public class FirewallPage {
             if (v == null) {
                 h = new Holder();
                 LinearLayout r = Ui.row(a);
-                r.setPadding(Ui.dp(a, 24), Ui.dp(a, 8), Ui.dp(a, 20), Ui.dp(a, 8));
+                r.setPadding(Ui.dp(a, Ui.GUTTER), Ui.dp(a, 11), Ui.dp(a, Ui.GUTTER), Ui.dp(a, 11));
                 r.setMinimumHeight(Ui.dp(a, 60));
                 h.icon = new ImageView(a);
                 r.addView(h.icon, new LinearLayout.LayoutParams(Ui.dp(a, 40), Ui.dp(a, 40)));
@@ -342,9 +341,9 @@ public class FirewallPage {
                 h.sw = new Switch(a);
                 h.sw.setClickable(false);
                 h.sw.setFocusable(false);
-                Ui.tintSwitch(a, h.sw);
+                Ui.styleSwitch(a, h.sw);
                 r.addView(h.sw);
-                r.setBackground(Ui.ripple(a, 0, 0));
+                r.setBackground(Ui.ripple(a, 0));
                 r.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 v = r;
                 v.setTag(h);
@@ -363,7 +362,7 @@ public class FirewallPage {
             final boolean locked = kind != null || Firewall.locked(a, row.pkg);
             if (locked) { sel = !allow; state = (kind == null ? "Always blocked" : kind + " \u00B7 always blocked") + " \u00B7 "; }
             h.pkg.setText(state + (row.system ? "System · " : "") + row.pkg);
-            h.pkg.setTextColor(blockedNow || mobileNow || locked ? p.danger : p.sub);
+            h.pkg.setTextColor(blockedNow || mobileNow || locked ? p.text : p.sub);
             boolean showNet = sel && !allow && !locked;
             h.net.setVisibility(showNet ? View.VISIBLE : View.GONE);
             h.net.setText(Firewall.NET_MOBILE.equals(net) ? "Mobile data" : Firewall.NET_WIFI.equals(net) ? "Wi-Fi" : "All networks");

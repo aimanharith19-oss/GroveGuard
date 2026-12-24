@@ -46,17 +46,13 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     public static final int TAB_PDNS = 13, TAB_NEXTDNS = 14, TAB_INSTALLER = 15, TAB_DNSLISTS = 16, TAB_BYPASS = 17, TAB_FIREWALL = 18, TAB_SCANNING = 19, TAB_BATTERY = 20, TAB_WG = 21, TAB_RULES = 22, TAB_STATS = 23, TAB_PROBLEMS = 24;
     private int subParent = 0, appsSub = 0; // where a sub-page goes back to; Apps tab: 0 installed, 1 background
     private String riskPkg;
-    private org.grove.guard.ui.HistoryPage historyPage;
     private org.grove.guard.ui.WebPage webPage;
 
     private Ui.Pal p;
     private FrameLayout content;
-    private LinearLayout nav;          // bottom app bar
-    private LinearLayout pivot;        // selector bar tabs
-    private View indicator;            // the accent pill under the selected tab
-    private android.widget.HorizontalScrollView pivotScroll;
-    private TextView appLabel;
-    private LinearLayout menu;         // expanded app-bar menu
+    private LinearLayout top;     // page title (main tabs) or back arrow (sub-pages), and the page's actions
+    private LinearLayout nav;     // the four tabs, at the bottom
+    private int mainTab;          // the tab a sub-page belongs to
     private int shownTab = -1;
     private int tab; // UI thread only
     private FirewallPage firewallPage;
@@ -71,58 +67,26 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        org.grove.guard.ui.Ui.apply(this); // dark or light Fluent theme
+        Ui.apply(this);
         p = Ui.pal(this);
-        FrameLayout frame = new FrameLayout(this);
-        frame.setBackground(Ui.tintBackground(this, 0.38f));
-        LinearLayout root = Ui.col(this);
-        // Fluent title bar: app icon + name on the left, command buttons on the right
-        LinearLayout titleBar = Ui.row(this);
-        titleBar.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 6), 0);
-        android.widget.ImageView logo = Ui.icon(this, R.drawable.ic_shield_check, Ui.accentOnDark(this), 20);
-        titleBar.addView(logo);
-        appLabel = Ui.text(this, "Bastion", 18, Ui.FG);
-        appLabel.setTypeface(Ui.semibold());
-        appLabel.setSingleLine();
-        appLabel.setPadding(Ui.dp(this, 12), 0, 0, 0);
-        titleBar.addView(appLabel, Ui.lpW(1));
-        nav = Ui.row(this);
-        nav.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        titleBar.addView(nav, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        root.addView(titleBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 56)));
-        // Fluent selector bar: icon + label tabs with the accent pill under the selected one
-        pivotScroll = new android.widget.HorizontalScrollView(this);
-        pivotScroll.setHorizontalScrollBarEnabled(false);
-        FrameLayout bar = new FrameLayout(this);
-        pivot = Ui.row(this);
-        pivot.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
-        bar.addView(pivot, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 44)));
-        indicator = new View(this);
-        indicator.setBackground(Ui.round(Ui.accentOnDark(this), Ui.dp(this, 1.5f)));
-        bar.addView(indicator, new FrameLayout.LayoutParams(Ui.dp(this, 16), Ui.dp(this, 3), Gravity.BOTTOM | Gravity.START));
-        pivotScroll.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(pivotScroll);
-        View rule = new View(this);
-        rule.setBackgroundColor(Ui.STROKE);
-        root.addView(rule, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Ui.dp(this, 1) / 2)));
+        final LinearLayout root = Ui.col(this);
+        root.setBackgroundColor(Ui.BG);
+        top = Ui.row(this);
+        root.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 68)));
         content = new SwipeFrame(this);
         root.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        frame.addView(root);
-        // "•••" opens a Fluent menu flyout under the title bar
-        menu = Ui.col(this);
-        menu.setBackground(Ui.layer(this, Ui.LAYER_ALT));
-        menu.setElevation(Ui.dp(this, 16));
-        menu.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
-        menu.setMinimumWidth(Ui.dp(this, 220));
-        menu.setVisibility(View.GONE);
-        menu.setClickable(true);
-        FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
-        mlp.setMargins(0, Ui.dp(this, 50), Ui.dp(this, 8), 0);
-        frame.addView(menu, mlp);
-        frame.setFilterTouchesWhenObscured(true); // ignore taps while another app draws over us (tapjacking)
-        setContentView(frame);
-        getWindow().setStatusBarColor(Ui.mix(Ui.accent(this), Ui.MICA, 1f - 0.38f * 0.35f));
-        getWindow().setNavigationBarColor(Ui.MICA);
+        nav = Ui.row(this);
+        root.addView(nav, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 64)));
+        root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() { // the tabs step aside while the keyboard is open
+            private int full;
+            @Override public void onLayoutChange(View v, int l, int t, int r, int bt, int ol, int ot, int or, int ob) {
+                full = r - l != or - ol ? bt - t : Math.max(full, bt - t);
+                final int want = bt - t < full * 0.8f ? View.GONE : View.VISIBLE;
+                if (nav.getVisibility() != want) nav.post(new Runnable() { @Override public void run() { nav.setVisibility(want); } });
+            }
+        });
+        root.setFilterTouchesWhenObscured(true); // ignore taps while another app draws over us (tapjacking)
+        setContentView(root);
         tab = b != null ? b.getInt("tab", 0) : getIntent().getIntExtra("tab", 0);
         if (tab >= 4 && tab <= 6) tab = 0; // tabs from older versions (Background, Web, History) moved
         if (tab == 1 && b == null && getIntent().hasExtra("tab")) { subParent = 1; tab = TAB_FIREWALL; } // "tab 1" used to be the firewall
@@ -155,7 +119,8 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         secureWindow();
         if (org.grove.guard.ui.Lock.needsAuth(this)) {
             content.setVisibility(View.INVISIBLE);
-            nav.setVisibility(View.INVISIBLE);
+            top.setVisibility(View.INVISIBLE);
+            nav.setAlpha(0f);
             if (authing) return;
             authing = true;
             org.grove.guard.ui.Lock.authenticate(this, "Fingerprint or screen lock", new org.grove.guard.ui.Lock.Result() {
@@ -163,14 +128,16 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                     authing = false;
                     if (!ok) { finish(); return; }
                     content.setVisibility(View.VISIBLE);
-                    nav.setVisibility(View.VISIBLE);
+                    top.setVisibility(View.VISIBLE);
+                    nav.setAlpha(1f);
                     show();
                 }
             });
             return;
         }
         content.setVisibility(View.VISIBLE);
-        nav.setVisibility(View.VISIBLE);
+        top.setVisibility(View.VISIBLE);
+        nav.setAlpha(1f);
         show();
     }
 
@@ -257,6 +224,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     }
 
     public void openTab(int t) {
+        if (content.getVisibility() != View.VISIBLE) return; // the tabs are hidden behind the app lock
         if (t == tab) { ScrollView sv = curScroll(); if (sv != null) sv.smoothScrollTo(0, 0); return; } // tapping the open tab: back to its top
         if (t == TAB_SETTINGS) { lastTab = tab; push(); } else backStack.clear();
         tab = t; navigating = true; show();
@@ -326,7 +294,6 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     };
 
     @Override public void onBackPressed() {
-        if (menu.getVisibility() == View.VISIBLE) { menu.setVisibility(View.GONE); return; }
         if (tab == TAB_NEXTDNS && nextDnsPage != null && nextDnsPage.back()) return;
         if (tab >= TAB_SETTINGS && pop()) return;
         if (tab == TAB_NEXTDNS) { tab = TAB_PDNS; show(); return; }
@@ -335,109 +302,56 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         super.onBackPressed();
     }
 
-    /** Page title with the settings button on the right (all tabs). */
+    /** Page heading. Main tabs have their title in the bar at the top, so only the line under it is shown there. */
     public static View pageHeader(final Activity a, String title, String subtitle) {
-        if (a instanceof MainActivity && ((MainActivity) a).tab >= TAB_SETTINGS) return Ui.bigTitle(a, title);
-        TextView t = Ui.text(a, subtitle, 15, Ui.DIM);
-        t.setPadding(Ui.dp(a, 20), Ui.dp(a, 2), Ui.dp(a, 20), Ui.dp(a, 8));
+        if (a instanceof MainActivity && ((MainActivity) a).tab >= TAB_SETTINGS) return Ui.heading(a, title, subtitle);
+        TextView t = Ui.text(a, subtitle, 14, Ui.DIM);
+        t.setPadding(Ui.dp(a, Ui.GUTTER), 0, Ui.dp(a, Ui.GUTTER), Ui.dp(a, 10));
+        if (subtitle == null || subtitle.isEmpty()) t.setVisibility(View.GONE);
         return t;
     }
 
-    // ---------------------------------------------------------------- tabs
-
+    // ---------------------------------------------------------------- the bars
 
     private void buildNav() {
-        boolean settings = tab >= TAB_SETTINGS;
-        pivotScroll.setVisibility(settings ? View.GONE : View.VISIBLE);
-        pivot.removeAllViews();
-        View sel = null;
+        final boolean sub = tab >= TAB_SETTINGS;
+        if (!sub) mainTab = tab;
+        top.removeAllViews();
+        top.setPadding(Ui.dp(this, sub ? 10 : Ui.GUTTER), 0, Ui.dp(this, 10), 0);
+        if (sub) top.addView(barButton(R.drawable.ic_back, "Back", new Runnable() { @Override public void run() { onBackPressed(); } }));
+        TextView t = Ui.title(this, sub ? "" : tab == 0 ? "Bastion" : TABS[tab], 30);
+        t.setLetterSpacing(-0.02f);
+        t.setSingleLine();
+        top.addView(t, Ui.lpW(1));
+        if (tab != TAB_SETTINGS) top.addView(barButton(R.drawable.ic_settings, "Settings", new Runnable() { @Override public void run() { openTab(TAB_SETTINGS); } }));
+        nav.removeAllViews();
         for (int i = 0; i < TABS.length; i++) {
             final int idx = i;
-            boolean on = i == tab;
-            LinearLayout t = Ui.row(this);
-            t.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 12), 0);
-            int fg = on ? Ui.FG : Ui.DIM;
-            t.addView(Ui.icon(this, TAB_ICONS[i], fg, 16));
-            TextView l = Ui.text(this, TABS[i], 14, fg);
-            if (on) l.setTypeface(Ui.semibold());
-            l.setSingleLine();
-            l.setPadding(Ui.dp(this, 8), 0, 0, 0);
-            t.addView(l);
-            t.setBackground(Ui.ripple(this, 0, Ui.dp(this, 4)));
-            t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openTab(idx); } });
-            t.setContentDescription(TABS[i]);
-            pivot.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            if (on) sel = t;
+            int c = i == mainTab ? Ui.FG : Ui.DIM;
+            LinearLayout b = Ui.col(this);
+            b.setGravity(Gravity.CENTER);
+            b.addView(Ui.icon(this, TAB_ICONS[i], c, 23));
+            TextView l = Ui.text(this, TABS[i], 11, c);
+            if (i == mainTab) l.setTypeface(Ui.semibold());
+            l.setPadding(0, Ui.dp(this, 4), 0, 0);
+            b.addView(l);
+            b.setContentDescription(TABS[i] + (i == mainTab ? ", selected" : ""));
+            b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openTab(idx); } });
+            Ui.press(b);
+            nav.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
         }
-        if (sel != null) {
-            final View fs = sel;
-            pivot.post(new Runnable() { @Override public void run() {
-                // the pill slides to the selected tab (Fluent selection indicator)
-                float x = fs.getLeft() + pivot.getPaddingLeft() * 0 + (fs.getWidth() - indicator.getWidth()) / 2f;
-                if (indicator.getTag() == null) { indicator.setTranslationX(x); indicator.setTag(1); }
-                else indicator.animate().translationX(x).setDuration(Ui.BOUNCY.ms).setInterpolator(Ui.BOUNCY).start(); // the underline springs to the new tab
-                if (pivot.getWidth() > pivotScroll.getWidth()) pivotScroll.smoothScrollTo(Math.max(0, fs.getLeft() - Ui.dp(MainActivity.this, 40)), 0);
-                else pivotScroll.scrollTo(0, 0);
-            } });
-        }
-        // command buttons in the title bar
-        nav.removeAllViews();
-        if (tab == 0) {
-            nav.addView(barButton(R.drawable.ic_search, "Scan", new Runnable() { @Override public void run() { startScan(); } }));
-            nav.addView(barButton(R.drawable.ic_refresh, "Update", new Runnable() { @Override public void run() { update(); } }));
-        }
-        if (!settings) nav.addView(barButton(R.drawable.ic_settings, "Settings", new Runnable() { @Override public void run() { openTab(TAB_SETTINGS); } }));
-        else nav.addView(barButton(R.drawable.ic_back, "Back", new Runnable() { @Override public void run() { onBackPressed(); } }));
-        TextView more = Ui.text(this, "\u2022\u2022\u2022", 14, Ui.FG);
-        more.setGravity(Gravity.CENTER);
-        more.setContentDescription("More");
-        more.setBackground(Ui.ripple(this, 0, Ui.dp(this, 4)));
-        more.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { toggleMenu(); } });
-        nav.addView(more, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
     }
 
-    /** Fluent subtle command button: a glyph in a 40dp square that lights up under the finger. */
+    /** An icon in the top bar. */
     private View barButton(int icon, String label, final Runnable r) {
         FrameLayout f = new FrameLayout(this);
-        f.setBackground(Ui.ripple(this, 0, Ui.dp(this, 4)));
-        f.addView(Ui.icon(this, icon, Ui.FG, 20), new FrameLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20), Gravity.CENTER));
+        f.addView(Ui.icon(this, icon, Ui.FG, 24), new FrameLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 24), Gravity.CENTER));
+        f.setBackground(Ui.ripple(this, Ui.dp(this, 24)));
         f.setContentDescription(label);
         f.setTooltipText(label);
-        f.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { menu.setVisibility(View.GONE); r.run(); } });
-        Ui.tilt(f);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40));
-        lp.setMargins(Ui.dp(this, 2), 0, Ui.dp(this, 2), 0);
-        f.setLayoutParams(lp);
+        f.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { r.run(); } });
+        f.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));
         return f;
-    }
-
-    private void toggleMenu() {
-        if (menu.getVisibility() == View.VISIBLE) { menu.setVisibility(View.GONE); return; }
-        menu.removeAllViews();
-        String[] items = {"settings", "check a link", "update database", "scan now", "clear activity"};
-        for (final String it : items) {
-            TextView t = Ui.text(this, it.substring(0, 1).toUpperCase() + it.substring(1), 14, Ui.FG);
-            t.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 24), Ui.dp(this, 10));
-            t.setBackground(Ui.ripple(this, 0, Ui.dp(this, 4)));
-            t.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    menu.setVisibility(View.GONE);
-                    switch (it) {
-                        case "settings": openTab(TAB_SETTINGS); break;
-                        case "check a link": checkLinkPrompt(); break;
-                        case "update database": update(); break;
-                        case "scan now": startScan(); break;
-                        default: Events.clear(); if (tab == 4) show();
-                    }
-                }
-            });
-            Ui.tilt(t);
-            menu.addView(t);
-        }
-        menu.setVisibility(View.VISIBLE);
-        menu.setTranslationY(-Ui.dp(this, 12));
-        menu.setAlpha(0f);
-        menu.animate().translationY(0).alpha(1f).setDuration(Ui.SPRING.ms).setInterpolator(Ui.SPRING).start();
     }
 
     void checkLinkPrompt() {
@@ -458,7 +372,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         SwipeFrame(android.content.Context c) { super(c); }
 
         @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e) {
-            if (tab == TAB_SETTINGS) return false;
+            if (tab >= TABS.length) return false; // swiping is for the main tabs
             switch (e.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_DOWN: x0 = e.getX(); y0 = e.getY(); swiping = false; break;
                 case android.view.MotionEvent.ACTION_MOVE:
@@ -515,7 +429,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             // Apps: installed apps and what runs in the background, one tab with a switch at the top
             LinearLayout box = Ui.col(this);
             LinearLayout chips = Ui.row(this);
-            chips.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 2));
+            chips.setPadding(Ui.dp(this, Ui.GUTTER), 0, Ui.dp(this, Ui.GUTTER), Ui.dp(this, 6));
             String[] names = {"Installed apps", "Background"};
             for (int i = 0; i < 2; i++) {
                 final int idx = i;
@@ -594,7 +508,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             if (settingsQuery.isEmpty()) {
                 settingsPage.build(col);
                 LinearLayout tmp = Ui.col(this);
-                buildSettingsSearch(tmp); // the search box and shortcuts go right under the page title
+                buildSettingsSearch(tmp); // the search box goes right under the page title
                 int at = Math.min(1, col.getChildCount());
                 while (tmp.getChildCount() > 0) { View v = tmp.getChildAt(0); tmp.removeViewAt(0); col.addView(v, at++); }
             } else { col.addView(pageHeader(this, "Settings", "")); buildSettingsSearch(col); }
@@ -619,8 +533,6 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         else { if (activityPage == null) activityPage = new org.grove.guard.ui.ActivityPage(this); activityPage.build(col); }
         return sv;
     }
-
-    private View header(String subtitle) { return pageHeader(this, "Bastion", subtitle); }
 
     // ---------------------------------------------------------------- Protect
 
@@ -677,69 +589,79 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         if (r != null) { i.removeExtra("risk"); subParent = 0; riskPkg = r; tab = TAB_RISK; show(); }
     }
 
-    /** Small Fluent stat tile: label, value (accent when good), tap to open. */
-    /** Home: quick switches, today's blocks, shortcuts. */
-    private void homeTiles(LinearLayout col, final org.grove.guard.scan.Checkup.Report cr) {
+    /** Home: today's blocks as one number and a chart; tap for every statistic. */
+    private void homeToday(LinearLayout col) {
         final boolean dnsOn = org.grove.guard.fw.Dns.mode(this) == org.grove.guard.fw.Dns.FILTER;
-        final int fwn = org.grove.guard.fw.Firewall.blockedCount(this);
-        int ld = org.grove.guard.fw.Lockdown.count(this);
-        final boolean rt = Prefs.on(this, Prefs.REALTIME, false);
-        final boolean warp = org.grove.guard.fw.warp.Warp.on(this), https = org.grove.guard.web.HttpsProxy.enabled(this);
-        // quick switches: icon tiles, coloured when on
-        col.addView(Ui.section(this, "Quick switches"));
-        android.widget.GridLayout g = new android.widget.GridLayout(this);
-        g.setColumnCount(4);
-        g.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 12), 0);
-        g.addView(iconTile(R.drawable.ic_shield_check, "DNS filter", dnsOn, Ui.GREEN, new Runnable() { @Override public void run() { setDnsMode(dnsOn ? org.grove.guard.fw.Dns.OFF : org.grove.guard.fw.Dns.FILTER); } }));
-        g.addView(iconTile(R.drawable.ic_globe, "WARP", warp, Ui.BLUE, new Runnable() { @Override public void run() {
-            if (Build.VERSION.SDK_INT < 28) { Ui.toast(MainActivity.this, "WARP needs Android 9 or newer"); return; }
-            Prefs.set(MainActivity.this, org.grove.guard.fw.warp.Warp.ON, !warp);
-            if (!warp) org.grove.guard.fw.warp.Profiles.setActive(MainActivity.this, null);
-            org.grove.guard.fw.Dns.warpRetry();
-            if (!warp && !dnsOn) setDnsMode(org.grove.guard.fw.Dns.FILTER); else org.grove.guard.fw.Dns.restart(MainActivity.this);
-            show(); } }));
-        g.addView(iconTile(R.drawable.ic_lock, "HTTPS", https, Ui.VIOLET, new Runnable() { @Override public void run() { openTab(1); } }));
-        g.addView(iconTile(R.drawable.ic_block, "Firewall", fwn > 0, Ui.RED, new Runnable() { @Override public void run() { openSub(TAB_FIREWALL); } }));
-        g.addView(iconTile(R.drawable.ic_shield, "Lockdown", ld > 0, Ui.VIOLET, new Runnable() { @Override public void run() { openSub(TAB_LOCKDOWN); } }));
-        g.addView(iconTile(R.drawable.ic_search, "Realtime", rt, Ui.GREEN, new Runnable() {
-            @Override public void run() {
-                boolean on = !Prefs.on(MainActivity.this, Prefs.REALTIME, false);
-                Prefs.set(MainActivity.this, Prefs.REALTIME, on);
-                if (on && !App.hasFileAccess(MainActivity.this)) askFileAccess();
-                RealtimeService.sync(MainActivity.this);
-                show();
-            }
-        }));
-        g.addView(iconTile(R.drawable.ic_apps, "Install app", true, Ui.ORANGE, new Runnable() { @Override public void run() { pickApk(); } }));
-        g.addView(iconTile(R.drawable.ic_link, "Check link", true, Ui.BLUE, new Runnable() { @Override public void run() { checkLinkPrompt(); } }));
-        col.addView(g);
-        // today: three numbers with icons, then blocks over the day
-        long[] d = Stats.dnsCounts(this);
-        col.addView(Ui.section(this, "Today"));
-        LinearLayout nums = Ui.row(this);
-        nums.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
-        nums.addView(statTile(R.drawable.ic_block, Ui.RED, NumberFormat.getInstance().format(d[1]), "blocked"));
-        nums.addView(statTile(R.drawable.ic_globe, Ui.GREEN, NumberFormat.getInstance().format(d[0]), "lookups"));
-        nums.addView(statTile(R.drawable.ic_apps, Ui.ORANGE, String.valueOf(fwn), "apps cut off"));
-        col.addView(nums);
-        LinearLayout ch = Ui.card(this);
-        LinearLayout chIn = Ui.col(this);
-        chIn.setBackground(Ui.layer(this, Ui.LAYER));
-        chIn.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
-        TextView ct = Ui.text(this, "Blocked today", 13, p.text); ct.setTypeface(Ui.semibold()); chIn.addView(ct);
-        long[] hr = Stats.hourly(this), two = new long[12];
+        long[] d = Stats.dnsCounts(this), hr = Stats.hourly(this), two = new long[12];
         for (int i = 0; i < 24; i++) two[i / 2] += hr[i];
-        chIn.addView(new org.grove.guard.ui.Charts.Bars(this, two, new String[]{"12 am", "6 am", "12 pm", "6 pm"}, Ui.tone(Ui.GREEN)[0], Ui.tone(Ui.RED)[0]));
-        StringBuilder top = new StringBuilder();
-        for (Object[] t : Stats.top(this, 3)) { if (top.length() > 0) top.append(" · "); top.append(t[0]).append(' ').append(NumberFormat.getInstance().format(t[1])); }
-        if (top.length() > 0) { TextView tt = Ui.text(this, "Top: " + top, 11.5f, p.sub); tt.setPadding(0, Ui.dp(this, 4), 0, 0); chIn.addView(tt); }
-        else if (!dnsOn) { TextView tt = Ui.text(this, "Turn on the DNS filter to start blocking.", 11.5f, p.sub); chIn.addView(tt); }
-        TextView more = Ui.text(this, "See all stats \u203A", 12.5f, p.primary); more.setTypeface(Ui.semibold()); more.setPadding(0, Ui.dp(this, 8), 0, 0);
-        chIn.addView(more);
-        ch.addView(chIn);
-        ch.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_STATS); } });
-        ch.setForeground(Ui.ripple(this, 0, Ui.dp(this, 12)));
-        col.addView(ch);
+        col.addView(Ui.section(this, "Blocked today"));
+        LinearLayout c = Ui.col(this);
+        c.setPadding(Ui.dp(this, Ui.GUTTER), 0, Ui.dp(this, Ui.GUTTER), Ui.dp(this, 8));
+        TextView n = Ui.text(this, NumberFormat.getInstance().format(d[1]), 48, p.text);
+        n.setTypeface(Ui.thin()); n.setLetterSpacing(-0.03f); n.setIncludeFontPadding(false);
+        c.addView(n);
+        TextView of = Ui.text(this, !dnsOn && d[0] == 0 ? "Turn on the DNS filter to start blocking" : "of " + NumberFormat.getInstance().format(d[0]) + " lookups", 14, p.sub);
+        of.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 14));
+        c.addView(of);
+        c.addView(new org.grove.guard.ui.Charts.Bars(this, two, new String[]{"12 am", "6 am", "12 pm", "6 pm"}));
+        TextView more = Ui.title(this, "All statistics  \u203A", 14); more.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 6));
+        c.addView(more);
+        c.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_STATS); } });
+        c.setForeground(Ui.ripple(this, 0));
+        col.addView(c);
+    }
+
+    /** Home: the switches you use most. */
+    private void homeSwitches(LinearLayout col) {
+        final boolean dnsOn = org.grove.guard.fw.Dns.mode(this) == org.grove.guard.fw.Dns.FILTER, rt = Prefs.on(this, Prefs.REALTIME, false);
+        final boolean warp = org.grove.guard.fw.warp.Warp.on(this);
+        int fwn = org.grove.guard.fw.Firewall.blockedCount(this), ld = org.grove.guard.fw.Lockdown.count(this);
+        col.addView(Ui.section(this, "Protection"));
+        LinearLayout c = Ui.card(this);
+        c.addView(Ui.item(this, R.drawable.ic_shield_check, "DNS filter", null, dnsOn, new View.OnClickListener() {
+            @Override public void onClick(View v) { setDnsMode(dnsOn ? org.grove.guard.fw.Dns.OFF : org.grove.guard.fw.Dns.FILTER); } }));
+        c.addView(Ui.item(this, R.drawable.ic_search, "Realtime scanning", null, rt, new View.OnClickListener() { @Override public void onClick(View v) { toggleRealtime(); } }));
+        c.addView(Ui.item(this, R.drawable.ic_globe, "WARP", null, warp, new View.OnClickListener() { @Override public void onClick(View v) { toggleWarp(warp, dnsOn); } }));
+        c.addView(navItem(R.drawable.ic_wall, "Firewall", fwn == 0 ? "No apps cut off" : fwn + (fwn == 1 ? " app" : " apps") + " cut off from the internet", TAB_FIREWALL));
+        c.addView(navItem(R.drawable.ic_lock, "Lockdown", ld == 0 ? "Off" : ld + (ld == 1 ? " door" : " doors") + " closed", TAB_LOCKDOWN));
+        col.addView(c);
+    }
+
+    private void toggleRealtime() {
+        boolean on = !Prefs.on(this, Prefs.REALTIME, false);
+        Prefs.set(this, Prefs.REALTIME, on);
+        if (on && !App.hasFileAccess(this)) askFileAccess();
+        RealtimeService.sync(this);
+        if (on && !Sigs.downloaded(this) && !Sigs.updating()) update();
+        show();
+    }
+
+    private void toggleWarp(boolean on, boolean filter) {
+        if (Build.VERSION.SDK_INT < 28) { Ui.toast(this, "WARP needs Android 9 or newer"); return; }
+        Prefs.set(this, org.grove.guard.fw.warp.Warp.ON, !on);
+        if (!on) org.grove.guard.fw.warp.Profiles.setActive(this, null); // one tunnel at a time
+        org.grove.guard.fw.Dns.warpRetry();
+        if (!on && !filter) setDnsMode(org.grove.guard.fw.Dns.FILTER); else org.grove.guard.fw.Dns.restart(this);
+        show();
+        App.MAIN.postDelayed(new Runnable() { @Override public void run() { if (tab == 1) show(); } }, 4000);
+    }
+
+    /** One number with a line under it; put three in a row. */
+    private View figure(String big, String small) {
+        LinearLayout c = Ui.col(this);
+        TextView b = Ui.text(this, big, 26, p.text);
+        b.setTypeface(Ui.thin()); b.setMaxLines(1); b.setLetterSpacing(-0.02f);
+        c.addView(b);
+        c.addView(Ui.text(this, small, 12.5f, p.sub));
+        c.setLayoutParams(Ui.lpW(1));
+        return c;
+    }
+
+    private LinearLayout figures(View... v) {
+        LinearLayout r = Ui.row(this);
+        r.setPadding(Ui.dp(this, Ui.GUTTER), Ui.dp(this, 8), Ui.dp(this, Ui.GUTTER), Ui.dp(this, 8));
+        for (View x : v) r.addView(x);
+        return r;
     }
 
     /** Blocking stats: totals, by hour, by day, top blocked sites, apps, reasons and most visited sites. */
@@ -747,12 +669,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         final NumberFormat nf = NumberFormat.getInstance();
         col.addView(pageHeader(this, "Blocking stats", "What Bastion stopped, where it came from, and when"));
         long[] d = Stats.dnsCounts(this);
-        LinearLayout nums = Ui.row(this);
-        nums.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
-        nums.addView(statTile(R.drawable.ic_block, Ui.RED, nf.format(d[3]), "blocked ever"));
-        nums.addView(statTile(R.drawable.ic_shield_check, Ui.ORANGE, nf.format(d[1]), "blocked today"));
-        nums.addView(statTile(R.drawable.ic_globe, Ui.GREEN, (d[0] == 0 ? 0 : Math.round(d[1] * 100.0 / d[0])) + "%", "of today's lookups"));
-        col.addView(nums);
+        col.addView(figures(figure(nf.format(d[1]), "blocked today"), figure((d[0] == 0 ? 0 : Math.round(d[1] * 100.0 / d[0])) + "%", "of today's lookups"), figure(nf.format(d[3]), "overall")));
 
         // from the lookup log (newest few thousand lookups)
         java.util.List<org.grove.guard.fw.Dns.Entry> log = org.grove.guard.fw.Dns.log(this);
@@ -772,12 +689,11 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             } else bump(visited, site);
         }
         visited.keySet().removeAll(sites.keySet()); // a blocked site was never really visited
-        int[] fam = {Ui.RED, Ui.ORANGE, Ui.VIOLET, Ui.BLUE, Ui.GREEN};
 
         col.addView(Ui.section(this, "Blocked today, by hour"));
         long[] hr = Stats.hourly(this), two = new long[12];
         for (int i = 0; i < 24; i++) two[i / 2] += hr[i];
-        col.addView(chartCard(new org.grove.guard.ui.Charts.Bars(this, two, new String[]{"12 am", "6 am", "12 pm", "6 pm"}, Ui.tone(Ui.GREEN)[0], Ui.tone(Ui.RED)[0]), null));
+        col.addView(chartCard(new org.grove.guard.ui.Charts.Bars(this, two, new String[]{"12 am", "6 am", "12 pm", "6 pm"}), null));
 
         // days, months and overall, from the per-day history (kept from now on; older days come from the lookup log)
         java.util.Map<String, Long> hist = Stats.daily(this);
@@ -797,40 +713,37 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         for (int i = 11; i >= 0; i--) { mk[i] = ym.format(mc.getTime()); ml[i] = mf.format(mc.getTime()); mc.add(java.util.Calendar.MONTH, -1); }
         for (java.util.Map.Entry<String, Long> e : hist.entrySet()) for (int i = 0; i < 12; i++) if (e.getKey().startsWith(mk[i])) months[i] += e.getValue();
         months[11] = Math.max(months[11], 0);
-        LinearLayout big = Ui.row(this);
-        big.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), 0);
-        big.addView(statTile(R.drawable.ic_block, Ui.VIOLET, nf.format(days[0] + days[1] + days[2] + days[3] + days[4] + days[5] + days[6]), "last 7 days"));
-        big.addView(statTile(R.drawable.ic_block, Ui.BLUE, nf.format(monthSum), "last 30 days"));
-        big.addView(statTile(R.drawable.ic_block, Ui.RED, nf.format(d[3]), "overall"));
-        col.addView(big);
+        long week = 0;
+        for (long v : days) week += v;
+        col.addView(figures(figure(nf.format(week), "last 7 days"), figure(nf.format(monthSum), "last 30 days"), figure(nf.format(months[11]), "this month")));
 
         col.addView(Ui.section(this, "Blocked, last 7 days"));
         String[] dl = new String[7];
         java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("EEE", java.util.Locale.getDefault());
         for (int i = 0; i < 7; i++) dl[i] = i == 6 ? "Today" : df.format(new java.util.Date(today0 - (6 - i) * 86_400_000L));
-        col.addView(chartCard(new org.grove.guard.ui.Charts.Bars(this, days, new String[]{dl[0], dl[2], dl[4], dl[6]}, Ui.tone(Ui.ORANGE)[0], Ui.tone(Ui.RED)[0]),
+        col.addView(chartCard(new org.grove.guard.ui.Charts.Bars(this, days, new String[]{dl[0], dl[2], dl[4], dl[6]}),
                 oldest == Long.MAX_VALUE ? "No lookups logged yet" : "From the lookup log, which keeps the newest " + nf.format(log.size()) + " lookups (since " + Events.ago(this, oldest) + ")"));
 
         col.addView(Ui.section(this, "Blocked, last 30 days"));
-        col.addView(chartCard(new org.grove.guard.ui.Charts.Bars(this, month, new String[]{"30 days ago", "", "", "Today"}, Ui.tone(Ui.BLUE)[0], Ui.tone(Ui.RED)[0]), nf.format(monthSum) + " blocked in 30 days"));
+        col.addView(chartCard(new org.grove.guard.ui.Charts.Bars(this, month, new String[]{"30 days ago", "", "", "Today"}), nf.format(monthSum) + " blocked in 30 days"));
         col.addView(Ui.section(this, "Blocked by month"));
-        col.addView(chartCard(new org.grove.guard.ui.Charts.Bars(this, months, new String[]{ml[0], ml[4], ml[8], ml[11]}, Ui.tone(Ui.VIOLET)[0], Ui.tone(Ui.RED)[0]),
+        col.addView(chartCard(new org.grove.guard.ui.Charts.Bars(this, months, new String[]{ml[0], ml[4], ml[8], ml[11]}),
                 nf.format(d[3]) + " blocked overall · months fill in as you use Bastion"));
 
         col.addView(Ui.section(this, "Most blocked sites"));
-        col.addView(rankCard(sites, false, fam, "Nothing blocked yet"));
+        col.addView(rankCard(sites, false, "Nothing blocked yet"));
         col.addView(Ui.section(this, "Apps with the most blocks"));
-        col.addView(rankCard(apps, true, fam, "Nothing blocked yet"));
+        col.addView(rankCard(apps, true, "Nothing blocked yet"));
 
         col.addView(Ui.section(this, "Blocked by"));
         java.util.Map<String, long[]> why = new java.util.LinkedHashMap<>();
         for (Object[] t : Stats.top(this, 8)) why.put(String.valueOf(t[0]), new long[]{(Long) t[2]});
-        col.addView(rankCard(why, false, fam, "Nothing blocked yet"));
+        col.addView(rankCard(why, false, "Nothing blocked yet"));
 
         col.addView(Ui.section(this, "Most visited sites"));
-        col.addView(rankCard(visited, false, new int[]{Ui.GREEN, Ui.BLUE}, "No lookups logged yet"));
+        col.addView(rankCard(visited, false, "No lookups logged yet"));
         TextView t = Ui.text(this, "Tap a site in Activity to always block or allow it. Totals count every lookup since you installed or reset; the lists count the lookup log.", 12, p.sub);
-        t.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), 0);
+        t.setPadding(Ui.dp(this, Ui.GUTTER), Ui.dp(this, 10), Ui.dp(this, Ui.GUTTER), 0);
         col.addView(t);
     }
 
@@ -855,7 +768,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         }
         if (l.isEmpty()) return;
         LinearLayout btns = Ui.row(this);
-        btns.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), 0);
+        btns.setPadding(Ui.dp(this, Ui.GUTTER), Ui.dp(this, 12), Ui.dp(this, Ui.GUTTER), 0);
         btns.addView(Ui.button(this, "Copy report", 1, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 StringBuilder sb = new StringBuilder("Bastion problems\n");
@@ -882,16 +795,13 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     }
 
     private LinearLayout chartCard(View chart, String note) {
-        LinearLayout c = Ui.card(this), in = Ui.col(this);
-        in.setBackground(Ui.layer(this, Ui.LAYER));
-        in.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
-        in.addView(chart);
-        if (note != null) { TextView n = Ui.text(this, note, 11.5f, Ui.pal(this).sub); n.setPadding(0, Ui.dp(this, 6), 0, 0); in.addView(n); }
-        c.addView(in);
+        LinearLayout c = Ui.card(this);
+        c.addView(chart);
+        if (note != null) c.addView(Ui.text(this, note, 12.5f, p.sub));
         return c;
     }
 
-    private LinearLayout rankCard(java.util.Map<String, long[]> m, boolean appIcons, int[] fam, String empty) {
+    private LinearLayout rankCard(java.util.Map<String, long[]> m, boolean appIcons, String empty) {
         java.util.List<java.util.Map.Entry<String, long[]>> l = new java.util.ArrayList<>(m.entrySet());
         java.util.Collections.sort(l, new java.util.Comparator<java.util.Map.Entry<String, long[]>>() {
             @Override public int compare(java.util.Map.Entry<String, long[]> x, java.util.Map.Entry<String, long[]> y) { return Long.compare(y.getValue()[0], x.getValue()[0]); }
@@ -903,59 +813,10 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             String name = l.get(i).getKey(); long v = l.get(i).getValue()[0];
             android.graphics.drawable.Drawable ic = null;
             if (appIcons) { String pk = org.grove.guard.fw.Dns.pkgFor(name); if (pk != null) try { ic = getPackageManager().getApplicationIcon(pk); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } }
-            if (ic == null) ic = Ui.badgeDrawable(this, appIcons ? R.drawable.ic_apps : R.drawable.ic_globe, Ui.tone(fam[i % fam.length]));
-            rows.add(new org.grove.guard.ui.Charts.Ranked.Row(ic, name, (float) v, nf.format(v), Ui.tone(fam[i % fam.length])[0]));
+            if (ic == null) ic = Ui.glyph(this, appIcons ? R.drawable.ic_apps : R.drawable.ic_globe);
+            rows.add(new org.grove.guard.ui.Charts.Ranked.Row(ic, name, (float) v, nf.format(v)));
         }
         return chartCard(new org.grove.guard.ui.Charts.Ranked(this, rows), null);
-    }
-
-    /** A square switch tile: coloured icon, label underneath; faded when off. */
-    private View iconTile(int icon, String label, boolean on, int family, final Runnable r) {
-        LinearLayout t = Ui.col(this);
-        t.setGravity(Gravity.CENTER_HORIZONTAL);
-        t.setPadding(Ui.dp(this, 4), Ui.dp(this, 12), Ui.dp(this, 4), Ui.dp(this, 10));
-        t.setBackground(Ui.layer(this, Ui.LAYER));
-        int[] tn = on ? Ui.tone(family) : new int[]{Ui.DIM, Ui.LIGHT ? 0xFFEDEDED : 0xFF383838};
-        t.addView(Ui.badge(this, icon, tn[0], tn[1], 40));
-        TextView l = Ui.text(this, label, 11.5f, on ? p.text : p.sub);
-        l.setGravity(Gravity.CENTER); l.setMaxLines(1); l.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        l.setPadding(0, Ui.dp(this, 6), 0, 0);
-        t.addView(l);
-        t.setContentDescription(label + (on ? ", on" : ", off"));
-        t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); r.run(); } });
-        Ui.tilt(t);
-        android.widget.GridLayout.LayoutParams gl = new android.widget.GridLayout.LayoutParams(android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f), android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f));
-        gl.width = 0;
-        gl.setMargins(Ui.dp(this, 2), Ui.dp(this, 2), Ui.dp(this, 2), Ui.dp(this, 2));
-        t.setLayoutParams(gl);
-        return t;
-    }
-
-    /** A number tile with a small coloured icon. */
-    private View statTile(int icon, int family, String big, String small) {
-        LinearLayout c = Ui.col(this);
-        c.setBackground(Ui.layer(this, Ui.LAYER));
-        c.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10));
-        int[] tn = Ui.tone(family);
-        c.addView(Ui.badge(this, icon, tn[0], tn[1], 28));
-        TextView b = Ui.text(this, big, 18, p.text);
-        b.setTypeface(Ui.semibold()); b.setPadding(0, Ui.dp(this, 6), 0, 0); b.setMaxLines(1);
-        try { long v = java.text.NumberFormat.getInstance().parse(big).longValue(); if (String.valueOf(v).length() <= big.replaceAll("[^0-9]", "").length()) Ui.countUp(b, v, ""); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
-        Ui.tilt(c);
-        c.addView(b);
-        c.addView(Ui.text(this, small, 11.5f, p.sub));
-        LinearLayout.LayoutParams lp = Ui.lpW(1); lp.setMargins(Ui.dp(this, 2), 0, Ui.dp(this, 2), 0);
-        c.setLayoutParams(lp);
-        return c;
-    }
-
-    private View stat(String big, String small) {
-        LinearLayout c = Ui.col(this);
-        TextView b = Ui.text(this, big, 22, p.text);
-        b.setTypeface(Ui.semibold());
-        c.addView(b);
-        c.addView(Ui.text(this, small, 12, p.sub));
-        return c;
     }
 
     static final int PICK_APK = 61;
@@ -975,20 +836,17 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         { // the route your traffic takes, as a picture
             org.grove.guard.fw.warp.WireGuard wr = org.grove.guard.fw.Dns.warp();
             boolean wOk = wr != null && wr.connected(), runF = filter && org.grove.guard.fw.Dns.running();
-            long[] dc = Stats.dnsCounts(this);
             java.util.List<String> nm = new java.util.ArrayList<>(), nt = new java.util.ArrayList<>();
-            java.util.List<int[]> tn = new java.util.ArrayList<>();
-            nm.add("Phone"); nt.add(null); tn.add(Ui.tone(Ui.GREEN));
-            if (runF) { nm.add("Filter"); nt.add(NumberFormat.getInstance().format(dc[1]) + " blocked"); tn.add(Ui.tone(Ui.GREEN)); }
-            if (org.grove.guard.web.HttpsProxy.enabled(this) && runF) { nm.add("HTTPS"); nt.add("pages cleaned"); tn.add(Ui.tone(Ui.VIOLET)); }
-            if (wOk) { nm.add(org.grove.guard.fw.warp.Warp.plus(this) ? "WARP+" : "WARP"); nt.add("↓" + android.text.format.Formatter.formatShortFileSize(this, wr.rx())); tn.add(Ui.tone(Ui.BLUE)); }
-            nm.add("Web"); nt.add(runF ? null : "not filtered"); tn.add(runF ? new int[]{p.text, Ui.LIGHT ? 0xFFEDEDED : 0xFF383838} : Ui.tone(Ui.RED));
+            nm.add("Phone"); nt.add(null);
+            if (runF) { nm.add("Filter"); nt.add(NumberFormat.getInstance().format(Stats.dnsCounts(this)[1]) + " blocked"); }
+            if (org.grove.guard.web.HttpsProxy.enabled(this) && runF) { nm.add("HTTPS"); nt.add("pages cleaned"); }
+            if (wOk) { nm.add(org.grove.guard.fw.warp.Warp.plus(this) ? "WARP+" : "WARP"); nt.add("\u2193 " + android.text.format.Formatter.formatShortFileSize(this, wr.rx())); }
+            nm.add("Web"); nt.add(runF ? null : "not filtered");
+            boolean[] on = new boolean[nm.size()];
+            java.util.Arrays.fill(on, true);
+            on[on.length - 1] = runF;
             LinearLayout rc = Ui.card(this);
-            LinearLayout ri = Ui.col(this);
-            ri.setBackground(Ui.layer(this, Ui.LAYER));
-            ri.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 4));
-            ri.addView(new org.grove.guard.ui.Charts.Route(this, nm.toArray(new String[0]), nt.toArray(new String[0]), tn.toArray(new int[0][])));
-            rc.addView(ri);
+            rc.addView(new org.grove.guard.ui.Charts.Route(this, nm.toArray(new String[0]), nt.toArray(new String[0]), on));
             col.addView(rc);
         }
         LinearLayout c = Ui.card(this);
@@ -1017,15 +875,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 : wgt != null && wgt.connected() ? "Connected (" + wgt.engine() + ") · " + plusTxt + " · ↓ " + android.text.format.Formatter.formatShortFileSize(this, wgt.rx()) + " ↑ " + android.text.format.Formatter.formatShortFileSize(this, wgt.tx())
                 : !filter ? "Waiting for the DNS filter" : wgt != null ? wgt.status() + "…" : "Connecting…";
         wc.addView(Ui.item(this, R.drawable.ic_globe, "Use WARP", wsub, wOn, new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                if (Build.VERSION.SDK_INT < 28) { Ui.toast(MainActivity.this, "WARP needs Android 9 or newer"); return; }
-                Prefs.set(MainActivity.this, org.grove.guard.fw.warp.Warp.ON, !wOn);
-                if (!wOn) org.grove.guard.fw.warp.Profiles.setActive(MainActivity.this, null); // one tunnel at a time
-                org.grove.guard.fw.Dns.warpRetry();
-                if (!wOn && !filter) setDnsMode(org.grove.guard.fw.Dns.FILTER); else org.grove.guard.fw.Dns.restart(MainActivity.this);
-                show();
-                App.MAIN.postDelayed(new Runnable() { @Override public void run() { if (tab == 1) show(); } }, 4000);
-            }
+            @Override public void onClick(View v) { toggleWarp(wOn, filter); }
         }));
         String k = org.grove.guard.fw.warp.Warp.key(this);
         String act = org.grove.guard.fw.warp.Profiles.activeName(this);
@@ -1071,6 +921,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         hc.addView(Ui.item(this, R.drawable.ic_shield_check, "Install Bastion's certificate", "Needed once so browsers accept filtered HTTPS. Made on this phone; its key never leaves it.", null,
                 new View.OnClickListener() { @Override public void onClick(View v) { installCert(); } }));
         col.addView(hc);
+        col.addView(Ui.section(this, "Rules and lists"));
         LinearLayout l = Ui.card(this);
         int nl = org.grove.guard.fw.DnsLists.added(this).size(), nb = org.grove.guard.fw.Dns.bypass(this).size(), fwn = org.grove.guard.fw.Firewall.blockedCount(this);
         l.addView(navItem(R.drawable.ic_settings, "DNS settings", "Mode, always on, stop apps skipping the filter", TAB_DNS));
@@ -1130,19 +981,19 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         }));
         col.addView(a);
         TextView n = Ui.text(this, "Tailscale can't be added here: it isn't a plain WireGuard config but needs Tailscale's own sign-in and servers. Android also allows only one VPN at a time.", 12, p.sub);
-        n.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), Ui.dp(this, 8));
+        n.setPadding(Ui.dp(this, Ui.GUTTER), Ui.dp(this, 8), Ui.dp(this, Ui.GUTTER), Ui.dp(this, 8));
         col.addView(n);
     }
 
     /** Name + config dialog (config prefilled when imported from a file). */
     private void wgAdd(String name, String conf) {
         LinearLayout box = Ui.col(this);
-        int pd = Ui.dp(this, 20); box.setPadding(pd, Ui.dp(this, 8), pd, 0);
-        final android.widget.EditText nm = new android.widget.EditText(this);
-        nm.setHint("Name (e.g. Mullvad SG)"); nm.setSingleLine(true); if (name != null) nm.setText(name);
-        final android.widget.EditText cf = new android.widget.EditText(this);
-        cf.setHint("[Interface]\nPrivateKey = …\nAddress = …\n\n[Peer]\nPublicKey = …\nEndpoint = …\nAllowedIPs = 0.0.0.0/0");
-        cf.setMinLines(6); cf.setTextSize(12); cf.setText(conf);
+        int pd = Ui.dp(this, Ui.GUTTER); box.setPadding(pd, Ui.dp(this, 8), pd, 0);
+        final android.widget.EditText nm = Ui.field(this, "Name (e.g. Mullvad SG)", name);
+        final android.widget.EditText cf = Ui.field(this, "[Interface]\nPrivateKey = …\nAddress = …\n\n[Peer]\nPublicKey = …\nEndpoint = …\nAllowedIPs = 0.0.0.0/0", "");
+        cf.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        cf.setSingleLine(false);
+        cf.setMinLines(6); cf.setTextSize(13); cf.setText(conf);
         cf.setTypeface(android.graphics.Typeface.MONOSPACE);
         box.addView(nm); box.addView(cf);
         Ui.dialog(this).setTitle("Add WireGuard profile").setView(box)
@@ -1158,12 +1009,9 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     }
 
     private void warpKey() {
-        final android.widget.EditText et = new android.widget.EditText(this);
-        et.setHint("xxxxxxxx-xxxxxxxx-xxxxxxxx");
-        et.setText(org.grove.guard.fw.warp.Warp.key(this));
-        et.setSingleLine(true);
+        final android.widget.EditText et = Ui.field(this, "xxxxxxxx-xxxxxxxx-xxxxxxxx", org.grove.guard.fw.warp.Warp.key(this));
         android.widget.FrameLayout fl = new android.widget.FrameLayout(this);
-        int pd = Ui.dp(this, 20); fl.setPadding(pd, Ui.dp(this, 8), pd, 0); fl.addView(et);
+        int pd = Ui.dp(this, Ui.GUTTER); fl.setPadding(pd, Ui.dp(this, 8), pd, 0); fl.addView(et);
         Ui.dialog(this).setTitle("WARP+ key").setMessage("From the 1.1.1.1 app: Settings → Account → Key. Leave empty for free WARP.").setView(fl)
                 .setPositiveButton("Save", new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int w) {
@@ -1229,19 +1077,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         });
         top.addView(q);
         col.addView(top);
-        if (settingsQuery.isEmpty()) {
-            LinearLayout g = Ui.card(this);
-            g.addView(navItem(R.drawable.ic_globe, "Network", "DNS filter, Private DNS, block lists, firewall", 1));
-            g.addView(navItem(R.drawable.ic_search, "Scanning", "Realtime, browser extension, what Scan now checks", TAB_SCANNING));
-            g.addView(Ui.item(this, R.drawable.ic_apps, "Installer", "Install mode, options, uninstalling", null, new View.OnClickListener() { @Override public void onClick(View v) { openInstaller(); } }));
-            g.addView(navItem(R.drawable.ic_shield_check, "Lockdown", "APKs from chats, SMS codes, screen control", TAB_LOCKDOWN));
-            g.addView(navItem(R.drawable.ic_shield, "Security checkup", "What to fix on this phone", TAB_CHECKUP));
-            final boolean prot = Admin.on(this);
-            g.addView(Ui.item(this, R.drawable.ic_lock, "Uninstall protection", prot ? "On · Bastion can't be uninstalled until you switch this off" : "Off · stop Bastion being uninstalled by accident or by another app", prot,
-                    new View.OnClickListener() { @Override public void onClick(View v) { toggleAdmin(); } }));
-            col.addView(g);
-            return;
-        }
+        if (settingsQuery.isEmpty()) return;
         String ql = settingsQuery.toLowerCase(java.util.Locale.ROOT);
         LinearLayout res = Ui.card(this);
         for (final Object[] e : settingsIndex()) {
@@ -1266,7 +1102,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     static final int REQ_ADMIN = 63;
 
     /** Uninstall protection (device admin): on asks Android (or uses Shizuku); off is immediate. */
-    private void toggleAdmin() {
+    public void toggleAdmin() {
         if (Admin.on(this)) {
             Ui.confirm(this, "Turn off uninstall protection?", "Bastion can then be uninstalled like any app.", "Turn off", new Runnable() {
                 @Override public void run() { Admin.turnOff(MainActivity.this); getWindow().getDecorView().postDelayed(new Runnable() { @Override public void run() { show(); } }, 400); }
@@ -1312,27 +1148,9 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 {"Security checkup", "Safety", "score risky apps patch screen lock", TAB_CHECKUP},
                 {"VirusTotal key", "Settings", "virustotal api key engines kaspersky malwarebytes", "look"},
                 {"Malware database", "Settings", "signatures update malwarebazaar database", "look"},
-                {"Theme", "Settings › Look", "dark light system theme", "look"},
-                {"Accent colour", "Settings › Look", "accent colour color green", "look"},
+                {"Theme", "Settings › Look", "dark black light white system theme look", "look"},
                 {"Activity", "Activity", "logs history clear", 3},
         };
-    }
-
-    private View tile(String label, String value, boolean good, final Runnable open) {
-        LinearLayout t = Ui.col(this);
-        t.setBackground(Ui.layer(this, Ui.LAYER));
-        t.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
-        t.addView(Ui.text(this, label, 12, p.sub));
-        TextView v = Ui.text(this, value, 15, good ? p.primary : p.text);
-        v.setPadding(0, Ui.dp(this, 2), 0, 0);
-        t.addView(v);
-        t.setForeground(Ui.ripple(this, 0, Ui.dp(this, 8)));
-        t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View x) { open.run(); } });
-        Ui.tilt(t);
-        LinearLayout.LayoutParams lp = Ui.lpW(1);
-        lp.setMargins(Ui.dp(this, 2), Ui.dp(this, 2), Ui.dp(this, 2), Ui.dp(this, 2));
-        t.setLayoutParams(lp);
-        return t;
     }
 
     // ---------------------------------------------------------------- Security checkup
@@ -1376,42 +1194,19 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             col.addView(ic);
         }
         LinearLayout bc = Ui.card(this);
-        bc.addView(stacked(Ui.bigButton(this, R.drawable.ic_shield_check, "Open Lockdown", 0, new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_LOCKDOWN); } }), 12));
-        bc.addView(stacked(Ui.bigButton(this, R.drawable.ic_refresh, "Check again", 1, new View.OnClickListener() { @Override public void onClick(View v) { refreshCheckup(); Ui.toast(MainActivity.this, "Checking…"); } }), 8));
+        bc.addView(stacked(Ui.bigButton(this, "Open Lockdown", 0, new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_LOCKDOWN); } }), 12));
+        bc.addView(stacked(Ui.bigButton(this, "Check again", 1, new View.OnClickListener() { @Override public void onClick(View v) { refreshCheckup(); Ui.toast(MainActivity.this, "Checking…"); } }), 8));
         col.addView(bc);
     }
 
-    /**
-     * How much Bastion really uses: its own CPU time since it started, and the traffic it carries for other apps
-     * (Android's battery screen counts traffic through a VPN or proxy against the app that carries it).
-     */
-    private void homeBattery(LinearLayout col) {
-        long cpu = android.os.Process.getElapsedCpuTime();
-        long up = Math.max(1, android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime());
-        float pct = cpu * 100f / up;
+    /** Home: battery in one line, everything about it one tap away. */
+    private View batteryRow() {
         int uid = android.os.Process.myUid();
-        long net = Math.max(0, android.net.TrafficStats.getUidRxBytes(uid)) + Math.max(0, android.net.TrafficStats.getUidTxBytes(uid));
-        long proxy = org.grove.guard.web.HttpsProxy.BYTES.get();
-        org.grove.guard.fw.warp.WireGuard w = org.grove.guard.fw.Dns.warp();
-        long warp = w == null ? 0 : w.rx() + w.tx();
-        String hours = up >= 3600_000L ? (up / 3600_000L) + " h" : Math.max(1, up / 60_000L) + " min";
-        String cpuTxt = String.format(java.util.Locale.getDefault(), "%.1f%%", pct);
-        StringBuilder sub = new StringBuilder("CPU: " + cpuTxt + " of one core over the last " + hours + " (" + (cpu / 60_000L) + " min)");
-        sub.append("\nTraffic carried: ").append(android.text.format.Formatter.formatShortFileSize(this, net));
-        if (proxy > 0) sub.append(" · browsers via HTTPS filtering ").append(android.text.format.Formatter.formatShortFileSize(this, proxy));
-        if (warp > 0) sub.append(" · WARP ").append(android.text.format.Formatter.formatShortFileSize(this, warp));
-        boolean carries = proxy > 0 || warp > 0;
-        String verdict = pct >= 3 ? "Bastion itself is busy" : carries ? "Low — most is other apps' traffic it carries" : "Low";
-        if (carries) sub.append("\nAndroid counts traffic Bastion carries (HTTPS filtering, WARP) as Bastion's battery use — it's really your browser's and apps' data. Turn those off to see the difference.");
         org.grove.guard.fw.Battery.Report br = org.grove.guard.fw.Battery.last();
         org.grove.guard.fw.Battery.App me = br == null ? null : br.find(uid);
-        col.addView(Ui.section(this, "Battery"));
-        LinearLayout bc = Ui.card(this);
-        bc.addView(Ui.item(this, R.drawable.ic_battery, me != null ? "Bastion: " + Math.round(me.pct) + "% since charging" : "Battery use: " + verdict,
-                "CPU " + cpuTxt + " · carried " + android.text.format.Formatter.formatShortFileSize(this, net) + " · tap for every app", null, new View.OnClickListener() {
-            @Override public void onClick(View v) { openSub(TAB_BATTERY); }
-        }));
-        col.addView(bc);
+        float cpu = android.os.Process.getElapsedCpuTime() * 100f / Math.max(1, android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime());
+        return navItem(R.drawable.ic_battery, "Battery", me != null ? "Bastion used " + Math.round(me.pct) + "% since charging"
+                : String.format(java.util.Locale.getDefault(), "Bastion uses %.1f%% of one CPU core", cpu), TAB_BATTERY);
     }
 
     /** Battery: which apps used the most since the last charge (bars), and how much of Bastion's share is traffic it carries. */
@@ -1423,7 +1218,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 org.grove.guard.fw.Battery.read(getApplicationContext());
                 runOnUiThread(new Runnable() { @Override public void run() { if (tab == TAB_BATTERY) show(); } });
             } });
-            if (r == null) { col.addView(Ui.text(this, "   Reading battery use…", 13, p.sub)); return; }
+            if (r == null) { col.addView(Ui.note(this, "Reading battery use…")); return; }
         }
         int uid = android.os.Process.myUid();
         long cpu = android.os.Process.getElapsedCpuTime();
@@ -1431,22 +1226,15 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         org.grove.guard.fw.Battery.App me = r.find(uid);
         // Bastion's share, split into its own work and the traffic it carries
         LinearLayout hc = Ui.card(this);
-        LinearLayout h = Ui.row(this);
-        h.setBackground(Ui.layer(this, Ui.LAYER));
-        h.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 14));
-        org.grove.guard.ui.ScoreRing ring = new org.grove.guard.ui.ScoreRing(this);
         int pct = me == null ? -1 : (int) Math.round(me.pct);
-        ring.setScore(pct, pct >= 15 ? p.warn : p.primary);
-        h.addView(ring, new LinearLayout.LayoutParams(Ui.dp(this, 76), Ui.dp(this, 76)));
-        LinearLayout ht = Ui.col(this);
-        ht.setPadding(Ui.dp(this, 16), 0, 0, 0);
-        ht.addView(Ui.title(this, me == null ? "Bastion" : "Bastion · " + pct + "%", 18));
+        if (pct >= 0) {
+            org.grove.guard.ui.Score big = new org.grove.guard.ui.Score(this, "% used by Bastion");
+            big.set(pct, false);
+            hc.addView(big);
+        }
         double radioShare = me == null || me.mah <= 0 ? 0 : me.radio / me.mah;
-        String split = me == null ? "CPU " + String.format(java.util.Locale.getDefault(), "%.1f%%", cpu * 100f / up) + " of one core since it started"
-                : Math.round((1 - radioShare) * 100) + "% its own work · " + Math.round(radioShare * 100) + "% network traffic it carries";
-        ht.addView(Ui.text(this, split, 12.5f, p.sub));
-        h.addView(ht, Ui.lpW(1));
-        hc.addView(h);
+        hc.addView(Ui.text(this, me == null ? "Bastion: CPU " + String.format(java.util.Locale.getDefault(), "%.1f%%", cpu * 100f / up) + " of one core since it started"
+                : Math.round((1 - radioShare) * 100) + "% its own work · " + Math.round(radioShare * 100) + "% network traffic it carries", 14, p.sub));
         col.addView(hc);
         if (r.error != null) {
             LinearLayout ec = Ui.card(this);
@@ -1459,23 +1247,17 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         }
         col.addView(Ui.section(this, "Most battery"));
         java.util.List<org.grove.guard.ui.Charts.Ranked.Row> rows = new java.util.ArrayList<>();
-        int[] fam = {Ui.BLUE, Ui.RED, Ui.VIOLET, Ui.ORANGE, Ui.GREEN};
-        if (r.screen > 0) rows.add(new org.grove.guard.ui.Charts.Ranked.Row(Ui.badgeDrawable(this, R.drawable.ic_battery, Ui.tone(Ui.ORANGE)), "Screen", (float) r.screen, Math.round(r.screen * 100 / Math.max(1, r.total)) + "%", Ui.tone(Ui.ORANGE)[0]));
+        if (r.screen > 0) rows.add(new org.grove.guard.ui.Charts.Ranked.Row(Ui.glyph(this, R.drawable.ic_battery), "Screen", (float) r.screen, Math.round(r.screen * 100 / Math.max(1, r.total)) + "%"));
         int n = 0;
         for (org.grove.guard.fw.Battery.App a : r.apps) {
             if (n >= 10) break;
             android.graphics.drawable.Drawable ic = null;
             if (a.pkg != null) try { ic = getPackageManager().getApplicationIcon(a.pkg); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
-            int color = a.uid == uid ? Ui.tone(Ui.GREEN)[0] : Ui.tone(fam[n % fam.length])[0];
-            rows.add(new org.grove.guard.ui.Charts.Ranked.Row(ic, a.name, (float) a.mah, (a.pct < 1 ? "<1" : String.valueOf(Math.round(a.pct))) + "%", color));
+            rows.add(new org.grove.guard.ui.Charts.Ranked.Row(ic, a.name, (float) a.mah, (a.pct < 1 ? "<1" : String.valueOf(Math.round(a.pct))) + "%"));
             n++;
         }
         LinearLayout lc = Ui.card(this);
-        LinearLayout li = Ui.col(this);
-        li.setBackground(Ui.layer(this, Ui.LAYER));
-        li.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10));
-        li.addView(new org.grove.guard.ui.Charts.Ranked(this, rows));
-        lc.addView(li);
+        lc.addView(new org.grove.guard.ui.Charts.Ranked(this, rows));
         col.addView(lc);
         if (org.grove.guard.web.HttpsProxy.enabled(this) || org.grove.guard.fw.warp.Warp.on(this)) {
             LinearLayout tc = Ui.card(this);
@@ -1536,7 +1318,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                     });
                 }
             });
-            it.setForeground(Ui.ripple(this, 0, Ui.dp(this, 8)));
+            it.setForeground(Ui.ripple(this, 0));
             c.addView(it);
         }
         col.addView(c);
@@ -1583,7 +1365,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             final int m = i;
             LinearLayout it = Ui.item(this, i == 0 ? R.drawable.ic_close : i == 1 ? R.drawable.ic_shield_check : R.drawable.ic_globe, titles[i], subs[i], mode == i, null);
             it.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (mode != m) setDnsMode(m); } });
-            it.setForeground(Ui.ripple(this, 0, Ui.dp(this, 8)));
+            it.setForeground(Ui.ripple(this, 0));
             c.addView(it);
         }
         col.addView(c);
@@ -1618,22 +1400,12 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             TextView st = Ui.text(this, org.grove.guard.fw.Dns.running()
                     ? String.format(java.util.Locale.getDefault(), "Running · %,d lookups checked, %,d blocked since it started", org.grove.guard.fw.Dns.queries(), org.grove.guard.fw.Dns.blocked())
                     : "Not running — tap the filter again to start it", 13, org.grove.guard.fw.Dns.running() ? p.primary : p.warn);
-            st.setPadding(Ui.dp(this, 20), Ui.dp(this, 4), Ui.dp(this, 20), 0);
+            st.setPadding(Ui.dp(this, Ui.GUTTER), Ui.dp(this, 4), Ui.dp(this, Ui.GUTTER), 0);
             col.addView(st);
         }
         TextView note = Ui.text(this, "Only one VPN can run at a time on Android. If you use another VPN, choose \u201CPrivate DNS only\u201D instead.", 12, p.sub);
-        note.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), 0);
+        note.setPadding(Ui.dp(this, Ui.GUTTER), Ui.dp(this, 10), Ui.dp(this, Ui.GUTTER), 0);
         col.addView(note);
-    }
-
-    private void askNextDns() {
-        Ui.input(this, "NextDNS profile ID", "The 6 letters and numbers on my.nextdns.io (Setup → Endpoints)", "abc123", Prefs.str(this, org.grove.guard.fw.Dns.NEXTDNS, ""), new Ui.Cb<String>() {
-            @Override public void on(String s) {
-                Prefs.set(MainActivity.this, org.grove.guard.fw.Dns.NEXTDNS, s.replaceAll("[^A-Za-z0-9]", ""));
-                int m = org.grove.guard.fw.Dns.mode(MainActivity.this);
-                if (m != org.grove.guard.fw.Dns.OFF) setDnsMode(m); else show();
-            }
-        });
     }
 
     // ---------------------------------------------------------------- one risky app
@@ -1644,18 +1416,9 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         if (r == null) { col.addView(pageHeader(this, "App", "It's gone, or it's a system app")); return; }
         col.addView(pageHeader(this, r.label, pkg));
         LinearLayout hero = Ui.card(this);
-        hero.setBackground(Ui.layer(this, Ui.LAYER));
-        hero.setPadding(Ui.dp(this, 20), Ui.dp(this, 20), Ui.dp(this, 20), Ui.dp(this, 20));
-        hero.setLayoutParams(Ui.margins(this, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 16, 4, 16, 8));
-        LinearLayout top = Ui.row(this);
-        int fg = r.level() == 2 ? p.danger : r.level() == 1 ? p.warn : p.primary;
-        top.addView(Ui.badge(this, r.level() == 0 ? R.drawable.ic_shield_check : R.drawable.ic_warning, fg, 0, 52));
-        LinearLayout tt = Ui.col(this);
-        tt.setPadding(Ui.dp(this, 14), 0, 0, 0);
-        tt.addView(Ui.title(this, r.level() == 2 ? "High risk" : r.level() == 1 ? "Suspicious" : "Looks fine", 20));
-        tt.addView(Ui.text(this, r.installer == null ? "Installed from outside an app store" : "Installed by " + org.grove.guard.scan.Checkup.appName(this, r.installer), 13, p.sub));
-        top.addView(tt, Ui.lpW(1));
-        hero.addView(top);
+        hero.addView(Ui.title(this, r.level() == 2 ? "High risk" : r.level() == 1 ? "Suspicious" : "Looks fine", 22));
+        if (r.level() == 2) ((TextView) hero.getChildAt(0)).setTextColor(p.danger);
+        hero.addView(Ui.text(this, r.installer == null ? "Installed from outside an app store" : "Installed by " + org.grove.guard.scan.Checkup.appName(this, r.installer), 14, p.sub));
         for (String why : r.reasons) {
             TextView t = Ui.text(this, "\u2022  " + why, 14, p.text);
             t.setPadding(0, Ui.dp(this, 8), 0, 0);
@@ -1676,10 +1439,10 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 runOnUiThread(new Runnable() { @Override public void run() { vt.setText(fs); } });
             }
         });
-        hero.addView(stacked(Ui.bigButton(this, R.drawable.ic_close, "Uninstall now", 3, new View.OnClickListener() {
+        hero.addView(stacked(Ui.bigButton(this, "Uninstall now", 3, new View.OnClickListener() {
             @Override public void onClick(View v) { startActivity(new Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:" + pkg))); }
         }), 16));
-        hero.addView(stacked(Ui.bigButton(this, R.drawable.ic_wall, "Block its internet instead", 1, new View.OnClickListener() {
+        hero.addView(stacked(Ui.bigButton(this, "Block its internet instead", 1, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 org.grove.guard.fw.Firewall.setSelected(MainActivity.this, pkg, true, null);
                 if (!org.grove.guard.fw.Firewall.wanted(MainActivity.this)) org.grove.guard.fw.Firewall.setEnabled(MainActivity.this, true, "from a risky app", null);
@@ -1693,56 +1456,32 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     }
 
     private void buildProtect(LinearLayout col) {
-        List<Detect.Threat> threats = Detect.all();
-        boolean scanning = Scanner.running(), db = Sigs.downloaded(this), loaded = Sigs.loaded();
-        boolean rt = Prefs.on(this, Prefs.REALTIME, false);
-
-        // hero
-        LinearLayout hero = Ui.card(this);
-        hero.setPadding(Ui.dp(this, 20), Ui.dp(this, 20), Ui.dp(this, 20), Ui.dp(this, 20));
-        hero.setBackground(Ui.layer(this, Ui.LAYER)); // Fluent: the status sits on its own layered card
-        hero.setLayoutParams(Ui.margins(this, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 16, 4, 16, 8));
-        LinearLayout top = Ui.row(this);
-        int icon, fg, bg;
-        String title, sub;
-        if (!threats.isEmpty()) {
-            icon = R.drawable.ic_warning; fg = p.danger; bg = p.dangerBg;
-            title = threats.size() == 1 ? "1 threat found" : threats.size() + " threats found";
-            sub = "Review them below";
-        } else if (scanning) {
-            icon = R.drawable.ic_search; fg = p.primary; bg = p.container;
-            title = "Scanning…"; sub = "You can leave this screen";
-        } else if (!db) {
-            icon = R.drawable.ic_shield; fg = p.warn; bg = p.warnBg;
-            title = "Set up protection"; sub = Sigs.updating() ? "Downloading the signature database…" : "Download the signature database to start";
-        } else if (!rt) {
-            icon = R.drawable.ic_shield; fg = p.warn; bg = p.warnBg;
-            title = "Realtime scanning is off"; sub = "Files are only checked when you scan";
-        } else {
-            icon = R.drawable.ic_shield_check; fg = p.primary; bg = p.container;
-            title = "You're protected"; sub = "New files and apps are checked as they arrive";
-        }
+        final List<Detect.Threat> threats = Detect.all();
+        final boolean scanning = Scanner.running(), db = Sigs.downloaded(this), loaded = Sigs.loaded(), rt = Prefs.on(this, Prefs.REALTIME, false);
         final org.grove.guard.scan.Checkup.Report rep = org.grove.guard.scan.Checkup.last();
-        org.grove.guard.ui.ScoreRing ring = new org.grove.guard.ui.ScoreRing(this);
-        int score = rep == null ? -1 : Math.max(0, rep.score - threats.size() * 30);
-        int ringColor = score < 0 ? p.primary : score >= 80 ? p.primary : score >= 55 ? p.warn : p.danger;
-        ring.setScore(score, ringColor);
-        top.addView(ring, new LinearLayout.LayoutParams(Ui.dp(this, 96), Ui.dp(this, 96)));
         if (rep == null || System.currentTimeMillis() - rep.time > 60000) refreshCheckup();
-        if (threats.isEmpty() && !scanning && db && score >= 0) {
+
+        // the answer first: one number, one sentence, one button
+        LinearLayout hero = Ui.card(this);
+        int score = rep == null ? -1 : Math.max(0, rep.score - threats.size() * 30), fixes = 0;
+        if (rep != null) for (org.grove.guard.scan.Checkup.Item it : rep.items) if (it.level >= org.grove.guard.scan.Checkup.WARN) fixes++;
+        org.grove.guard.ui.Score big = new org.grove.guard.ui.Score(this, "of 100");
+        big.set(score, !threats.isEmpty() || (score >= 0 && score < 55));
+        hero.addView(big);
+        String title, sub;
+        if (!threats.isEmpty()) { title = threats.size() == 1 ? "1 threat found" : threats.size() + " threats found"; sub = "Review below"; }
+        else if (scanning) { title = "Scanning"; sub = "You can leave this screen"; }
+        else if (!db) { title = "Set up protection"; sub = Sigs.updating() ? "Downloading the signature database…" : "Download the signature database to start"; }
+        else if (score < 0) { title = "Checking"; sub = "Looking over this phone"; }
+        else {
             title = score >= 80 ? "Mostly safe" : score >= 55 ? "Needs a few fixes" : "At risk";
-            int fixes = 0;
-            for (org.grove.guard.scan.Checkup.Item it : rep.items) if (it.level >= org.grove.guard.scan.Checkup.WARN) fixes++;
-            sub = (fixes == 0 ? "Nothing to fix" : fixes + (fixes == 1 ? " thing to fix" : " things to fix")) + (rt ? " · new files and apps checked as they arrive" : " · realtime scanning is off");
+            sub = (fixes == 0 ? "Nothing to fix" : fixes + (fixes == 1 ? " thing to fix" : " things to fix")) + (rt ? "" : " · realtime scanning is off");
         }
-        LinearLayout tt = Ui.col(this);
-        tt.setPadding(Ui.dp(this, 16), 0, 0, 0);
-        tt.addView(Ui.title(this, title, 22));
-        TextView st = Ui.text(this, sub, 14, p.sub);
-        st.setPadding(0, Ui.dp(this, 2), 0, 0);
-        tt.addView(st);
-        top.addView(tt, Ui.lpW(1));
-        hero.addView(top);
+        TextView tt = Ui.title(this, title, 24);
+        tt.setPadding(0, Ui.dp(this, 14), 0, 0);
+        if (!threats.isEmpty()) tt.setTextColor(p.danger);
+        hero.addView(tt);
+        hero.addView(Ui.text(this, sub, 15, p.sub));
 
         // database line
         String dbLine;
@@ -1751,21 +1490,12 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         else if (loaded) dbLine = shortCount(Sigs.count()) + " signatures · updated " + Events.ago(this, Sigs.lastUpdate(this));
         else if (db) dbLine = "Database downloaded · not loaded yet";
         else dbLine = "No signature database yet (~" + Sigs.downloadSizeMb(this) + " MB)";
-        TextView dbt = Ui.text(this, dbLine, 13, p.sub);
-        dbt.setPadding(0, Ui.dp(this, 14), 0, 0);
-        hero.addView(dbt);
-        if (updateLog.length() > 0 && Sigs.updating()) {
-            TextView ul = Ui.text(this, updateLog.toString().trim(), 12, p.sub);
-            ul.setPadding(0, Ui.dp(this, 6), 0, 0);
-            hero.addView(ul);
-        }
-
         if (scanning) {
             scanBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
             scanBar.setProgressTintList(android.content.res.ColorStateList.valueOf(p.primary));
             scanBar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(p.primary));
             LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 10));
-            bl.topMargin = Ui.dp(this, 14);
+            bl.topMargin = Ui.dp(this, 18);
             hero.addView(scanBar, bl);
             scanCount = Ui.text(this, "", 13, p.text);
             scanCount.setPadding(0, Ui.dp(this, 6), 0, 0);
@@ -1775,109 +1505,20 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             scanFile.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
             hero.addView(scanFile);
             onProgress(Scanner.progressDone(), Scanner.progressTotal(), Scanner.progressFile());
-            hero.addView(stacked(Ui.bigButton(this, R.drawable.ic_stop, "Stop scan", 1, new View.OnClickListener() {
+            hero.addView(stacked(Ui.bigButton(this, "Stop scan", 1, new View.OnClickListener() {
                 @Override public void onClick(View v) { Scanner.cancel(); Ui.toast(MainActivity.this, "Stopping…"); }
-            }), 16));
-        } else {
-            View scanBtn = Ui.bigButton(this, R.drawable.ic_search, "Scan now", 0, new View.OnClickListener() {
-                @Override public void onClick(View v) { startScan(); }
-            });
-            View upd = Ui.bigButton(this, R.drawable.ic_refresh, Sigs.updating() ? "Updating…" : db ? "Update database" : "Download database", db ? 1 : 0,
-                    new View.OnClickListener() {
-                        @Override public void onClick(View v) { update(); }
-                    });
-            if (db) { hero.addView(stacked(scanBtn, 16)); hero.addView(stacked(upd, 10)); }
-            else hero.addView(stacked(upd, 16));
-            Scanner.Result r = Scanner.lastResult();
-            if (r != null && db) {
-                TextView lr = Ui.text(this, "Last scan: " + (r.cancelled ? "stopped" : r.matches > 0 ? r.matches + " found" : "nothing found")
-                        + " · " + NumberFormat.getInstance().format(r.files) + " files in " + (r.millis / 1000) + " s", 12, p.sub);
-                lr.setPadding(0, Ui.dp(this, 10), 0, 0);
-                hero.addView(lr);
-            }
-        }
+            }), 20));
+        } else hero.addView(stacked(Ui.bigButton(this, db ? "Scan now" : Sigs.updating() ? "Downloading…" : "Download database", 0, new View.OnClickListener() {
+            @Override public void onClick(View v) { if (db) startScan(); else update(); }
+        }), 20));
         col.addView(hero);
-        // connection: which DNS the phone uses, and where lookups and apps go
-        {
-            String[] ds = org.grove.guard.fw.NetStatus.dns(this);
-            final boolean byp = org.grove.guard.fw.NetStatus.bypassed(this);
-            boolean run = org.grove.guard.fw.Dns.mode(this) == org.grove.guard.fw.Dns.FILTER && org.grove.guard.fw.Dns.running() && !byp;
-            String health = org.grove.guard.fw.NetStatus.health(this);
-            String other = org.grove.guard.fw.PrivateDns.HOST.equals(org.grove.guard.fw.PrivateDns.mode(this)) ? org.grove.guard.fw.PrivateDns.host(this) : org.grove.guard.fw.NetStatus.networkDns(this);
-            if (other == null || other.isEmpty()) other = "your network's DNS";
-            java.util.Set<String> bp = org.grove.guard.fw.Dns.bypass(this);
-            java.util.List<android.graphics.drawable.Drawable> bicons = new java.util.ArrayList<>();
-            for (String pk : bp) {
-                if (!Io.installed(getPackageManager(), pk)) continue; // uninstalled since it was chosen
-                try { bicons.add(getPackageManager().getApplicationIcon(pk)); } catch (android.content.pm.PackageManager.NameNotFoundException e) { Io.fail(e); }
-            }
-            int nb = bicons.size();
-            long[] dc = Stats.dnsCounts(this);
-            String nf = NumberFormat.getInstance().format(dc[0]), nbk = NumberFormat.getInstance().format(dc[1]) + " blocked";
-            col.addView(Ui.section(this, "Connection"));
-            LinearLayout cw = Ui.card(this), cc = Ui.col(this);
-            cc.setBackground(Ui.layer(this, Ui.LAYER));
-            cc.setPadding(Ui.dp(this, 14), Ui.dp(this, 2), Ui.dp(this, 14), Ui.dp(this, 2));
-            cw.addView(cc);
-            TextView l1 = Ui.text(this, "Your phone uses", 12, p.sub); l1.setPadding(0, Ui.dp(this, 12), 0, 0); cc.addView(l1);
-            cc.addView(Ui.text(this, ds[0], 18, p.text));
-            TextView l2 = Ui.text(this, ds[1], 12, byp ? p.danger : p.sub); l2.setPadding(0, 0, 0, Ui.dp(this, health == null ? 10 : 2)); cc.addView(l2);
-            if (health != null) { TextView hv = Ui.text(this, (byp ? "✕ " : "● ") + health, 12, byp ? p.danger : p.primary); hv.setPadding(0, 0, 0, Ui.dp(this, 10)); cc.addView(hv); }
-            if (byp) cc.addView(stacked(Ui.bigButton(this, R.drawable.ic_shield_check, "Fix: set Private DNS to Automatic", 0, new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    org.grove.guard.fw.Dns.adoptPrivateDns(MainActivity.this); // keeps your provider: the filter asks it, encrypted
-                    if (org.grove.guard.fw.NetStatus.bypassed(MainActivity.this)) {
-                        Ui.toast(MainActivity.this, "Set Private DNS to Automatic in Settings → Network → Private DNS. Bastion still uses your provider.");
-                        try { startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS)); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
-                    }
-                    show();
-                }
-            }), 4));
-            cc.addView(Ui.text(this, "Name lookups (DNS)", 12, p.sub));
-            cc.addView(new org.grove.guard.ui.FlowView(this, "Phone", "Internet",
-                    new org.grove.guard.ui.FlowView.Lane("Filtered · " + nf, "Checked by Bastion today", run).badge(run || dc[1] > 0 ? "✕ " + nbk : null).live(),
-                    new org.grove.guard.ui.FlowView.Lane("Not filtered", other, !run)));
-            cc.addView(Ui.text(this, "Apps (VPN)", 12, p.sub));
-            cc.addView(new org.grove.guard.ui.FlowView(this, "Apps", "Internet",
-                    new org.grove.guard.ui.FlowView.Lane("Through VPN", run ? (nb > 0 ? "All but " + nb + (nb == 1 ? " app" : " apps") : "All apps") : "VPN off", run).live(),
-                    new org.grove.guard.ui.FlowView.Lane(run ? "Bypass" : "No VPN", run ? (nb == 0 ? "No apps" : nb + (nb == 1 ? " app" : " apps") + " · not counted") : "All apps", !run || nb > 0).icons(run ? bicons : null)));
-            org.grove.guard.fw.warp.WireGuard wq = org.grove.guard.fw.Dns.warp();
-            TextView l3 = Ui.text(this, wq != null && wq.connected() ? "Everything else goes through Cloudflare " + (org.grove.guard.fw.warp.Warp.plus(this) ? "WARP+" : "WARP") + "."
-                    : "Only lookups pass through the VPN; the rest of your traffic goes straight to the internet.", 11, p.sub);
-            l3.setPadding(0, 0, 0, Ui.dp(this, 12)); cc.addView(l3);
-            cc.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openTab(1); } });
-            col.addView(cw);
-        }
-
-        homeBattery(col);
-
-        // needs attention (from the checkup)
-        org.grove.guard.scan.Checkup.Report cr = org.grove.guard.scan.Checkup.last();
-        if (cr != null) {
-            LinearLayout na = Ui.card(this);
-            for (final org.grove.guard.scan.Checkup.Risk r : cr.risky) {
-                if (r.level() < 2) continue;
-                LinearLayout it = Ui.item(this, R.drawable.ic_warning, "Risky app: " + r.label, r.reasons.isEmpty() ? "" : r.reasons.get(0), null,
-                        new View.OnClickListener() { @Override public void onClick(View v) { openRisk(r.pkg); } });
-                Ui.subOf(it).setTextColor(p.danger);
-                na.addView(it);
-            }
-            for (final org.grove.guard.scan.Checkup.Item ci : cr.items) {
-                if (ci.level < org.grove.guard.scan.Checkup.WARN || "risky".equals(ci.key)) continue;
-                LinearLayout it = Ui.item(this, ci.icon, ci.title, ci.detail, null, new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_CHECKUP); } });
-                Ui.subOf(it).setTextColor(ci.level == org.grove.guard.scan.Checkup.BAD ? p.danger : p.warn);
-                na.addView(it);
-            }
-            if (na.getChildCount() > 0) { col.addView(Ui.section(this, "Needs attention")); col.addView(na); }
-        }
-        homeTiles(col, cr);
+        if (updateLog.length() > 0 && Sigs.updating()) col.addView(Ui.note(this, updateLog.toString().trim()));
 
         // threats
         if (!threats.isEmpty()) {
             col.addView(Ui.section(this, "Threats"));
             LinearLayout tc = Ui.card(this);
             for (int i = 0; i < threats.size(); i++) {
-                if (i > 0) tc.addView(Ui.divider(this));
                 tc.addView(threatRow(threats.get(i)));
             }
             col.addView(tc);
@@ -1911,28 +1552,99 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             col.addView(pc);
         }
 
+        // needs attention (from the checkup)
+        org.grove.guard.scan.Checkup.Report cr = org.grove.guard.scan.Checkup.last();
+        if (cr != null) {
+            LinearLayout na = Ui.card(this);
+            for (final org.grove.guard.scan.Checkup.Risk r : cr.risky) {
+                if (r.level() < 2) continue;
+                LinearLayout it = Ui.item(this, R.drawable.ic_warning, "Risky app: " + r.label, r.reasons.isEmpty() ? "" : r.reasons.get(0), null,
+                        new View.OnClickListener() { @Override public void onClick(View v) { openRisk(r.pkg); } });
+                Ui.subOf(it).setTextColor(p.danger);
+                na.addView(it);
+            }
+            for (final org.grove.guard.scan.Checkup.Item ci : cr.items) {
+                if (ci.level < org.grove.guard.scan.Checkup.WARN || "risky".equals(ci.key)) continue;
+                LinearLayout it = Ui.item(this, ci.icon, ci.title, ci.detail, null, new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_CHECKUP); } });
+                Ui.subOf(it).setTextColor(ci.level == org.grove.guard.scan.Checkup.BAD ? p.danger : p.warn);
+                na.addView(it);
+            }
+            if (na.getChildCount() > 0) { col.addView(Ui.section(this, "Needs attention")); col.addView(na); }
+        }
+
+        homeToday(col);
+        homeSwitches(col);
+        // connection: which DNS the phone uses, and where lookups and apps go
+        {
+            String[] ds = org.grove.guard.fw.NetStatus.dns(this);
+            final boolean byp = org.grove.guard.fw.NetStatus.bypassed(this);
+            boolean run = org.grove.guard.fw.Dns.mode(this) == org.grove.guard.fw.Dns.FILTER && org.grove.guard.fw.Dns.running() && !byp;
+            String health = org.grove.guard.fw.NetStatus.health(this);
+            String other = org.grove.guard.fw.PrivateDns.HOST.equals(org.grove.guard.fw.PrivateDns.mode(this)) ? org.grove.guard.fw.PrivateDns.host(this) : org.grove.guard.fw.NetStatus.networkDns(this);
+            if (other == null || other.isEmpty()) other = "your network's DNS";
+            java.util.Set<String> bp = org.grove.guard.fw.Dns.bypass(this);
+            java.util.List<android.graphics.drawable.Drawable> bicons = new java.util.ArrayList<>();
+            for (String pk : bp) {
+                if (!Io.installed(getPackageManager(), pk)) continue; // uninstalled since it was chosen
+                try { bicons.add(getPackageManager().getApplicationIcon(pk)); } catch (android.content.pm.PackageManager.NameNotFoundException e) { Io.fail(e); }
+            }
+            int nb = bicons.size();
+            long[] dc = Stats.dnsCounts(this);
+            String nf = NumberFormat.getInstance().format(dc[0]), nbk = NumberFormat.getInstance().format(dc[1]) + " blocked";
+            col.addView(Ui.section(this, "Connection"));
+            LinearLayout cc = Ui.col(this);
+            cc.setPadding(Ui.dp(this, Ui.GUTTER), 0, Ui.dp(this, Ui.GUTTER), 0);
+            cc.addView(Ui.title(this, ds[0], 22));
+            TextView l2 = Ui.text(this, ds[1], 14, byp ? p.danger : p.sub); l2.setPadding(0, 0, 0, Ui.dp(this, health == null ? 18 : 2)); cc.addView(l2);
+            if (health != null) { TextView hv = Ui.text(this, (byp ? "✕ " : "● ") + health, 14, byp ? p.danger : p.primary); hv.setPadding(0, 0, 0, Ui.dp(this, 18)); cc.addView(hv); }
+            if (byp) cc.addView(stacked(Ui.bigButton(this, "Fix: set Private DNS to Automatic", 0, new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    org.grove.guard.fw.Dns.adoptPrivateDns(MainActivity.this); // keeps your provider: the filter asks it, encrypted
+                    if (org.grove.guard.fw.NetStatus.bypassed(MainActivity.this)) {
+                        Ui.toast(MainActivity.this, "Set Private DNS to Automatic in Settings → Network → Private DNS. Bastion still uses your provider.");
+                        try { startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS)); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
+                    }
+                    show();
+                }
+            }), 4));
+            cc.addView(Ui.text(this, "Name lookups (DNS)", 13, p.sub));
+            cc.addView(new org.grove.guard.ui.FlowView(this, "Phone", "Internet",
+                    new org.grove.guard.ui.FlowView.Lane("Filtered · " + nf, "Checked by Bastion today", run).badge(run || dc[1] > 0 ? "✕ " + nbk : null).live(),
+                    new org.grove.guard.ui.FlowView.Lane("Not filtered", other, !run)));
+            cc.addView(Ui.text(this, "Apps (VPN)", 13, p.sub));
+            cc.addView(new org.grove.guard.ui.FlowView(this, "Apps", "Internet",
+                    new org.grove.guard.ui.FlowView.Lane("Through VPN", run ? (nb > 0 ? "All but " + nb + (nb == 1 ? " app" : " apps") : "All apps") : "VPN off", run).live(),
+                    new org.grove.guard.ui.FlowView.Lane(run ? "Bypass" : "No VPN", run ? (nb == 0 ? "No apps" : nb + (nb == 1 ? " app" : " apps") + " · not counted") : "All apps", !run || nb > 0).icons(run ? bicons : null)));
+            org.grove.guard.fw.warp.WireGuard wq = org.grove.guard.fw.Dns.warp();
+            TextView l3 = Ui.text(this, wq != null && wq.connected() ? "Everything else goes through Cloudflare " + (org.grove.guard.fw.warp.Warp.plus(this) ? "WARP+" : "WARP") + "."
+                    : "Only lookups pass through the VPN; the rest of your traffic goes straight to the internet.", 12.5f, p.sub);
+            l3.setPadding(0, 0, 0, Ui.dp(this, 12)); cc.addView(l3);
+            cc.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openTab(1); } });
+            col.addView(cc);
+        }
+
+        // everything else you can do from here
+        col.addView(Ui.section(this, "Tools"));
+        LinearLayout tl = Ui.card(this);
+        Scanner.Result r = Scanner.lastResult();
+        tl.addView(Ui.item(this, R.drawable.ic_refresh, Sigs.updating() ? "Updating…" : "Update database", dbLine, null, new View.OnClickListener() { @Override public void onClick(View v) { update(); } }));
+        if (r != null && db) tl.addView(Ui.item(this, R.drawable.ic_search, "Last scan: " + (r.cancelled ? "stopped" : r.matches > 0 ? r.matches + " found" : "nothing found"),
+                NumberFormat.getInstance().format(r.files) + " files in " + (r.millis / 1000) + " s", null, null));
+        tl.addView(Ui.item(this, R.drawable.ic_apps, "Install an app", "Checked for malware first", null, new View.OnClickListener() { @Override public void onClick(View v) { pickApk(); } }));
+        tl.addView(Ui.item(this, R.drawable.ic_link, "Check a link", "See if a website is known to be dangerous", null, new View.OnClickListener() { @Override public void onClick(View v) { checkLinkPrompt(); } }));
+        tl.addView(batteryRow());
+        col.addView(tl);
     }
 
     /** Scanning settings: realtime, browser extension, link check, what "Scan now" checks. */
     private void buildScanning(LinearLayout col) {
         col.addView(pageHeader(this, "Scanning", ""));
         boolean rt = Prefs.on(this, Prefs.REALTIME, false);
-        // protection switches
-        col.addView(Ui.section(this, "Scanning"));
         LinearLayout pc = Ui.card(this);
         String host = Watcher.host();
         String rtSub = !rt ? "Off — also in Quick Settings" : "accessibility".equals(host) ? "On · runs inside Web protection, no notification"
                 : "service".equals(host) ? "On · background service" : "On · starting…";
-        pc.addView(Ui.item(this, R.drawable.ic_bolt, "Realtime scanning", rtSub, rt, new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                boolean on = !Prefs.on(MainActivity.this, Prefs.REALTIME, false);
-                Prefs.set(MainActivity.this, Prefs.REALTIME, on);
-                if (on && !App.hasFileAccess(MainActivity.this)) askFileAccess();
-                RealtimeService.sync(MainActivity.this);
-                if (on && !Sigs.downloaded(MainActivity.this) && !Sigs.updating()) update();
-                show();
-            }
-        }));
+        pc.addView(Ui.item(this, R.drawable.ic_bolt, "Realtime scanning", rtSub, rt, new View.OnClickListener() { @Override public void onClick(View v) { toggleRealtime(); } }));
         if (rt && "service".equals(host)) {
             pc.addView(Ui.item(this, 0, "Hide the background notification", "Turn off its notification category; scanning keeps running. Or turn on Web protection.", null,
                     new View.OnClickListener() {
@@ -1947,16 +1659,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         pc.addView(Ui.item(this, R.drawable.ic_globe, "Web protection & ad blocker (browser extension)",
                 "Blocks ads, trackers and dangerous sites in Firefox or Chromium browsers with uBlock Origin / EasyList lists. No accessibility needed.", null,
                 new View.OnClickListener() { @Override public void onClick(View v) { toggleWeb(); } }));
-        pc.addView(Ui.item(this, R.drawable.ic_link, "Check a link", "Or share a page from Firefox to Bastion", null, new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                Ui.input(MainActivity.this, "Check a link", null, "example.com or https://…", "", new Ui.Cb<String>() {
-                    @Override public void on(String s) {
-                        if (s.isEmpty()) return;
-                        startActivity(new Intent(MainActivity.this, CheckActivity.class).setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, s));
-                    }
-                });
-            }
-        }));
+        pc.addView(Ui.item(this, R.drawable.ic_link, "Check a link", "Or share a page from Firefox to Bastion", null, new View.OnClickListener() { @Override public void onClick(View v) { checkLinkPrompt(); } }));
         col.addView(pc);
 
         // what to scan
@@ -1980,9 +1683,9 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         LinearLayout r = Ui.col(this);
         r.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
         LinearLayout top = Ui.row(this);
-        top.addView(Ui.badge(this, R.drawable.ic_bug, p.danger, p.dangerBg, 38));
+        top.addView(Ui.icon(this, R.drawable.ic_bug, p.danger, 24));
         LinearLayout tx = Ui.col(this);
-        tx.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        tx.setPadding(Ui.dp(this, 16), 0, 0, 0);
         TextView n = Ui.title(this, t.pkg != null ? Detect.appName(this, t.pkg) : t.name(), 16);
         tx.addView(n);
         TextView pth = Ui.text(this, Scanner.display(new java.io.File(t.path)), 12, p.sub);
@@ -2017,22 +1720,10 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     }
 
     private View stacked(View v, int topDp) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 56));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 54));
         lp.topMargin = Ui.dp(this, topDp);
         v.setLayoutParams(lp);
         return v;
-    }
-
-    private LinearLayout spacedRow(View a, View b) {
-        LinearLayout r = Ui.row(this);
-        r.setPadding(0, Ui.dp(this, 16), 0, 0);
-        r.addView(a, Ui.lpW(1));
-        if (b != null) {
-            LinearLayout.LayoutParams lp = Ui.lpW(1);
-            lp.leftMargin = Ui.dp(this, 10);
-            r.addView(b, lp);
-        }
-        return r;
     }
 
     static String shortCount(long n) {
@@ -2152,53 +1843,6 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     }
 
     // ---------------------------------------------------------------- Activity
-
-    private void buildActivity(LinearLayout col) {
-        col.addView(pageHeader(this, "Activity", "What Bastion has been doing"));
-        List<Events.Event> ev = Events.all();
-        LinearLayout c = Ui.card(this);
-        if (ev.isEmpty()) {
-            c.addView(Ui.text(this, "Nothing yet. Scans, updates, alerts and firewall changes will show up here.", 14, p.sub));
-        }
-        int n = 0;
-        for (Events.Event e : ev) {
-            if (n++ >= 150) break;
-            if (n > 1) c.addView(Ui.divider(this));
-            LinearLayout r = Ui.row(this);
-            r.setGravity(Gravity.TOP);
-            r.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
-            int ic = R.drawable.ic_check, fg = p.primary, bg = p.container;
-            switch (e.kind) {
-                case Events.THREAT: ic = R.drawable.ic_bug; fg = p.danger; bg = p.dangerBg; break;
-                case Events.WEB: ic = R.drawable.ic_globe; fg = p.danger; bg = p.dangerBg; break;
-                case Events.ERROR: ic = R.drawable.ic_warning; fg = p.warn; bg = p.warnBg; break;
-                case Events.FW: ic = R.drawable.ic_wall; break;
-                case Events.DB: ic = R.drawable.ic_refresh; break;
-                case Events.SCAN: ic = R.drawable.ic_search; break;
-                default: ic = R.drawable.ic_check;
-            }
-            r.addView(Ui.badge(this, ic, fg, bg, 34));
-            LinearLayout tx = Ui.col(this);
-            tx.setPadding(Ui.dp(this, 12), 0, 0, 0);
-            tx.addView(Ui.title(this, e.title, 15));
-            if (!e.detail.isEmpty()) tx.addView(Ui.text(this, e.detail, 13, p.sub));
-            TextView when = Ui.text(this, Events.ago(this, e.time), 12, p.sub);
-            when.setAlpha(0.8f);
-            tx.addView(when);
-            r.addView(tx, Ui.lpW(1));
-            c.addView(r);
-        }
-        col.addView(c);
-        if (!ev.isEmpty()) {
-            LinearLayout r = Ui.row(this);
-            r.setGravity(Gravity.END);
-            r.setPadding(Ui.dp(this, 16), Ui.dp(this, 4), Ui.dp(this, 16), 0);
-            r.addView(Ui.button(this, "Clear", 2, new View.OnClickListener() {
-                @Override public void onClick(View v) { Events.clear(); show(); }
-            }));
-            col.addView(r);
-        }
-    }
 
     /** Lays out chips in rows that wrap. */
     public static class FlowLayout extends LinearLayout {

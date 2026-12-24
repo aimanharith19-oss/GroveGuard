@@ -42,65 +42,34 @@ public class SettingsPage {
     public void build(LinearLayout col) {
         col.addView(MainActivity.pageHeader(a, "Settings", "Back returns to where you were"));
 
-        // ---------------- theme: light, dark, or follow the phone (Windows "Choose your mode")
-        // web protection (lists, your rules) moved here from its own tab; its log is in Activity
-        col.addView(Ui.section(a, "Security"));
-        LinearLayout secCard = Ui.card(a);
-        secCard.addView(Ui.item(a, R.drawable.ic_globe, "Web protection", "Block lists, your own rules, browser extension", null, new View.OnClickListener() {
-            @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(8); }
-        }));
+        final MainActivity m = (MainActivity) a;
+        col.addView(Ui.section(a, "Protection"));
+        LinearLayout pr = Ui.card(a);
+        pr.addView(go(R.drawable.ic_search, "Scanning", "Realtime, link checks, what Scan now looks at", MainActivity.TAB_SCANNING));
+        pr.addView(go(R.drawable.ic_shield_check, "Security checkup", "What to fix on this phone", MainActivity.TAB_CHECKUP));
+        pr.addView(go(R.drawable.ic_lock, "Lockdown", "APKs from chats, SMS codes, screen control", MainActivity.TAB_LOCKDOWN));
+        final boolean prot = org.grove.guard.Admin.on(a);
+        pr.addView(Ui.item(a, R.drawable.ic_shield, "Uninstall protection", prot ? "Bastion can't be uninstalled until you switch this off" : "Stops Bastion being uninstalled by accident or by another app", prot,
+                new View.OnClickListener() { @Override public void onClick(View v) { m.toggleAdmin(); } }));
+        pr.addView(Ui.item(a, R.drawable.ic_apps, "Installer", "Install mode, options, uninstalling", null, new View.OnClickListener() { @Override public void onClick(View v) { m.openInstaller(); } }));
         int np = 0;
         for (Object[] e : org.grove.guard.Io.problems()) if (!Boolean.TRUE.equals(e[4])) np++; // app problems; network events are listed on the page
-        secCard.addView(Ui.item(a, R.drawable.ic_bug, "Problems", np == 0 ? "Nothing has gone wrong" : np + (np == 1 ? " kind of failure recorded" : " kinds of failure recorded"), null, new View.OnClickListener() {
-            @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(org.grove.guard.MainActivity.TAB_PROBLEMS); }
-        }));
-        secCard.addView(Ui.item(a, R.drawable.ic_link, "Network & DNS", "DNS filter, block lists, provider, Private DNS, firewall", null, new View.OnClickListener() {
-            @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openTab(1); }
-        }));
-        secCard.addView(Ui.item(a, R.drawable.ic_shield_check, "Security checkup", "Update age, screen lock, apps with powerful access", null, new View.OnClickListener() {
-            @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(9); }
-        }));
-        secCard.addView(Ui.item(a, R.drawable.ic_wall, "Lockdown", "Block APKs from chats, protect SMS codes and more", null, new View.OnClickListener() {
-            @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(10); }
-        }));
-        col.addView(secCard);
+        pr.addView(go(R.drawable.ic_bug, "Problems", np == 0 ? "Nothing has gone wrong" : np + (np == 1 ? " kind of failure recorded" : " kinds of failure recorded"), MainActivity.TAB_PROBLEMS));
+        col.addView(pr);
+
         col.addView(Ui.section(a, "Theme"));
         LinearLayout modes = Ui.row(a);
-        modes.setPadding(Ui.dp(a, 16), 0, Ui.dp(a, 16), 0);
-        final String[] themeNames = {"Use phone setting", "Dark", "Light"};
+        modes.setPadding(Ui.dp(a, Ui.GUTTER), 0, Ui.dp(a, Ui.GUTTER), 0);
+        final String[] themeNames = {"Black", "White", "Follow phone"};
+        final int[] themeIds = {1, 2, 0};
         int curTheme = Ui.themeMode(a);
         for (int i = 0; i < themeNames.length; i++) {
-            final int m = i;
-            modes.addView(Ui.chip(a, themeNames[i], curTheme == i, new View.OnClickListener() {
-                @Override public void onClick(View v) { Prefs.sp(a).edit().putInt("theme", m).apply(); a.recreate(); }
+            final int id = themeIds[i];
+            modes.addView(Ui.chip(a, themeNames[i], curTheme == id, new View.OnClickListener() {
+                @Override public void onClick(View v) { Prefs.sp(a).edit().putInt("theme", id).apply(); a.recreate(); }
             }));
         }
         col.addView(modes);
-        // ---------------- accent colour (Windows accents)
-        col.addView(Ui.section(a, "Accent colour"));
-        LinearLayout grid = Ui.col(a);
-        grid.setPadding(Ui.dp(a, 20), Ui.dp(a, 4), Ui.dp(a, 20), Ui.dp(a, 4));
-        int curAccent = Ui.accent(a);
-        LinearLayout rowL = null;
-        for (int i = 0; i < Ui.ACCENTS.length; i++) {
-            if (i % 5 == 0) { rowL = Ui.row(a); grid.addView(rowL); }
-            final int color = Ui.ACCENTS[i];
-            View sw = new View(a);
-            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-            g.setColor(color); g.setCornerRadius(Ui.dp(a, 4));
-            if (color == curAccent) g.setStroke(Ui.dp(a, 3), Ui.FG);
-            // drawn inside the box, so no edge of the outline gets cut off
-            sw.setBackground(new android.graphics.drawable.InsetDrawable(g, Ui.dp(a, 2)));
-            sw.setContentDescription("Accent colour " + (i + 1));
-            sw.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) { Prefs.sp(a).edit().putInt("accent", color).apply(); a.recreate(); }
-            });
-            Ui.tilt(sw);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(a, 56), Ui.dp(a, 56));
-            lp.setMargins(0, 0, Ui.dp(a, 8), Ui.dp(a, 8));
-            rowL.addView(sw, lp);
-        }
-        col.addView(grid);
 
         // ---------------- Shizuku
         col.addView(Ui.section(a, "Shizuku"));
@@ -126,7 +95,7 @@ public class SettingsPage {
                     }
                 }));
         TextView szn = Ui.text(a, "With Shizuku, Bastion runs the firewall, the Background and Apps tabs, and scans app data folders. If Bastion isn't listed in Shizuku, stop and start Shizuku once.", 12, p.sub);
-        szn.setPadding(Ui.dp(a, 4), Ui.dp(a, 6), Ui.dp(a, 4), 0);
+        szn.setPadding(0, Ui.dp(a, 6), 0, 0);
         sz.addView(szn);
         col.addView(sz);
 
@@ -175,10 +144,8 @@ public class SettingsPage {
         // ---------------- web
         col.addView(Ui.section(a, "Web protection"));
         LinearLayout web = Ui.card(a);
-        web.addView(Ui.item(a, R.drawable.ic_lock, "Pairing code", "The code to type into the Bastion browser extension", null,
-                new View.OnClickListener() { @Override public void onClick(View v) { ((org.grove.guard.MainActivity) a).openSub(org.grove.guard.MainActivity.TAB_WEB); } }));
-        web.addView(Ui.item(a, R.drawable.ic_globe, "Browser extension", "Save the Firefox or Chromium extension and see how to install it", null,
-                new View.OnClickListener() { @Override public void onClick(View v) { ((MainActivity) a).toggleWeb(); } }));
+        web.addView(go(R.drawable.ic_globe, "Browser protection", "Extension, filter lists, log", MainActivity.TAB_WEB));
+        web.addView(go(R.drawable.ic_lock, "Pairing code", "The code to type into the Bastion browser extension", MainActivity.TAB_WEB));
         final Set<String> allowed = Prefs.set(a, Prefs.WEB_ALLOW);
         web.addView(Ui.item(a, 0, "Allowed sites", allowed.isEmpty() ? "None" : allowed.size() + (allowed.size() == 1 ? " site" : " sites"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { editAllowed(); }
@@ -186,7 +153,7 @@ public class SettingsPage {
         TextView wn = Ui.text(a, "Bastion has no accessibility service, so banking apps don't flag it. "
                 + "\u201CAllowed sites\u201D apply to link checks in the app; the extension keeps its own list. You can also share any page or link to Bastion, "
                 + "or select text and choose \u201CCheck with Bastion\u201D. Grove Launcher's browser asks Bastion directly.", 12, p.sub);
-        wn.setPadding(Ui.dp(a, 4), Ui.dp(a, 6), Ui.dp(a, 4), 0);
+        wn.setPadding(0, Ui.dp(a, 6), 0, 0);
         web.addView(wn);
         col.addView(web);
 
@@ -231,8 +198,8 @@ public class SettingsPage {
         }
         col.addView(vt);
 
-        // ---------------- security
-        col.addView(Ui.section(a, "Security"));
+        // ---------------- access
+        col.addView(Ui.section(a, "Access"));
         LinearLayout sec = Ui.card(a);
         final boolean lockOn = Lock.enabled(a);
         sec.addView(Ui.item(a, R.drawable.ic_shield_check, "App lock", lockOn ? "On · fingerprint or your screen lock" : "Ask for fingerprint or your screen lock to open Bastion",
@@ -291,7 +258,7 @@ public class SettingsPage {
         }));
         TextView sn = Ui.text(a, "Always on: databases must be signed by the pinned key and can't be swapped for older ones; HTTPS only, with the phone's "
                 + "built-in certificates; taps are ignored while another app draws over Bastion; only Grove Launcher can read its status.", 12, p.sub);
-        sn.setPadding(Ui.dp(a, 4), Ui.dp(a, 6), Ui.dp(a, 4), 0);
+        sn.setPadding(0, Ui.dp(a, 6), 0, 0);
         sec.addView(sn);
         col.addView(sec);
 
@@ -311,6 +278,10 @@ public class SettingsPage {
             @Override public void onClick(View v) { licences(); }
         }));
         col.addView(ab);
+    }
+
+    private View go(int icon, String title, String sub, final int tab) {
+        return Ui.item(a, icon, title, sub, null, new View.OnClickListener() { @Override public void onClick(View v) { ((MainActivity) a).openSub(tab); } });
     }
 
     private View toggle(int icon, String title, String sub, final String key, final boolean def, final Runnable after) {

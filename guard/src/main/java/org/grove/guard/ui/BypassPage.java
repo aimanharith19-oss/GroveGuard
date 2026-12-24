@@ -42,7 +42,7 @@ public class BypassPage {
     public void build(LinearLayout col) {
         col.addView(MainActivity.pageHeader(a, "Skip the filter", ""));
         TextView t = Ui.text(a, "These apps don't go through Bastion's VPN, so nothing they look up is checked or blocked. Use it for apps that stop working while a VPN is on — Android Auto, some banking, car, smartwatch or casting apps.", 13, p.sub);
-        t.setPadding(Ui.dp(a, 20), 0, Ui.dp(a, 20), Ui.dp(a, 8));
+        t.setPadding(Ui.dp(a, Ui.GUTTER), 0, Ui.dp(a, Ui.GUTTER), Ui.dp(a, 8));
         col.addView(t);
         LinearLayout top = Ui.card(a);
         EditText search = Ui.field(a, "Search apps", query);

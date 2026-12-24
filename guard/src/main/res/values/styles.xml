@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Windows Phone dark theme (black), like Grove Music. -->
+    <!-- Black from the first frame; Ui.apply switches to white when that theme is chosen. -->
     <style name="App" parent="android:Theme.DeviceDefault.NoActionBar">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
-        <item name="android:colorPrimary">#00CC6A</item>
-        <item name="android:colorAccent">#00CC6A</item>
+        <item name="android:colorPrimary">#FFFFFF</item>
+        <item name="android:colorAccent">#808080</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
@@ -13,18 +13,24 @@
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:fontFamily">sans-serif</item>
     </style>
-    <style name="Dialogish" parent="android:Theme.DeviceDefault.NoActionBar">
+    <!-- Install and link checks: a pop-up over whatever is open. -->
+    <style name="Popup" parent="android:Theme.DeviceDefault.NoActionBar">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">true</item>
-        <item name="android:colorAccent">#00CC6A</item>
+        <item name="android:colorAccent">#808080</item>
         <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
     </style>
-    <!-- Dialogs: quick scale-and-fade in, shrink-and-fade out (no jump). -->
-    <style name="GGDialogAnim">
+    <style name="DialogBlack" parent="android:Theme.DeviceDefault.Dialog.Alert">
+        <item name="android:colorAccent">#FFFFFF</item>
+    </style>
+    <style name="DialogWhite" parent="android:Theme.DeviceDefault.Light.Dialog.Alert">
+        <item name="android:colorAccent">#000000</item>
+    </style>
+    <style name="DialogClose">
         <item name="android:windowEnterAnimation">@null</item>
-        <item name="android:windowExitAnimation">@anim/gg_out</item>
+        <item name="android:windowExitAnimation">@anim/dialog_close</item>
     </style>
 </resources>

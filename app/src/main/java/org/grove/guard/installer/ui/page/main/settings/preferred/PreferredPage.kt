@@ -211,16 +211,6 @@ fun PreferredPage(
                 ) {
                     item {
                         NavigationItemWidget(
-                            icon = AppIcons.Theme,
-                            title = stringResource(R.string.theme_settings),
-                            description = stringResource(R.string.theme_settings_desc),
-                            onClick = {
-                                navigator.push(Route.Theme)
-                            },
-                        )
-                    }
-                    item {
-                        NavigationItemWidget(
                             icon = AppIcons.InstallMode,
                             title = stringResource(R.string.installer_settings),
                             description = stringResource(R.string.installer_settings_desc),

@@ -107,13 +107,13 @@ public class NextDnsPage {
 
     private TextView note(String s, int color) {
         TextView t = Ui.text(a, s, 14, color);
-        t.setPadding(Ui.dp(a, 20), Ui.dp(a, 8), Ui.dp(a, 20), Ui.dp(a, 8));
+        t.setPadding(Ui.dp(a, Ui.GUTTER), Ui.dp(a, 8), Ui.dp(a, Ui.GUTTER), Ui.dp(a, 8));
         return t;
     }
 
     private LinearLayout row(View v) {
         LinearLayout r = Ui.row(a);
-        r.setPadding(Ui.dp(a, 16), Ui.dp(a, 4), Ui.dp(a, 16), Ui.dp(a, 4));
+        r.setPadding(Ui.dp(a, Ui.GUTTER), Ui.dp(a, 4), Ui.dp(a, Ui.GUTTER), Ui.dp(a, 4));
         r.addView(v);
         return r;
     }
@@ -313,7 +313,7 @@ public class NextDnsPage {
         }
         col.addView(c);
         LinearLayout r = Ui.row(a);
-        r.setPadding(Ui.dp(a, 16), Ui.dp(a, 8), Ui.dp(a, 16), 0);
+        r.setPadding(Ui.dp(a, Ui.GUTTER), Ui.dp(a, 8), Ui.dp(a, Ui.GUTTER), 0);
         r.addView(Ui.button(a, "New profile", 1, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Ui.input(a, "New profile", null, "Name", "", new Ui.Cb<String>() {

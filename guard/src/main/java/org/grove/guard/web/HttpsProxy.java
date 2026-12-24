@@ -219,7 +219,7 @@ public final class HttpsProxy {
         blocked.incrementAndGet();
         boolean frame = "iframe".equals(dest) || "frame".equals(dest);
         byte[] body = frame ? "<!doctype html><body style=display:none><script>parent.postMessage('gg-blocked','*')</script>".getBytes("UTF-8") : main
-                ? ("<!doctype html><meta name=viewport content='width=device-width'><body style='font-family:sans-serif;background:#202020;color:#fff;padding:24px'><h2>Blocked by Bastion</h2><p>" + esc(v.why) + "</p></body>").getBytes("UTF-8")
+                ? ("<!doctype html><meta name=viewport content='width=device-width'><body style='font-family:sans-serif;background:#000;color:#fff;padding:24px;margin:0'><h1 style='font-weight:500;font-size:32px'>Blocked by Bastion</h1><p style='color:#8e8e8e'>" + esc(v.why) + "</p></body>").getBytes("UTF-8")
                 : new byte[0];
         cout.write(("HTTP/1.1 " + (main ? "403 Forbidden" : frame ? "200 OK" : "204 No Content") + "\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + body.length + "\r\nCache-Control: no-store\r\n\r\n").getBytes("US-ASCII"));
         cout.write(body);

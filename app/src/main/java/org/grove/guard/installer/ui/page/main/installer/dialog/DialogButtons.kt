@@ -36,7 +36,7 @@ import kotlinx.coroutines.delay
 fun dialogButtons(id: String, content: (@Composable () -> List<DialogButton>)) = DialogInnerParams(id) {
     val buttons = content.invoke()
     Column(
-        modifier = Modifier.clip(RoundedCornerShape(4.dp)),
+        modifier = Modifier.clip(RoundedCornerShape(28.dp)),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val single = if (buttons.size > 2) buttons.size % 2 else buttons.size
@@ -109,8 +109,8 @@ private fun InnerButton(button: DialogButton, modifier: Modifier = Modifier, pri
             hasLongPressed = false
         },
         modifier = modifier.fillMaxWidth(),
-        // Bastion: Fluent buttons — the main action in the accent colour, the rest "standard" with a hairline stroke
-        shape = RoundedCornerShape(4.dp),
+        // Bastion: the main action filled, the rest outlined
+        shape = RoundedCornerShape(28.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,

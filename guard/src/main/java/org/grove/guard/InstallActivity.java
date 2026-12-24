@@ -301,22 +301,12 @@ public class InstallActivity extends Activity {
     private void status(String s) {
         col.removeAllViews();
         LinearLayout c = card();
-        LinearLayout r = Ui.row(this);
-        r.addView(Ui.badge(this, R.drawable.ic_shield_check, p.primary, 0, 40));
-        LinearLayout tt = Ui.col(this);
-        tt.setPadding(Ui.dp(this, 14), 0, 0, 0);
-        TextView h = Ui.text(this, "Bastion", 12, p.sub);
-        tt.addView(h);
-        TextView t = Ui.text(this, s, 18, p.text);
-        t.setTypeface(Ui.semibold());
-        tt.addView(t);
-        r.addView(tt, Ui.lpW(1));
-        c.addView(r);
+        c.addView(Ui.title(this, s, 22));
         ProgressBar pb = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         pb.setIndeterminate(true);
         pb.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(p.primary));
-        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 6));
-        pl.topMargin = Ui.dp(this, 14);
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 4));
+        pl.topMargin = Ui.dp(this, 20);
         c.addView(pb, pl);
         col.addView(c);
     }
@@ -368,7 +358,7 @@ public class InstallActivity extends Activity {
         LinearLayout v = card();
         LinearLayout vr = Ui.row(this);
         int fg = level >= 2 ? p.danger : level == 1 ? p.warn : p.primary;
-        vr.addView(Ui.badge(this, level == 0 ? R.drawable.ic_shield_check : R.drawable.ic_warning, fg, 0, 44));
+        vr.addView(Ui.icon(this, level == 0 ? R.drawable.ic_shield_check : R.drawable.ic_warning, fg, 28));
         LinearLayout vt = Ui.col(this);
         vt.setPadding(Ui.dp(this, 14), 0, 0, 0);
         String vtitle = malware != null ? "Malware" : signerNote != null ? "Possible fake copy" : level == 2 ? "High risk" : level == 1 ? "Suspicious" : "No malware found";
@@ -405,7 +395,7 @@ public class InstallActivity extends Activity {
         // buttons
         LinearLayout bc = card();
         if (level >= 2) {
-            bc.addView(full(Ui.bigButton(this, R.drawable.ic_close, "Don't install", 0, new View.OnClickListener() { @Override public void onClick(View x) { finish(); } })));
+            bc.addView(full(Ui.bigButton(this, "Don't install", 0, new View.OnClickListener() { @Override public void onClick(View x) { finish(); } })));
             View any = Ui.button(this, "Install anyway", 2, new View.OnClickListener() {
                 @Override public void onClick(View x) {
                     Ui.confirm(InstallActivity.this, "Install anyway?", "Bastion thinks this app is dangerous. It could steal passwords, bank codes or money.",

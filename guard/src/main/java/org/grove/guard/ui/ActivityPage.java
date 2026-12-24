@@ -182,7 +182,6 @@ public class ActivityPage {
             if (!d.equals(day)) {
                 day = d;
                 TextView h = Ui.section(a, d);
-                h.setTextColor(p.sub);
                 list.addView(h);
                 group = Ui.card(a);
                 list.addView(group);
@@ -222,42 +221,30 @@ public class ActivityPage {
     }
 
     private View row(final Row r) {
-        int ic, fg = p.text;
-        if ("site".equals(r.kind)) { ic = r.blocked ? R.drawable.ic_close : R.drawable.ic_globe; fg = r.blocked ? p.danger : p.text; }
-        else if ("dns".equals(r.kind) || "next".equals(r.kind)) { ic = r.blocked ? R.drawable.ic_close : R.drawable.ic_link; fg = r.blocked ? p.danger : p.sub; }
-        else if ("ad".equals(r.kind)) { ic = R.drawable.ic_close; fg = p.sub; }
-        else switch (r.evKind) {
-            case Events.THREAT: ic = R.drawable.ic_warning; fg = p.danger; break;
-            case Events.WEB: ic = R.drawable.ic_globe; fg = p.danger; break;
-            case Events.ERROR: ic = R.drawable.ic_warning; fg = p.warn; break;
+        int ic;
+        boolean threat = false; // red is for real danger only; blocking an ad or a tracker is routine
+        if ("event".equals(r.kind)) switch (r.evKind) {
+            case Events.THREAT: ic = R.drawable.ic_warning; threat = true; break;
+            case Events.WEB: ic = R.drawable.ic_globe; threat = true; break;
+            case Events.ERROR: ic = R.drawable.ic_warning; break;
             case Events.FW: ic = R.drawable.ic_wall; break;
             case Events.DB: ic = R.drawable.ic_refresh; break;
-            case Events.SCAN: ic = R.drawable.ic_search; fg = p.primary; break;
-            default: ic = R.drawable.ic_check; fg = p.primary;
+            case Events.SCAN: ic = R.drawable.ic_search; break;
+            default: ic = R.drawable.ic_check;
         }
+        else ic = r.blocked ? R.drawable.ic_block : "site".equals(r.kind) ? R.drawable.ic_globe : R.drawable.ic_link;
         String when = DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(r.time));
-        LinearLayout it = Ui.item(a, 0, r.title, r.detail, null, "site".equals(r.kind) || "ad".equals(r.kind) || "dns".equals(r.kind) || "next".equals(r.kind) ? new View.OnClickListener() {
+        LinearLayout it = Ui.item(a, ic, r.title, r.detail, null, "site".equals(r.kind) || "ad".equals(r.kind) || "dns".equals(r.kind) || "next".equals(r.kind) ? new View.OnClickListener() {
             @Override public void onClick(View v) { siteMenu(r); }
         } : null);
-        int fam = fg == p.danger || r.blocked ? Ui.RED : fg == p.warn ? Ui.ORANGE : fg == p.primary ? Ui.GREEN
-                : ic == R.drawable.ic_wall ? Ui.VIOLET : ic == R.drawable.ic_refresh ? Ui.ORANGE : Ui.BLUE;
-        int[] tn = Ui.tone(fam);
-        it.addView(Ui.badge(a, ic, tn[0], tn[1], 34), 0);
-        ((LinearLayout.LayoutParams) it.getChildAt(0).getLayoutParams()).rightMargin = Ui.dp(a, 14);
-        TextView sub = Ui.subOf(it);
-        if (sub != null && r.blocked && !"ad".equals(r.kind)) sub.setTextColor(p.danger);
+        ((android.widget.ImageView) it.getChildAt(0)).getDrawable().setTint(threat ? p.danger : r.blocked ? p.text : p.sub);
+        if (threat && Ui.subOf(it) != null) Ui.subOf(it).setTextColor(p.danger);
+        if (it.getChildCount() > 2) it.removeViewAt(2); // no arrow: the time sits there
         LinearLayout side = Ui.col(a);
         side.setGravity(android.view.Gravity.END);
-        TextView t = Ui.text(a, when, 11.5f, p.sub);
-        side.addView(t);
-        if (r.kind != null && !"ad".equals(r.kind)) { // a small status chip: blocked (red) or allowed (green)
-            TextView chip = Ui.text(a, r.blocked ? "blocked" : "allowed", 10.5f, Ui.tone(r.blocked ? Ui.RED : Ui.GREEN)[0]);
-            chip.setBackground(Ui.round(Ui.tone(r.blocked ? Ui.RED : Ui.GREEN)[1], Ui.dp(a, 9)));
-            chip.setPadding(Ui.dp(a, 7), Ui.dp(a, 1), Ui.dp(a, 7), Ui.dp(a, 2));
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2); cl.topMargin = Ui.dp(a, 3);
-            side.addView(chip, cl);
-        }
-        side.setPadding(Ui.dp(a, 8), 0, 0, 0);
+        side.addView(Ui.text(a, when, 12, p.sub));
+        if (r.kind != null && !"ad".equals(r.kind) && !"event".equals(r.kind)) side.addView(Ui.text(a, r.blocked ? "Blocked" : "Allowed", 12, r.blocked ? p.text : p.sub));
+        side.setPadding(Ui.dp(a, 14), 0, 0, 0);
         it.addView(side);
         return it;
     }

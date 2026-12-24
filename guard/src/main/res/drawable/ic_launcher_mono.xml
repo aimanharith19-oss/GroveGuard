@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
-        android:pathData="M54,25 L77,33.5 L77,52 C77,66.5 67,77.5 54,83 C41,77.5 31,66.5 31,52 L31,33.5 Z M42,45a12,12 0 1,0 24,0a12,12 0 1,0 -24,0z" />
+<!-- Bastion: a shield with a tower's battlements and gate. AGPL-3.0-or-later. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M34,31 h9 v7 h6.5 v-7 h9 v7 h6.5 v-7 h9 V54 C74,65.5 66,73.5 54,79 C42,73.5 34,65.5 34,54 Z M49,66 V57 a5,5 0 0,1 10,0 V66 Z" />
 </vector>

@@ -125,7 +125,7 @@ public final class Detect {
                 + "\nSignature matches can occasionally be false alarms — look it up before deleting important files.";
         Notification.Builder b = new Notification.Builder(c, App.CH_ALERTS)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setColor(0xFFC0392B)
+                .setColor(0xFFD70015)
                 .setContentTitle(title)
                 .setContentText(Scanner.display(new File(t.path)))
                 .setStyle(new Notification.BigTextStyle().bigText(text))

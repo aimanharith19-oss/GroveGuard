@@ -78,7 +78,7 @@ public class AppsPage extends AppListPage {
         c.addView(chips);
         android.widget.TextView t = Ui.text(a, "Removing a system app only removes it for you — it stays on the phone and can be restored from “Removed”. "
                 + "Apps the phone needs to work are protected.", 12, p.sub);
-        t.setPadding(Ui.dp(a, 4), Ui.dp(a, 6), Ui.dp(a, 4), 0);
+        t.setPadding(0, Ui.dp(a, 6), 0, 0);
         c.addView(t);
         head.addView(c);
     }

@@ -54,7 +54,7 @@
             android:label="@string/check_link"
             android:excludeFromRecents="true"
             android:taskAffinity=""
-            android:theme="@style/Dialogish">
+            android:theme="@style/Popup">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -79,7 +79,7 @@
             android:label="Install with Bastion"
             android:excludeFromRecents="true"
             android:taskAffinity="org.grove.guard.install"
-            android:theme="@style/Dialogish">
+            android:theme="@style/Popup">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <action android:name="android.intent.action.INSTALL_PACKAGE" />
@@ -106,7 +106,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:taskAffinity=""
-            android:theme="@style/Dialogish" />
+            android:theme="@style/Popup" />
 
         <!-- Realtime scanning when Web protection is off (silent notification, can be hidden) -->
         <service

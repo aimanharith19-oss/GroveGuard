@@ -6,7 +6,6 @@
 package org.grove.guard.ui;
 
 import android.app.Activity;
-import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -109,11 +108,6 @@ public class WebPage {
         });
         final LinearLayout inner = Ui.col(a);
         box.addView(inner);
-        GradientDrawable bb = new GradientDrawable();
-        bb.setColor(Ui.SUBTLE);
-        bb.setStroke(Ui.dp(a, 1), Ui.STROKE);
-        box.setBackground(new android.graphics.drawable.InsetDrawable(bb, Ui.dp(a, 1)));
-        box.setPadding(Ui.dp(a, 8), Ui.dp(a, 4), Ui.dp(a, 8), Ui.dp(a, 4));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 Math.round(a.getResources().getDisplayMetrics().heightPixels * 0.5f));
         blp.topMargin = Ui.dp(a, 8);
@@ -135,13 +129,13 @@ public class WebPage {
             TextView title = (TextView) ((LinearLayout) r.getChildAt(0)).getChildAt(0);
             title.setText((e.blocked ? "✕ " : "✓ ") + e.host); // keep the real host spelling
             title.setTextSize(18);
-            title.setTextColor(e.blocked ? p.danger : Ui.FG);
+            title.setTextColor(e.blocked ? Ui.FG : Ui.DIM);
             inner.addView(r);
         }
         if (n == 0) {
             TextView empty = Ui.text(a, log.isEmpty() ? "Nothing yet. Pages and requests from Grove Browser (linked by itself), Grove Launcher's browser, and Firefox/Chromium once the extension is linked (history tab) show up here as you browse."
                     : "Nothing matches this filter.", 14, p.sub);
-            empty.setPadding(Ui.dp(a, 4), Ui.dp(a, 12), Ui.dp(a, 4), Ui.dp(a, 12));
+            empty.setPadding(0, Ui.dp(a, 12), 0, Ui.dp(a, 12));
             inner.addView(empty);
         }
         {
@@ -233,7 +227,7 @@ public class WebPage {
             col.addView(pc);
         }
         TextView t = Ui.text(a, "Apps may keep a blocked answer for up to 5 minutes after you allow a site. Tap a rule to remove it.", 12, p.sub);
-        t.setPadding(Ui.dp(a, 20), Ui.dp(a, 10), Ui.dp(a, 20), 0);
+        t.setPadding(Ui.dp(a, Ui.GUTTER), Ui.dp(a, 10), Ui.dp(a, Ui.GUTTER), 0);
         col.addView(t);
     }
 

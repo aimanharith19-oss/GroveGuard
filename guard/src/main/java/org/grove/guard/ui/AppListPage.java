@@ -130,7 +130,7 @@ public abstract class AppListPage {
         }
         buildTop(head);
         LinearLayout lc = Ui.row(a);
-        lc.setPadding(Ui.dp(a, 16), Ui.dp(a, 10), Ui.dp(a, 16), Ui.dp(a, 4));
+        lc.setPadding(Ui.dp(a, Ui.GUTTER), Ui.dp(a, 10), Ui.dp(a, Ui.GUTTER), Ui.dp(a, 4));
         search = Ui.field(a, "Search apps", query);
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int st, int c, int af) { }
@@ -140,7 +140,7 @@ public abstract class AppListPage {
         lc.addView(search, Ui.lpW(1));
         head.addView(lc);
         TextView hint = Ui.text(a, loading ? "Loading apps…" : listHint(), 12, p.sub);
-        hint.setPadding(Ui.dp(a, 30), Ui.dp(a, 4), Ui.dp(a, 30), Ui.dp(a, 6));
+        hint.setPadding(Ui.dp(a, Ui.GUTTER), Ui.dp(a, 4), Ui.dp(a, Ui.GUTTER), Ui.dp(a, 6));
         head.addView(hint);
         if (hadFocus) { search.requestFocus(); search.setSelection(search.getText().length()); }
         filter();
@@ -164,7 +164,7 @@ public abstract class AppListPage {
             if (v == null) {
                 h = new Holder();
                 LinearLayout r = Ui.row(a);
-                r.setPadding(Ui.dp(a, 24), Ui.dp(a, 8), Ui.dp(a, 20), Ui.dp(a, 8));
+                r.setPadding(Ui.dp(a, Ui.GUTTER), Ui.dp(a, 11), Ui.dp(a, Ui.GUTTER), Ui.dp(a, 11));
                 r.setMinimumHeight(Ui.dp(a, 60));
                 h.icon = new ImageView(a);
                 r.addView(h.icon, new LinearLayout.LayoutParams(Ui.dp(a, 40), Ui.dp(a, 40)));
@@ -181,9 +181,9 @@ public abstract class AppListPage {
                 h.sw = new Switch(a);
                 h.sw.setClickable(false);
                 h.sw.setFocusable(false);
-                Ui.tintSwitch(a, h.sw);
+                Ui.styleSwitch(a, h.sw);
                 r.addView(h.sw);
-                r.setBackground(Ui.ripple(a, 0, 0));
+                r.setBackground(Ui.ripple(a, 0));
                 r.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 v = r;
                 v.setTag(h);

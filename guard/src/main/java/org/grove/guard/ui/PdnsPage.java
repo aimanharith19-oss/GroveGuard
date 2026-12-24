@@ -45,7 +45,7 @@ public class PdnsPage {
 
     private TextView note(String s) {
         TextView t = Ui.text(a, s, 13, p.sub);
-        t.setPadding(Ui.dp(a, 20), Ui.dp(a, 4), Ui.dp(a, 20), Ui.dp(a, 6));
+        t.setPadding(Ui.dp(a, Ui.GUTTER), Ui.dp(a, 4), Ui.dp(a, Ui.GUTTER), Ui.dp(a, 6));
         return t;
     }
 

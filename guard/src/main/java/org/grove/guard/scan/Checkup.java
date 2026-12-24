@@ -213,7 +213,7 @@ public final class Checkup {
         int fl = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
         Notification.Builder b = new Notification.Builder(c, App.CH_ALERTS)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setColor(r.level() == 2 ? 0xFFC42B1C : 0xFF9D5D00)
+                .setColor(r.level() == 2 ? 0xFFD70015 : 0xFF000000)
                 .setContentTitle(title)
                 .setContentText(r.reasons.isEmpty() ? "" : r.reasons.get(0))
                 .setStyle(new Notification.BigTextStyle().bigText(text))

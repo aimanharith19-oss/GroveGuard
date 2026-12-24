@@ -103,37 +103,11 @@ fun InstallerTheme(
         }
     }
 
-    val groveContext = androidx.compose.ui.platform.LocalContext.current
-    val isDark = org.grove.guard.fluent.GroveFluent.isDark(groveContext, isSystemInDarkTheme())
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    val isDark = org.grove.guard.look.Mono.isDark(appContext, isSystemInDarkTheme())
 
-    val keyColor = if (useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        colorResource(id = android.R.color.system_accent1_500)
-    } else {
-        seedColor
-    }
-
-    // 1. Generate the base scheme with spec support
-    val baseColorScheme = remember(keyColor, isDark, paletteStyle, colorSpec) {
-        dynamicColorScheme(
-            keyColor = keyColor,
-            isDark = isDark,
-            style = paletteStyle,
-            colorSpec = colorSpec,
-        )
-    }
-
-    // Only callers that opt in use AMOLED backgrounds, and only in dark mode.
-    // Bastion: Fluent colours and accent instead of a generated palette
-    val groveScheme = remember(isDark) { org.grove.guard.fluent.GroveFluent.scheme(groveContext, isDark) }
-    val colorScheme = if (true) groveScheme else if (useAmoled && isDark) {
-        baseColorScheme.copy(
-            background = Color.Black,
-            surface = Color.Black,
-            surfaceContainer = Color.Black,
-        )
-    } else {
-        baseColorScheme
-    }
+    // Bastion: one black-and-white scheme instead of a generated palette
+    val colorScheme = remember(isDark) { org.grove.guard.look.Mono.scheme(isDark) }
 
     // 2. Wrap it with smooth transitions
     val animatedColorScheme = colorScheme.animateAsState()
@@ -207,7 +181,7 @@ fun InstallerMaterialExpressiveTheme(
         colorScheme = colorScheme,
         motionScheme = MotionScheme.standard(),
         typography = Typography,
-        shapes = org.grove.guard.fluent.GroveFluent.shapes,
+        shapes = org.grove.guard.look.Mono.shapes,
         content = content,
     )
 }
