@@ -46,6 +46,18 @@ public final class Trust {
     public static final String BROWSER = "app.grove.browser";
     private static final String GROVE_CERT = "886275F08984E109B8562310A7DEE467EAC41C6FBDD21266F737FBCD12A3B799";
 
+    /** Mosaic (the media app): fixed package and its signing certificate. Allowed the page filter only. */
+    public static final String MOSAIC = "com.grove.music";
+    private static final String MOSAIC_CERT = "21C724543637E05A59779540E811CB27E8AA4645FFE58A7E51A0592BD9C23B22";
+
+    /** Is the app behind this uid the real Mosaic? */
+    public static boolean mosaic(Context c, int uid) {
+        String[] pkgs = c.getPackageManager().getPackagesForUid(uid);
+        if (pkgs == null) return false;
+        for (String p : pkgs) if (MOSAIC.equals(p) && MOSAIC_CERT.equalsIgnoreCase(certSha256(c, p))) return true;
+        return false;
+    }
+
     /** Is the app behind this uid the real Grove Browser? */
     public static boolean groveBrowser(Context c, int uid) {
         String[] pkgs = c.getPackageManager().getPackagesForUid(uid);

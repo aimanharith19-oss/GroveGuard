@@ -119,13 +119,16 @@ public class StatusProvider extends ContentProvider {
             out.putInt("port", org.grove.guard.web.ExtSync.PORT);
             return out;
         }
-        enforce();
         final Context c = getContext();
+        // Mosaic may use the page filter (checkRequest, cosmetic) and nothing else; everything else is the launcher's
+        boolean filterCall = "checkRequest".equals(method) || "cosmetic".equals(method);
+        final boolean mosaic = filterCall && c != null && Trust.mosaic(c, android.os.Binder.getCallingUid());
+        if (!mosaic) enforce();
         android.os.Bundle out = new android.os.Bundle();
         if ("checkRequest".equals(method) && arg != null) {
             // Grove Launcher's browser: every page and request it loads (extras: page = page host, main = boolean, type)
             org.grove.guard.web.WebFilter.Verdict v = org.grove.guard.web.WebFilter.check(c, arg, extras == null ? null : extras.getString("page"),
-                    extras != null && extras.getBoolean("main"), extras == null ? null : extras.getString("type"), "Grove Launcher");
+                    extras != null && extras.getBoolean("main"), extras == null ? null : extras.getString("type"), mosaic ? "Mosaic" : "Grove Launcher");
             out.putBoolean("block", v.block);
             out.putString("kind", v.kind);
             out.putString("why", v.why);
