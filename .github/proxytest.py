@@ -64,7 +64,8 @@ def untrusting():
     o=[]
     for h in ["www.python.org","www.mozilla.org","www.debian.org","github.com","www.apache.org"]:
         try: con(h,bad,BUA).close(); o.append("ok")
-        except Exception as e: o.append("refused")
+        except Exception as e: o.append(str(e)[-60:])
         time.sleep(1)
     return o
 t("browser without the certificate",untrusting)
+t("trusted browser still filtered",lambda:con("www.python.org").getpeercert()["issuer"][-1])

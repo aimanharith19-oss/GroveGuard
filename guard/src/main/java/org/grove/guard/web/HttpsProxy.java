@@ -155,7 +155,8 @@ public final class HttpsProxy {
                 first = Head.read(tls.getInputStream()); // with TLS 1.3 a refused certificate only shows here
             } catch (javax.net.ssl.SSLException e) { refused(c, host, ua, e); return; }
             catch (java.net.SocketTimeoutException e) { return; } // opened ahead of time by the browser and never used
-            if (first == null) return;
+            catch (java.net.SocketException e) { refused(c, host, ua, e); return; }
+            if (first == null) { refused(c, host, ua, new java.io.EOFException("closed before asking for anything")); return; }
             TRUSTS.add(ua);
             REFUSED.remove(ua);
             filtered.incrementAndGet();
@@ -171,27 +172,37 @@ public final class HttpsProxy {
     /** Browsers (by user agent) that accepted the certificate, and the sites where others refused it. */
     private static final java.util.Set<String> TRUSTS = ConcurrentHashMap.newKeySet();
     private static final Map<String, java.util.Set<String>> REFUSED = new ConcurrentHashMap<>();
-    private static final Map<String, Integer> HANGUPS = new ConcurrentHashMap<>();
 
     private static boolean skip(String host) { Long t = NO_MITM.get(host); return t != null && System.currentTimeMillis() - t < 24 * 3600_000L; }
 
-    /** This browser refused the certificate on two sites and never accepted it: leave its traffic alone instead of breaking every site once. */
-    private static boolean distrusts(String ua) { java.util.Set<String> r = REFUSED.get(ua); return r != null && r.size() >= 2 && !TRUSTS.contains(ua); }
+    /** This browser refused the certificate on several sites and never accepted it: leave its traffic alone (for an hour) instead of breaking every site. */
+    private static boolean distrusts(String ua) {
+        Long t = LEFT_ALONE.get(ua);
+        if (t == null || TRUSTS.contains(ua)) return false;
+        if (System.currentTimeMillis() - t < 3600_000L) return true;
+        LEFT_ALONE.remove(ua); REFUSED.remove(ua); QUIET.remove(ua); // maybe the certificate was installed since: try again
+        return false;
+    }
+
+    private static final Map<String, Long> LEFT_ALONE = new ConcurrentHashMap<>();
+    /** Sites a browser hung up on without saying why, by user agent. */
+    private static final Map<String, java.util.Set<String>> QUIET = new ConcurrentHashMap<>();
+
+    private static int count(Map<String, java.util.Set<String>> m, String ua, String host) {
+        java.util.Set<String> r = m.get(ua);
+        if (r == null) { r = ConcurrentHashMap.newKeySet(); m.put(ua, r); }
+        r.add(host);
+        return r.size();
+    }
 
     private static void refused(Context c, String host, String ua, Exception e) {
         String m = String.valueOf(e.getMessage()).toLowerCase(Locale.ROOT);
-        if (!m.contains("alert") && !m.contains("certificate")) { // just hung up (a cancelled page does that too): only counts when it repeats
-            Integer n = HANGUPS.get(host);
-            HANGUPS.put(host, n == null ? 1 : n + 1);
-            if (n == null) return;
-        }
-        HANGUPS.remove(host);
-        NO_MITM.put(host, System.currentTimeMillis());
-        org.grove.guard.Io.fail(e);
-        if (TRUSTS.contains(ua)) return; // only this site is picky
-        java.util.Set<String> r = REFUSED.get(ua);
-        if (r == null) { r = ConcurrentHashMap.newKeySet(); REFUSED.put(ua, r); }
-        if (r.add(host) && r.size() == 2) org.grove.guard.Events.add(org.grove.guard.Events.ERROR, "A browser doesn't accept Bastion's certificate",
+        boolean said = m.contains("alert") || m.contains("certificate"), trusts = TRUSTS.contains(ua);
+        android.util.Log.i("GroveHTTPS", host + (said ? " refused: " : " hung up: ") + e);
+        if (said) { NO_MITM.put(host, System.currentTimeMillis()); org.grove.guard.Io.fail(e); }
+        if (trusts) return; // the certificate is fine there: only this site is picky, or the page was cancelled
+        boolean give = said ? count(REFUSED, ua, host) >= 2 : count(QUIET, ua, host) >= 3; // a cancelled page also hangs up, so that takes more
+        if (give && LEFT_ALONE.put(ua, System.currentTimeMillis()) == null) org.grove.guard.Events.add(org.grove.guard.Events.ERROR, "A browser doesn't accept Bastion's certificate",
                 "Its pages now load without HTTPS filtering. Install the certificate again, or use a browser that accepts your own certificates.");
     }
 

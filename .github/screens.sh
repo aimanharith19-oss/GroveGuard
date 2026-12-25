@@ -17,10 +17,10 @@ run() {
 }
 port() { X=$(adb shell netstat -tlnp 2>/dev/null | grep -i grove | grep 127.0.0.1 | sed 's/.*127.0.0.1:\([0-9]*\).*/\1/' | head -1); echo "proxy port $X" >> lists.txt; adb forward tcp:8899 tcp:$X; }
 git fetch -q --depth 1 origin 2>/dev/null
-if [ -f old.apk ]; then adb install -r old.apk; run "4.0.3"; fi
 adb install -r "$(ls -v apk/Bastion-*.apk | tail -1)"; adb logcat -c; run new
 echo "-- restarted" >> lists.txt
 adb shell am force-stop org.grove.guard; sleep 2; adb shell am start -n $A --ei tab 12 --ei dns_mode 1 >/dev/null; sleep 15; port
 adb shell am start -n $A --ei tab 8 >/dev/null; sleep 4; adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png a.png >/dev/null
+adb logcat -d -s GroveHTTPS:I | grep "refused:\|hung up:" | cut -c30-230 >> lists.txt
 echo "failures:" >> lists.txt; adb logcat -d -s GroveFail:W | grep GroveFail | sed 's/^.*GroveFail: //' | sort | uniq -c | sort -rn | cut -c1-200 >> lists.txt
 adb logcat -d | grep -E "FATAL|ANR in" -A12 | head -40 > log.txt; echo "crashes: $(grep -cE 'FATAL|ANR in' log.txt)" >> lists.txt
