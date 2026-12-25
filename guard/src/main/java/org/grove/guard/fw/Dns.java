@@ -607,6 +607,7 @@ public final class Dns {
                 if (key.equals(lastNet)) return;
                 String before = lastNet;
                 lastNet = key;
+                org.grove.guard.web.HttpsProxy.networkChanged();
                 if (before == null) return; // the first report after starting isn't a change
                 if (warpOff && n != null) { // new network: give WARP another go
                     warpOff = false; warpProblem = null;

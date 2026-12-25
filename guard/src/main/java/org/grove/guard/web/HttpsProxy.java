@@ -62,16 +62,31 @@ public final class HttpsProxy {
         try {
             Certs.ensure(c);
             server = new ServerSocket();
-            server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 64);
+            // the same port every time: browsers remember it, and a new one after each restart would cut them off
+            int want = Prefs.sp(c).getInt("https_port", 0);
+            server.setReuseAddress(true);
+            try { server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), want), 256); }
+            catch (IOException e) { // taken by another app: use any free one
+                org.grove.guard.Io.fail(e);
+                close(server);
+                server = new ServerSocket();
+                server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 256);
+            }
+            if (server.getLocalPort() != want) Prefs.sp(c).edit().putInt("https_port", server.getLocalPort()).apply();
             pool = Executors.newCachedThreadPool();
             final ServerSocket s = server;
+            final ExecutorService p = pool;
             pool.execute(new Runnable() {
                 @Override public void run() {
                     while (!s.isClosed()) {
                         try {
                             final Socket cl = s.accept();
-                            pool.execute(new Runnable() { @Override public void run() { serve(c, cl); } });
-                        } catch (IOException e) { break; }
+                            p.execute(new Runnable() { @Override public void run() { serve(c, cl); } });
+                        } catch (IOException | java.util.concurrent.RejectedExecutionException e) {
+                            if (s.isClosed()) break;
+                            org.grove.guard.Io.fail(e); // e.g. too many open files for a moment: keep serving
+                            android.os.SystemClock.sleep(200);
+                        }
                     }
                 }
             });
@@ -94,100 +109,206 @@ public final class HttpsProxy {
 
     private static void serve(Context c, Socket cl) {
         Socket up = null;
-        String host = null;
+        SSLSocket tls = null;
         try {
             cl.setSoTimeout(120_000);
+            cl.setTcpNoDelay(true);
             InputStream in = cl.getInputStream();
             OutputStream out = cl.getOutputStream();
             Head h = Head.read(in);
             if (h == null) return;
-            if ("CONNECT".equals(h.method)) {
-                String hp = h.target; int colon = hp.lastIndexOf(':');
-                host = (colon > 0 ? hp.substring(0, colon) : hp).toLowerCase(Locale.ROOT).replace("[", "").replace("]", "");
-                int port = colon > 0 ? Integer.parseInt(hp.substring(colon + 1)) : 443;
-                if (WebFilter.decideDns(c, host).block) { // blocked: answer at once instead of failing a lookup (apps retry these constantly)
-                    blocked.incrementAndGet();
-                    out.write("HTTP/1.1 403 Blocked by Bastion\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes("US-ASCII"));
+            if (!"CONNECT".equals(h.method)) { plain(c, cl, h); return; }
+            String hp = h.target; int colon = hp.lastIndexOf(':');
+            String host = (colon > 0 ? hp.substring(0, colon) : hp).toLowerCase(Locale.ROOT).replace("[", "").replace("]", "");
+            int port = colon > 0 ? Integer.parseInt(hp.substring(colon + 1)) : 443;
+            if (WebFilter.decideDns(c, host).block) { // blocked: answer at once instead of failing a lookup (apps retry these constantly)
+                blocked.incrementAndGet();
+                out.write("HTTP/1.1 403 Blocked by Bastion\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes("US-ASCII"));
+                out.flush();
+                return;
+            }
+            String ua = h.get("user-agent");
+            boolean ipLiteral = host.matches("[0-9.]+") || host.contains(":"); // certificates can't be made for bare IPs: tunnel those
+            boolean mitm = !ipLiteral && port == 443 && ua != null && ua.contains("Mozilla/") && !skip(host) && !distrusts(ua);
+            if (!mitm) {
+                try { up = connect(host, port); }
+                catch (IOException e) {
+                    org.grove.guard.Io.fail(e);
+                    out.write("HTTP/1.1 502 Site not reachable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes("US-ASCII"));
                     out.flush();
-                    return;
-                }
-                String ua = h.get("user-agent");
-                Long bad = NO_MITM.get(host);
-                boolean ipLiteral = host.matches("[0-9.]+") || host.contains(":"); // certificates can't be made for bare IPs: tunnel those
-                boolean mitm = !ipLiteral && port == 443 && ua != null && ua.contains("Mozilla/") && (bad == null || System.currentTimeMillis() - bad > 6 * 3600_000L);
-                if (!mitm) {
-                    up = connect(host, port);
-                    out.write("HTTP/1.1 200 Connection established\r\n\r\n".getBytes("US-ASCII"));
-                    out.flush();
-                    pipe(cl, up);
                     return;
                 }
                 out.write("HTTP/1.1 200 Connection established\r\n\r\n".getBytes("US-ASCII"));
                 out.flush();
-                SSLSocket tls;
-                try {
-                    SSLSocketFactory f = Certs.serverFor(c, host).getSocketFactory();
-                    tls = (SSLSocket) f.createSocket(cl, host, port, true);
-                    tls.setUseClientMode(false);
-                    tls.startHandshake();
-                } catch (Exception e) { // the browser doesn't trust our certificate (not installed, or the site is pinned)
-                    NO_MITM.put(host, System.currentTimeMillis());
-                    return;
-                }
-                filtered.incrementAndGet();
-                https(c, tls, host, port);
-            } else {
-                plain(c, cl, h);
+                pipe(cl, up);
+                return;
             }
-        } catch (javax.net.ssl.SSLException e) {
-            // the app or browser doesn't accept Bastion's certificate (pinned, or the authority isn't installed there): tunnel it from now on
-            if (host != null) NO_MITM.put(host, System.currentTimeMillis());
-            org.grove.guard.Io.fail(e);
+            out.write("HTTP/1.1 200 Connection established\r\n\r\n".getBytes("US-ASCII"));
+            out.flush();
+            Head first;
+            try {
+                SSLSocketFactory f = Certs.serverFor(c, host).getSocketFactory();
+                tls = (SSLSocket) f.createSocket(cl, host, port, true);
+                tls.setUseClientMode(false);
+                tls.setSoTimeout(120_000);
+                tls.startHandshake();
+                first = Head.read(tls.getInputStream()); // with TLS 1.3 a refused certificate only shows here
+            } catch (javax.net.ssl.SSLException e) { refused(c, host, ua, e); return; }
+            catch (java.net.SocketTimeoutException e) { return; } // opened ahead of time by the browser and never used
+            if (first == null) return;
+            TRUSTS.add(ua);
+            REFUSED.remove(ua);
+            filtered.incrementAndGet();
+            https(c, tls, first, host, port);
         } catch (Exception e) { org.grove.guard.Io.fail(e); } finally {
+            close(tls); // says goodbye properly first, so the browser doesn't see a reset
             close(cl); close(up);
         }
     }
 
+    // ---- who doesn't accept Bastion's certificate
+
+    /** Browsers (by user agent) that accepted the certificate, and the sites where others refused it. */
+    private static final java.util.Set<String> TRUSTS = ConcurrentHashMap.newKeySet();
+    private static final Map<String, java.util.Set<String>> REFUSED = new ConcurrentHashMap<>();
+    private static final Map<String, Integer> HANGUPS = new ConcurrentHashMap<>();
+
+    private static boolean skip(String host) { Long t = NO_MITM.get(host); return t != null && System.currentTimeMillis() - t < 24 * 3600_000L; }
+
+    /** This browser refused the certificate on two sites and never accepted it: leave its traffic alone instead of breaking every site once. */
+    private static boolean distrusts(String ua) { java.util.Set<String> r = REFUSED.get(ua); return r != null && r.size() >= 2 && !TRUSTS.contains(ua); }
+
+    private static void refused(Context c, String host, String ua, Exception e) {
+        String m = String.valueOf(e.getMessage()).toLowerCase(Locale.ROOT);
+        if (!m.contains("alert") && !m.contains("certificate")) { // just hung up (a cancelled page does that too): only counts when it repeats
+            Integer n = HANGUPS.get(host);
+            HANGUPS.put(host, n == null ? 1 : n + 1);
+            if (n == null) return;
+        }
+        HANGUPS.remove(host);
+        NO_MITM.put(host, System.currentTimeMillis());
+        org.grove.guard.Io.fail(e);
+        if (TRUSTS.contains(ua)) return; // only this site is picky
+        java.util.Set<String> r = REFUSED.get(ua);
+        if (r == null) { r = ConcurrentHashMap.newKeySet(); REFUSED.put(ua, r); }
+        if (r.add(host) && r.size() == 2) org.grove.guard.Events.add(org.grove.guard.Events.ERROR, "A browser doesn't accept Bastion's certificate",
+                "Its pages now load without HTTPS filtering. Install the certificate again, or use a browser that accepts your own certificates.");
+    }
+
+    // ---- requests
+
+    /** Goes up when the phone changes network: connections kept from before are not used again. */
+    private static volatile int epoch;
+    public static void networkChanged() { epoch++; }
+
+    /** Counts what the browser was sent, to know whether an answer has begun. */
+    private static final class Out extends java.io.FilterOutputStream {
+        long n;
+        Out(OutputStream o) { super(new java.io.BufferedOutputStream(o, 16384)); }
+        @Override public void write(int b) throws IOException { n++; out.write(b); }
+        @Override public void write(byte[] b, int off, int len) throws IOException { n += len; out.write(b, off, len); }
+    }
+
+    private static boolean hasBody(Head h) {
+        String cl = h.get("content-length");
+        return (cl != null && !cl.trim().equals("0")) || h.get("transfer-encoding") != null;
+    }
+
     /** Requests inside an opened HTTPS connection: check each, forward the allowed ones over a real TLS connection. */
-    private static void https(Context c, SSLSocket cl, String host, int port) throws Exception {
+    private static void https(Context c, SSLSocket cl, Head first, String host, int port) throws Exception {
         InputStream cin = cl.getInputStream();
-        OutputStream cout = cl.getOutputStream();
+        Out cout = new Out(cl.getOutputStream());
         SSLSocket up = null;
+        long used = 0;
+        int net = epoch;
         try {
-            while (true) {
-                Head h = Head.read(cin);
+            for (Head h = first; ; h = next(cin)) {
                 if (h == null) return;
                 String url = "https://" + host + (port == 443 ? "" : ":" + port) + (h.target.startsWith("/") ? h.target : "/" + h.target);
                 if (h.target.startsWith(GG_PATH)) { serveOwn(c, h, cout); skipBody(cin, h); continue; } // Bastion's own ad-hiding script
                 if (blockedReq(c, h, url, cout)) { skipBody(cin, h); continue; }
                 Context page = isPage(h) && WebFilter.enabled(c) ? c : null;
-                boolean reused = up != null && !up.isClosed();
-                if (!reused) { close(up); up = open(host, port); }
-                boolean ok;
-                try {
-                    ok = exchange(h, cin, cout, up.getInputStream(), up.getOutputStream(), page, host);
-                } catch (Stale e) { // the site had closed the connection we kept: open a new one and send the request again
-                    close(up);
-                    if (!reused) throw e;
-                    up = open(host, port);
-                    ok = exchange(h, cin, cout, up.getInputStream(), up.getOutputStream(), page, host);
+                boolean main = isPage(h), body = hasBody(h);
+                // sites quietly close kept connections; a form or upload can't be sent twice, so it only uses a fresh one
+                long idle = android.os.SystemClock.elapsedRealtime() - used;
+                if (up != null && (up.isClosed() || net != epoch || idle > (body ? 3_000 : 30_000))) { close(up); up = null; }
+                long mark = cout.n;
+                boolean ok = false;
+                long began = android.os.SystemClock.elapsedRealtime();
+                for (int turn = 0; ; turn++) {
+                    boolean sending = false;
+                    try {
+                        if (up == null) { net = epoch; up = open(host, port); }
+                        sending = true;
+                        ok = exchange(h, cin, cout, up.getInputStream(), up.getOutputStream(), page, host);
+                        break;
+                    } catch (IOException e) {
+                        close(up); up = null;
+                        if (cout.n != mark) { // the answer had begun: the browser sees where it ends and asks again itself
+                            cout.flush();
+                            if (!"closed".equals(e.getMessage())) org.grove.guard.Io.fail(e);
+                            return;
+                        }
+                        boolean badCert = !sending && certProblem(e);
+                        if (!badCert && turn < 2 && !(sending && body) && android.os.SystemClock.elapsedRealtime() - began < 15_000) { // nothing sent yet: try again on a new connection
+                            android.os.SystemClock.sleep(200L * turn);
+                            continue;
+                        }
+                        if (!sending && e instanceof javax.net.ssl.SSLException) badCert = true; // it won't talk to Bastion at all
+                        org.grove.guard.Io.fail(e);
+                        if (badCert) NO_MITM.put(host, System.currentTimeMillis()); // next time straight through, so the browser itself judges the site's certificate
+                        unreachable(cout, host, main, badCert);
+                        if (body) drain(cl, cin);
+                        return;
+                    }
                 }
+                used = android.os.SystemClock.elapsedRealtime();
                 if (!ok) { pipe(cl, up); return; }
                 if (Boolean.TRUE.equals(CLOSE.get())) { close(up); up = null; } // the site said it closes this connection
             }
         } finally { close(up); }
     }
 
-    private static SSLSocket open(String host, int port) throws IOException {
-        SSLSocket up = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault()).createSocket(connect(host, port), host, port, true); // SNI = host
-        up.setSoTimeout(120_000);
-        up.startHandshake();
-        if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, up.getSession())) { close(up); throw new IOException("bad certificate for " + host); }
-        return up;
+    private static boolean certProblem(Throwable e) {
+        for (Throwable x = e; x != null; x = x.getCause()) if (x instanceof java.security.cert.CertificateException || x instanceof javax.net.ssl.SSLPeerUnverifiedException) return true;
+        return false;
     }
 
-    /** The kept connection was already closed by the site before anything came back: safe to send again. */
-    private static final class Stale extends IOException { Stale() { super("stale connection"); } }
+    /** The browser's next request on this connection, or null when it's done with it. */
+    private static Head next(InputStream in) throws IOException {
+        try { return Head.read(in); }
+        catch (java.net.SocketTimeoutException | javax.net.ssl.SSLException | java.net.SocketException e) { return null; } // idle, or the browser closed it: normal
+    }
+
+    /** The site can't be reached: a page that says so, instead of a cut connection. */
+    private static void unreachable(OutputStream out, String host, boolean main, boolean reload) throws IOException {
+        byte[] b = !main ? new byte[0] : (reload ? "<!doctype html><meta name=viewport content='width=device-width'><body style='background:#000'><script>location.reload()</script>"
+                : "<!doctype html><meta name=viewport content='width=device-width'><body style='font-family:sans-serif;background:#000;color:#fff;padding:24px;margin:0'>"
+                + "<h1 style='font-weight:500;font-size:32px'>Can't reach this site</h1><p style='color:#8e8e8e'>" + esc(host) + " didn't answer after 3 tries. Check the address and your connection.</p>"
+                + "<p><a href='javascript:location.reload()' style='color:#fff'>Try again</a></p></body>").getBytes("UTF-8");
+        out.write(("HTTP/1.1 502 Bad Gateway\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + b.length + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes("US-ASCII"));
+        out.write(b);
+        out.flush();
+    }
+
+    /** Takes in what the browser is still sending (2 seconds at most): closing on unread data would reset the connection and lose our answer. */
+    private static void drain(Socket s, InputStream in) {
+        long end = android.os.SystemClock.elapsedRealtime() + 2000;
+        byte[] buf = new byte[16384];
+        try { s.setSoTimeout(300); while (android.os.SystemClock.elapsedRealtime() < end && in.read(buf) >= 0) BYTES.incrementAndGet(); }
+        catch (IOException e) { android.util.Log.d("GroveHTTPS", "drained"); } // the browser has stopped sending: done
+    }
+
+    private static SSLSocket open(String host, int port) throws IOException {
+        SSLSocket up = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault()).createSocket(connect(host, port), host, port, true); // SNI = host
+        try {
+            up.setSoTimeout(30_000);
+            up.startHandshake();
+            if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, up.getSession())) throw new javax.net.ssl.SSLPeerUnverifiedException("bad certificate for " + host);
+            up.setSoTimeout(300_000); // chats and live pages can be quiet for minutes
+            return up;
+        } catch (IOException e) { close(up); throw e; }
+    }
 
     /** Whether the last response said the site closes the connection (per thread: one client connection per thread). */
     private static final ThreadLocal<Boolean> CLOSE = new ThreadLocal<>();
@@ -203,8 +324,11 @@ public final class HttpsProxy {
         h.target = (u.getRawPath() == null || u.getRawPath().isEmpty() ? "/" : u.getRawPath()) + (u.getRawQuery() == null ? "" : "?" + u.getRawQuery());
         h.remove("proxy-connection");
         h.set("Connection", "close");
-        try (Socket up = connect(host, port)) {
-            up.setSoTimeout(120_000);
+        Socket link;
+        try { link = connect(host, port); }
+        catch (IOException e) { org.grove.guard.Io.fail(e); unreachable(cl.getOutputStream(), host, isPage(h), false); return; }
+        try (Socket up = link) {
+            up.setSoTimeout(300_000);
             if (!exchange(h, cl.getInputStream(), cl.getOutputStream(), up.getInputStream(), up.getOutputStream(), null, host)) pipe(cl, up);
         }
     }
@@ -279,15 +403,11 @@ public final class HttpsProxy {
         if (page != null) h.set("Accept-Encoding", "gzip"); // so the page can be read and cleaned
         boolean expect = h.get("expect") != null;
         if (expect) { h.remove("expect"); cout.write("HTTP/1.1 100 Continue\r\n\r\n".getBytes("US-ASCII")); cout.flush(); }
-        String cl0 = h.get("content-length"), te0 = h.get("transfer-encoding");
-        boolean hasBody = (cl0 != null && !cl0.trim().equals("0")) || te0 != null;
-        try { uout.write(h.bytes()); }
-        catch (IOException e) { if (!hasBody) throw new Stale(); throw e; }
+        uout.write(h.bytes());
         copyBody(cin, uout, h, false, false);
         uout.flush();
-        Head r;
-        try { r = Head.read(uin); } catch (IOException e) { if (!hasBody) throw new Stale(); throw e; }
-        if (r == null) { if (!hasBody) throw new Stale(); throw new IOException("no response"); }
+        Head r = Head.read(uin);
+        if (r == null) throw new IOException("no response");
         while (r.status >= 100 && r.status < 200 && r.status != 101 && writeHead(cout, r)) { r = Head.read(uin); if (r == null) throw new IOException("no response"); }
         String conn = r.get("connection");
         setClose((conn != null && conn.toLowerCase(Locale.ROOT).contains("close")) || "HTTP/1.0".equals(r.version));
@@ -391,7 +511,7 @@ public final class HttpsProxy {
         while (n > 0) {
             int r = in.read(buf, 0, (int) Math.min(buf.length, n));
             if (r < 0) throw new IOException("eof");
-            if (out != null) out.write(buf, 0, r);
+            if (out != null) { out.write(buf, 0, r); out.flush(); } // at once: live pages send a little at a time
             BYTES.addAndGet(r);
             n -= r;
         }
@@ -427,6 +547,8 @@ public final class HttpsProxy {
             if (!to.isClosed() && to.isConnected() && !to.isOutputShutdown()) try { to.shutdownOutput(); } catch (IOException e) { org.grove.guard.Io.fail(e); }
         }
     }
+
+    private static void close(ServerSocket s) { try { s.close(); } catch (IOException e) { org.grove.guard.Io.fail(e); } }
 
     /** Connects using a lookup through Bastion's filter (Bastion is outside its own VPN). */
     private static Socket connect(String host, int port) throws IOException {
@@ -466,7 +588,7 @@ public final class HttpsProxy {
             while ((l = readLine(in)) != null && !l.isEmpty()) {
                 int i = l.indexOf(':');
                 if (i > 0) h.headers.add(new String[]{l.substring(0, i).trim(), l.substring(i + 1).trim()});
-                if (h.headers.size() > 200) throw new IOException("too many headers");
+                if (h.headers.size() > 500) throw new IOException("too many headers");
             }
             return h;
         }

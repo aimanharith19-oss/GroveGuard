@@ -1,24 +1,26 @@
 #!/bin/bash
-adb install -r "$(ls -v apk/Bastion-*.apk | tail -1)"
-adb shell pm grant org.grove.guard android.permission.POST_NOTIFICATIONS || true
-adb shell appops set org.grove.guard ACTIVATE_VPN allow || true
-adb shell appops set org.grove.guard MANAGE_EXTERNAL_STORAGE allow || true
-adb shell wm size 1080x1920; adb shell wm density 420
 A=org.grove.guard/.MainActivity
-shot() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$1.png" >/dev/null; }
-go() { adb shell am start -n $A --ei tab $1 >/dev/null; sleep 4; }
-up() { adb shell input swipe 540 1450 540 450 500; sleep 2; }
-adb logcat -c
-texts() { adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml u.xml >/dev/null; grep -o 'text="[^"]*"' u.xml | grep -E "sites|HaGeZi|OISD" >> lists.txt; rm -f u.xml; }
-for n in 1 2 3; do
-adb shell pm clear org.grove.guard >/dev/null; adb shell pm grant org.grove.guard android.permission.POST_NOTIFICATIONS; adb shell appops set org.grove.guard ACTIVATE_VPN allow
-echo "== start $n" >> lists.txt
-go 12; adb shell am start -n $A --ei tab 12 --ei dns_mode 1; sleep 30; go 16; texts
-done
-for h in doubleclick.net googleadservices.com ads.tiktok.com; do adb shell ping -c1 -W1 $h >/dev/null 2>&1; done
-go 3; shot a01_act; go 0; up; shot a02_home2; go 16; shot a03_lists
-adb shell appops set org.grove.guard MANAGE_EXTERNAL_STORAGE allow
-adb push "$(ls -v apk/Bastion-*.apk | tail -1)" /sdcard/Download/test.apk >/dev/null
-adb shell am start -a android.intent.action.VIEW -t application/vnd.android.package-archive -d file:///sdcard/Download/test.apk -n org.grove.guard/.InstallActivity; sleep 14; shot a04_inst
-echo "failures:" >> lists.txt; adb logcat -d -s GroveFail:W | grep GroveFail | sed 's/^.*GroveFail: //' | sort | uniq -c | sort -rn | cut -c1-220 >> lists.txt
+adb root; sleep 5; adb wait-for-device
+run() {
+  echo "=== $1" >> lists.txt
+  adb shell pm grant org.grove.guard android.permission.POST_NOTIFICATIONS; adb shell appops set org.grove.guard ACTIVATE_VPN allow
+  P=/data/data/org.grove.guard/shared_prefs/guard.xml
+  adb shell am start -n $A --ei tab 12 --ei dns_mode 1 >/dev/null; sleep 6
+  if ! adb shell "grep -q https_filter $P"; then
+    adb shell am force-stop org.grove.guard; sleep 1
+    adb shell "sed -i 's#</map>#<boolean name=\"https_filter\" value=\"true\" /></map>#' $P"
+  fi
+  adb shell am start -n $A --ei tab 12 --ei dns_mode 1 >/dev/null; sleep 40
+  port
+  adb exec-out cat /data/data/org.grove.guard/files/https/ca.der > ca.der; openssl x509 -inform der -in ca.der -out ca.pem
+  timeout 240 python3 .github/proxytest.py >> lists.txt 2>&1
+}
+port() { X=$(adb shell netstat -tlnp 2>/dev/null | grep -i grove | grep 127.0.0.1 | sed 's/.*127.0.0.1:\([0-9]*\).*/\1/' | head -1); echo "proxy port $X" >> lists.txt; adb forward tcp:8899 tcp:$X; }
+git fetch -q --depth 1 origin 2>/dev/null
+if [ -f old.apk ]; then adb install -r old.apk; run "4.0.3"; fi
+adb install -r "$(ls -v apk/Bastion-*.apk | tail -1)"; adb logcat -c; run new
+echo "-- restarted" >> lists.txt
+adb shell am force-stop org.grove.guard; sleep 2; adb shell am start -n $A --ei tab 12 --ei dns_mode 1 >/dev/null; sleep 15; port
+adb shell am start -n $A --ei tab 8 >/dev/null; sleep 4; adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png a.png >/dev/null
+echo "failures:" >> lists.txt; adb logcat -d -s GroveFail:W | grep GroveFail | sed 's/^.*GroveFail: //' | sort | uniq -c | sort -rn | cut -c1-200 >> lists.txt
 adb logcat -d | grep -E "FATAL|ANR in" -A12 | head -40 > log.txt; echo "crashes: $(grep -cE 'FATAL|ANR in' log.txt)" >> lists.txt
