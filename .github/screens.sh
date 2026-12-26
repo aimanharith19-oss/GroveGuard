@@ -24,20 +24,29 @@ shot() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png $1.png >/d
 say "runner address: $(curl -s -m 10 http://api.ipify.org)"
 warp() { adb shell am start -n $A --ei tab 12 --ei warp $1 --ei dns_mode 1 >/dev/null; sleep 5; adb shell am force-stop org.grove.guard; sleep 1; adb shell am start -n $A --ei tab 12 --ei dns_mode 1 >/dev/null; sleep 45; port; }
 adb install -r "$(ls -v apk/Bastion-*.apk | tail -1)"; adb logcat -c; setup
-say "== new"; checks
-say "blocked name: $(adb shell ping -c1 -W2 doubleclick.net 2>&1 | head -1)"
-adb shell wm size 1080x1920; adb shell wm density 420
-adb shell am start -n $A --ei tab 17 >/dev/null; sleep 5; shot a1_apps
-tap() { adb shell uiautomator dump /sdcard/u.xml >/dev/null; B=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -m1 "text=\"$1\"" | grep -o 'bounds="[^"]*"' | grep -o '[0-9]*' | tr '\n' ' '); set -- $B; adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); }
-tap Websites; sleep 3; shot a2_web
-warp 1; say "== new + WARP"; checks
-adb shell am start -n $A --ei tab 17 >/dev/null; sleep 4; tap Websites; sleep 3
-tap "example.com or 192.168.1.1"; sleep 2; adb shell input text "https://api.ipify.org/,doubleclick.net,bad!"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2; tap Add; sleep 2; shot a3_added; sleep 12
-say "== new + WARP, api.ipify.org + doubleclick.net tunneled"; checks
-say "other site still through WARP: $(web checkip.amazonaws.com)"
-say "blocked name now allowed: $(adb shell ping -c1 -W2 doubleclick.net 2>&1 | head -1)"
-say "routes:"; adb shell ip route show table all | grep -E 'throw|tun' | cut -c1-90 | head -40 >> lists.txt
-adb shell am start -n $A --ei tab 1 >/dev/null; sleep 4; adb shell input swipe 540 1450 540 450 500; sleep 2; shot a4_net
-say "failures:"; adb logcat -d -s GroveFail:W | grep GroveFail | sed 's/^.*GroveFail: //' | sort | uniq -c | sort -rn | cut -c1-200 >> lists.txt
+state() {
+  say "tunnel address: $(adb shell ip -4 addr show 2>/dev/null | grep -A3 tun | grep inet | awk '{print $2}' | tr '\n' ' ')"
+  T=$(adb shell ip -4 route show table all | grep -c throw); say "ranges left out: $T"
+  for x in $1; do say "  $x -> $(adb shell ip route get $x uid 2000 2>&1 | head -1 | cut -c1-90)"; done
+}
+adb shell am start -n $A --ei tab 12 --ei warp 1 --ei dns_mode 1 >/dev/null; sleep 25
+say "account: $(adb logcat -d -s GroveWARP:V | grep -o 'account:.*' | tail -1)"
+adb shell am force-stop org.grove.guard; sleep 2
+IP=$(getent ahostsv4 api.ipify.org | head -1 | cut -d' ' -f1); O=$(getent ahostsv4 checkip.amazonaws.com | head -1 | cut -d' ' -f1)
+adb shell am start -n $A --ei tab 12 --ei dns_mode 1 >/dev/null; sleep 12
+say "== WARP tunnel up, nothing added"; state "10.0.2.2 192.168.1.1 $IP $O 1.1.1.1"
+say "router: $(web 10.0.2.2)"; say "router via browser filter: $(port; prox http://10.0.2.2/)"; say "my address: $(web api.ipify.org)"
+adb shell am force-stop org.grove.guard; sleep 2
+adb shell "sed -i 's#</map>#<set name=\"tunnel_sites\"><string>api.ipify.org</string><string>doubleclick.net</string></set></map>#' $P"
+adb shell am start -n $A --ei tab 12 --ei dns_mode 1 >/dev/null; sleep 8
+adb shell ping -c1 -W1 api.ipify.org >/dev/null 2>&1; sleep 7
+say "== WARP tunnel up, api.ipify.org + doubleclick.net added"
+N=$(adb shell ping -c1 -W1 api.ipify.org 2>&1 | grep -o '([0-9.]*)' | head -1 | tr -d '()')
+state "10.0.2.2 $N $O 1.1.1.1"
+say "site going around: $(web api.ipify.org)"; say "blocked name, now allowed: $(adb shell ping -c1 -W2 doubleclick.net 2>&1 | head -1)"
+say "router: $(web 10.0.2.2)"
+say "warp log:"; adb logcat -d -s GroveWARP:V | cut -c32-160 | tail -12 >> lists.txt
+say "failures:"; adb logcat -d -s GroveFail:W | grep "GroveFail:" | grep -v "HttpsProxy\|error:1000" | sed 's/^.*GroveFail: //' | sort | uniq -c | sort -rn | cut -c1-200 | head -15 >> lists.txt
 adb logcat -d | grep -E "FATAL|ANR in" -A12 | head -40 > log.txt; say "crashes: $(grep -cE 'FATAL|ANR in' log.txt)"
+adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png a.png >/dev/null
 sudo pkill -f http.server
