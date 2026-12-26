@@ -20,6 +20,7 @@ import android.widget.TextView;
 import org.grove.guard.App;
 import org.grove.guard.MainActivity;
 import org.grove.guard.fw.Dns;
+import org.grove.guard.fw.Tunnel;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -28,22 +29,30 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/** Apps that skip the DNS filter (Android's VPN): for apps that stop working behind a VPN, like Android Auto. */
-public class BypassPage {
+/** Tunneling: apps and websites (and the home network) that go around Bastion's VPN. */
+public class TunnelPage {
     private final Activity a;
     private final Ui.Pal p;
     private List<Object[]> apps; // {pkg, label, system, icon}
     private boolean loading, showSystem;
+    private static boolean web; // which half is open
     private String query = "";
     private LinearLayout list;
 
-    public BypassPage(Activity a) { this.a = a; this.p = Ui.pal(a); }
+    public TunnelPage(Activity a) { this.a = a; this.p = Ui.pal(a); }
 
     public void build(LinearLayout col) {
-        col.addView(MainActivity.pageHeader(a, "Skip the filter", ""));
-        TextView t = Ui.text(a, "These apps don't go through Bastion's VPN, so nothing they look up is checked or blocked. Use it for apps that stop working while a VPN is on — Android Auto, some banking, car, smartwatch or casting apps.", 13, p.sub);
+        col.addView(MainActivity.pageHeader(a, "Tunneling", ""));
+        LinearLayout tabs = new MainActivity.FlowLayout(a);
+        tabs.setPadding(Ui.dp(a, Ui.GUTTER), 0, Ui.dp(a, Ui.GUTTER), Ui.dp(a, 12));
+        tabs.addView(Ui.chip(a, "Apps", !web, new View.OnClickListener() { @Override public void onClick(View v) { web = false; ((MainActivity) a).recreateTab(); } }));
+        tabs.addView(Ui.chip(a, "Websites", web, new View.OnClickListener() { @Override public void onClick(View v) { web = true; ((MainActivity) a).recreateTab(); } }));
+        col.addView(tabs);
+        TextView t = Ui.text(a, web ? "These don't go through Bastion's VPN and are never checked or blocked, in every app and browser."
+                : "These apps don't go through Bastion's VPN, so nothing they look up is checked or blocked. Use it for apps that stop working while a VPN is on — Android Auto, some banking, car, smartwatch or casting apps.", 13, p.sub);
         t.setPadding(Ui.dp(a, Ui.GUTTER), 0, Ui.dp(a, Ui.GUTTER), Ui.dp(a, 8));
         col.addView(t);
+        if (web) { list = null; websites(col); return; }
         LinearLayout top = Ui.card(a);
         EditText search = Ui.field(a, "Search apps", query);
         search.addTextChangedListener(new TextWatcher() {
@@ -62,6 +71,51 @@ public class BypassPage {
         col.addView(list);
         if (apps == null) { load(); TextView l = Ui.text(a, "Loading apps…", 14, p.sub); l.setPadding(Ui.dp(a, 20), Ui.dp(a, 8), 0, 0); list.addView(l); }
         else fill();
+    }
+
+    private void websites(LinearLayout col) {
+        col.addView(Ui.section(a, "Home network"));
+        LinearLayout h = Ui.card(a);
+        final boolean local = Tunnel.local(a);
+        h.addView(Ui.item(a, 0, "Let my home network skip the VPN", "Router, printers, TVs and anything else on your Wi-Fi", local, new View.OnClickListener() {
+            @Override public void onClick(View v) { Tunnel.setLocal(a, !local); ((MainActivity) a).recreateTab(); }
+        }));
+        final String router = Tunnel.router(a);
+        h.addView(Ui.item(a, 0, "Open my router's page", router == null ? "Connect to your Wi-Fi first" : router, null, new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (router == null) { Ui.toast(a, "Connect to your Wi-Fi first"); return; }
+                try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("http://" + router + "/"))); }
+                catch (android.content.ActivityNotFoundException e) { org.grove.guard.Io.fail(e); Ui.toast(a, "No browser found. Type " + router + " in one."); }
+            }
+        }));
+        col.addView(h);
+
+        List<String> sites = Tunnel.sites(a);
+        col.addView(Ui.section(a, sites.isEmpty() ? "Websites" : "Websites · " + sites.size()));
+        LinearLayout w = Ui.card(a);
+        final EditText f = Ui.field(a, "example.com or 192.168.1.1", "");
+        f.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        w.addView(f);
+        TextView add = Ui.bigButton(a, "Add", 0, new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                int n = 0;
+                StringBuilder bad = new StringBuilder();
+                for (String s : f.getText().toString().split("[\\s,;]+")) {
+                    if (s.isEmpty()) continue;
+                    if (Tunnel.add(a, s) != null) n++; else bad.append(bad.length() == 0 ? "" : ", ").append(s);
+                }
+                if (bad.length() > 0) Ui.toast(a, "Not a website or address: " + bad);
+                else if (n == 0) { Ui.toast(a, "Type a website first"); return; }
+                if (n > 0) ((MainActivity) a).recreateTab();
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Ui.dp(a, 12); lp.bottomMargin = Ui.dp(a, 8);
+        w.addView(add, lp);
+        for (final String s : sites) w.addView(Ui.item(a, 0, s, (Tunnel.isIp(s) || s.indexOf('/') > 0 ? "Skips the VPN" : "Skips the VPN, with its sub-domains") + " · tap to remove", null, new View.OnClickListener() {
+            @Override public void onClick(View v) { Tunnel.remove(a, s); Ui.toast(a, s + " goes through the VPN again"); ((MainActivity) a).recreateTab(); }
+        }));
+        col.addView(w);
     }
 
     private void load() {
@@ -111,12 +165,12 @@ public class BypassPage {
                     Dns.setBypass(a, s);
                     android.widget.Switch sw = Ui.switchOf(v);
                     if (sw != null) sw.setChecked(now);
-                    Ui.toast(a, now ? o[1] + " skips the filter" : o[1] + " goes through the filter");
+                    Ui.toast(a, now ? o[1] + " skips the VPN" : o[1] + " goes through the VPN");
                 }
             });
             (on ? chosen : rest).addView(it);
         }
-        if (chosen.getChildCount() > 0) { list.addView(Ui.section(a, "Skipping the filter")); list.addView(chosen); }
+        if (chosen.getChildCount() > 0) { list.addView(Ui.section(a, "Skipping the VPN")); list.addView(chosen); }
         list.addView(Ui.section(a, "Apps"));
         if (rest.getChildCount() == 0) rest.addView(Ui.text(a, "No apps match.", 14, p.sub));
         list.addView(rest);

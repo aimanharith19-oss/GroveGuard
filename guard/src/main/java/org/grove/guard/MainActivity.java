@@ -43,7 +43,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     private static final String[] TABS = {"Home", "Network", "Apps", "Activity"};
     private static final int[] TAB_ICONS = {R.drawable.ic_shield, R.drawable.ic_globe, R.drawable.ic_apps, R.drawable.ic_history};
     public static final int TAB_SETTINGS = 7, TAB_WEB = 8, TAB_CHECKUP = 9, TAB_LOCKDOWN = 10, TAB_RISK = 11, TAB_DNS = 12;
-    public static final int TAB_PDNS = 13, TAB_NEXTDNS = 14, TAB_INSTALLER = 15, TAB_DNSLISTS = 16, TAB_BYPASS = 17, TAB_FIREWALL = 18, TAB_SCANNING = 19, TAB_BATTERY = 20, TAB_WG = 21, TAB_RULES = 22, TAB_STATS = 23, TAB_PROBLEMS = 24;
+    public static final int TAB_PDNS = 13, TAB_NEXTDNS = 14, TAB_INSTALLER = 15, TAB_DNSLISTS = 16, TAB_TUNNEL = 17, TAB_FIREWALL = 18, TAB_SCANNING = 19, TAB_BATTERY = 20, TAB_WG = 21, TAB_RULES = 22, TAB_STATS = 23, TAB_PROBLEMS = 24;
     private int subParent = 0, appsSub = 0; // where a sub-page goes back to; Apps tab: 0 installed, 1 background
     private String riskPkg;
     private org.grove.guard.ui.WebPage webPage;
@@ -502,7 +502,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         else if (tab == TAB_DNS) buildDns(col);
         else if (tab == TAB_PDNS) { if (pdnsPage == null) pdnsPage = new org.grove.guard.ui.PdnsPage(this); pdnsPage.build(col); }
         else if (tab == TAB_NEXTDNS) { if (nextDnsPage == null) nextDnsPage = new org.grove.guard.ui.NextDnsPage(this); nextDnsPage.build(col); }
-        else if (tab == TAB_BYPASS) { if (bypassPage == null) bypassPage = new org.grove.guard.ui.BypassPage(this); bypassPage.build(col); }
+        else if (tab == TAB_TUNNEL) { if (tunnelPage == null) tunnelPage = new org.grove.guard.ui.TunnelPage(this); tunnelPage.build(col); }
         else if (tab == TAB_DNSLISTS) { if (dnsListsPage == null) dnsListsPage = new org.grove.guard.ui.DnsListsPage(this); dnsListsPage.build(col); }
         else {
             if (settingsPage == null) settingsPage = new SettingsPage(this);
@@ -540,7 +540,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     private org.grove.guard.ui.ActivityPage activityPage;
     private org.grove.guard.ui.PdnsPage pdnsPage;
     private org.grove.guard.ui.DnsListsPage dnsListsPage;
-    private org.grove.guard.ui.BypassPage bypassPage;
+    private org.grove.guard.ui.TunnelPage tunnelPage;
     private org.grove.guard.ui.NextDnsPage nextDnsPage;
 
     /** The built-in installer's own settings (install modes, options, uninstaller). */
@@ -924,14 +924,14 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         col.addView(hc);
         col.addView(Ui.section(this, "Rules and lists"));
         LinearLayout l = Ui.card(this);
-        int nl = org.grove.guard.fw.DnsLists.added(this).size(), nb = org.grove.guard.fw.Dns.bypass(this).size(), fwn = org.grove.guard.fw.Firewall.blockedCount(this);
+        int nl = org.grove.guard.fw.DnsLists.added(this).size(), nb = org.grove.guard.fw.Dns.bypass(this).size(), ns = org.grove.guard.fw.Tunnel.sites(this).size(), fwn = org.grove.guard.fw.Firewall.blockedCount(this);
         l.addView(navItem(R.drawable.ic_settings, "DNS settings", "Mode, always on, stop apps skipping the filter", TAB_DNS));
         l.addView(navItem(R.drawable.ic_globe, "Provider & Private DNS", org.grove.guard.fw.Dns.providerName(this) + " · Wi-Fi rules, NextDNS, quick tile", TAB_PDNS));
         int nr = org.grove.guard.web.WebFilter.myBlock(this).size() + org.grove.guard.web.WebFilter.myAllow(this).size();
         l.addView(navItem(R.drawable.ic_check, "Allow & block sites", nr == 0 ? "Type any site to always allow or block it" : nr + (nr == 1 ? " rule" : " rules") + " of your own", TAB_RULES));
         l.addView(navItem(R.drawable.ic_shield, "Block lists", nl == 0 ? "None added yet — pick what the filter blocks" : nl + " added", TAB_DNSLISTS));
         l.addView(navItem(R.drawable.ic_wall, "Firewall", fwn + (fwn == 1 ? " app" : " apps") + " cut off from the internet", TAB_FIREWALL));
-        l.addView(navItem(R.drawable.ic_apps, "Apps that skip the VPN", nb == 0 ? "None" : nb + (nb == 1 ? " app" : " apps") + " (e.g. Android Auto)", TAB_BYPASS));
+        l.addView(navItem(R.drawable.ic_apps, "Tunneling", nb + (nb == 1 ? " app" : " apps") + ", " + ns + (ns == 1 ? " website" : " websites") + (org.grove.guard.fw.Tunnel.local(this) ? " and your home network" : "") + " skip the VPN", TAB_TUNNEL));
         l.addView(navItem(R.drawable.ic_link, "Browser protection", "Extension for Grove Browser, Firefox, Vivaldi", TAB_WEB));
         col.addView(l);
     }
@@ -1129,7 +1129,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 {"Allow & block sites", "Network", "allow block site website domain manual whitelist blacklist my rules", TAB_RULES},
                 {"Block lists", "Network", "hagezi oisd adguard stevenblack lists ads malware gambling social", TAB_DNSLISTS},
                 {"Firewall", "Network", "internet block app cut off reddit manga", TAB_FIREWALL},
-                {"Apps that skip the VPN", "Network", "bypass android auto exclude vpn", TAB_BYPASS},
+                {"Tunneling", "Network", "bypass skip vpn apps websites router home network android auto exclude split tunnel", TAB_TUNNEL},
                 {"Wi-Fi rules", "Network › Provider & Private DNS", "wifi ssid home network rule", TAB_PDNS},
                 {"NextDNS account", "Network › Provider & Private DNS", "nextdns api key profile stats", TAB_NEXTDNS},
                 {"Quick settings tile", "Network › Provider & Private DNS", "tile notification shade", TAB_PDNS},
@@ -1615,7 +1615,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             cc.addView(Ui.text(this, "Apps (VPN)", 13, p.sub));
             cc.addView(new org.grove.guard.ui.FlowView(this, "Apps", "Internet",
                     new org.grove.guard.ui.FlowView.Lane("Through VPN", run ? (nb > 0 ? "All but " + nb + (nb == 1 ? " app" : " apps") : "All apps") : "VPN off", run).live(),
-                    new org.grove.guard.ui.FlowView.Lane(run ? "Bypass" : "No VPN", run ? (nb == 0 ? "No apps" : nb + (nb == 1 ? " app" : " apps") + " · not counted") : "All apps", !run || nb > 0).icons(run ? bicons : null)));
+                    new org.grove.guard.ui.FlowView.Lane(run ? "Tunneling" : "No VPN", run ? (nb == 0 ? "No apps" : nb + (nb == 1 ? " app" : " apps") + " · not counted") : "All apps", !run || nb > 0).icons(run ? bicons : null)));
             org.grove.guard.fw.warp.WireGuard wq = org.grove.guard.fw.Dns.warp();
             TextView l3 = Ui.text(this, wq != null && wq.connected() ? "Everything else goes through Cloudflare " + (org.grove.guard.fw.warp.Warp.plus(this) ? "WARP+" : "WARP") + "."
                     : "Only lookups pass through the VPN; the rest of your traffic goes straight to the internet.", 12.5f, p.sub);

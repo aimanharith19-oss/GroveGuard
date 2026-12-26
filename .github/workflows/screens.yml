@@ -6,7 +6,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: git fetch --depth 60 origin main && git show 71c3baea11f16e670e9768432fbeac3760891fd6:apk/Bastion-4.0.3.apk > old.apk || rm -f old.apk
+      - run: git fetch --depth 60 origin main && git show ce67e122904dbad5c5dcd0711b4bfd450581757f:apk/Bastion-4.0.5.apk > old.apk || rm -f old.apk
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

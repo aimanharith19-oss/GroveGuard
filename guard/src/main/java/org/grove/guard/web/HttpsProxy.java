@@ -121,7 +121,8 @@ public final class HttpsProxy {
             String hp = h.target; int colon = hp.lastIndexOf(':');
             String host = (colon > 0 ? hp.substring(0, colon) : hp).toLowerCase(Locale.ROOT).replace("[", "").replace("]", "");
             int port = colon > 0 ? Integer.parseInt(hp.substring(colon + 1)) : 443;
-            if (WebFilter.decideDns(c, host).block) { // blocked: answer at once instead of failing a lookup (apps retry these constantly)
+            boolean around = org.grove.guard.fw.Tunnel.skips(c, host); // your router, or a site you let go around the VPN: untouched
+            if (!around && WebFilter.decideDns(c, host).block) { // blocked: answer at once instead of failing a lookup (apps retry these constantly)
                 blocked.incrementAndGet();
                 out.write("HTTP/1.1 403 Blocked by Bastion\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes("US-ASCII"));
                 out.flush();
@@ -129,9 +130,9 @@ public final class HttpsProxy {
             }
             String ua = h.get("user-agent");
             boolean ipLiteral = host.matches("[0-9.]+") || host.contains(":"); // certificates can't be made for bare IPs: tunnel those
-            boolean mitm = !ipLiteral && port == 443 && ua != null && ua.contains("Mozilla/") && !skip(host) && !distrusts(ua);
+            boolean mitm = !around && !ipLiteral && port == 443 && ua != null && ua.contains("Mozilla/") && !skip(host) && !distrusts(ua);
             if (!mitm) {
-                try { up = connect(host, port); }
+                try { up = connect(host, port, around); }
                 catch (IOException e) {
                     org.grove.guard.Io.fail(e);
                     out.write("HTTP/1.1 502 Site not reachable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes("US-ASCII"));
@@ -329,14 +330,16 @@ public final class HttpsProxy {
     private static void plain(Context c, Socket cl, Head h) throws Exception {
         URI u = new URI(h.target);
         String host = u.getHost();
-        if (host == null) return;
+        if (host == null) { unreachable(cl.getOutputStream(), String.valueOf(u.getRawAuthority()), isPage(h), false); return; }
+        host = host.replace("[", "").replace("]", "");
+        boolean around = org.grove.guard.fw.Tunnel.skips(c, host);
         int port = u.getPort() > 0 ? u.getPort() : 80;
-        if (blockedReq(c, h, h.target, cl.getOutputStream())) return;
+        if (!around && blockedReq(c, h, h.target, cl.getOutputStream())) return;
         h.target = (u.getRawPath() == null || u.getRawPath().isEmpty() ? "/" : u.getRawPath()) + (u.getRawQuery() == null ? "" : "?" + u.getRawQuery());
         h.remove("proxy-connection");
         h.set("Connection", "close");
         Socket link;
-        try { link = connect(host, port); }
+        try { link = connect(host, port, around); }
         catch (IOException e) { org.grove.guard.Io.fail(e); unreachable(cl.getOutputStream(), host, isPage(h), false); return; }
         try (Socket up = link) {
             up.setSoTimeout(300_000);
@@ -562,7 +565,9 @@ public final class HttpsProxy {
     private static void close(ServerSocket s) { try { s.close(); } catch (IOException e) { org.grove.guard.Io.fail(e); } }
 
     /** Connects using a lookup through Bastion's filter (Bastion is outside its own VPN). */
-    private static Socket connect(String host, int port) throws IOException {
+    private static Socket connect(String host, int port) throws IOException { return connect(host, port, false); }
+
+    private static Socket connect(String host, int port, boolean around) throws IOException {
         IOException last = null;
         InetAddress[] all = org.grove.guard.fw.Dns.lookup(host, "Browser");
         java.util.Arrays.sort(all, new java.util.Comparator<InetAddress>() { // IPv4 first: many networks have no IPv6 route
@@ -570,7 +575,7 @@ public final class HttpsProxy {
         });
         for (InetAddress a : all) {
             Socket s = new Socket();
-            try { s.connect(new InetSocketAddress(a, port), 10_000); return s; } catch (IOException e) { last = e; close(s); }
+            try { if (around) org.grove.guard.fw.Dns.outside(s); s.connect(new InetSocketAddress(a, port), 10_000); return s; } catch (IOException e) { last = e; close(s); }
         }
         throw last != null ? last : new IOException("no address");
     }

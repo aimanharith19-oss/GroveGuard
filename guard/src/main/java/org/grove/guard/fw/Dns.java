@@ -126,7 +126,7 @@ public final class Dns {
      */
     public static java.net.InetAddress[] lookup(String host, String app) throws java.io.IOException {
         Service s = Service.instance;
-        if (s == null) return java.net.InetAddress.getAllByName(host);
+        if (s == null || Tunnel.isIp(host)) return java.net.InetAddress.getAllByName(host); // an address like 192.168.1.1 needs no lookup
         java.util.List<java.net.InetAddress> out = new java.util.ArrayList<>();
         for (int t : new int[]{1, 28}) {
             java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
@@ -142,6 +142,14 @@ public final class Dns {
         }
         if (out.isEmpty()) throw new java.net.UnknownHostException(host + " (blocked or not found)");
         return out.toArray(new java.net.InetAddress[0]);
+    }
+
+    /** Keeps one of Bastion's own connections out of the tunnel (for sites that go around it). */
+    public static void outside(java.net.Socket so) throws java.io.IOException {
+        Service s = Service.instance;
+        if (s == null || !s.warpMode) return; // the DNS filter alone carries no traffic
+        so.bind(new InetSocketAddress(0)); // makes the socket exist, so it can be marked
+        if (!s.protect(so)) org.grove.guard.Io.fail(new java.io.IOException("couldn't keep a connection out of the tunnel"));
     }
 
     /** WARP couldn't connect on this network: running the DNS filter alone until the network changes or you switch WARP again. */
@@ -214,6 +222,13 @@ public final class Dns {
     public static void setBypass(Context ctx, java.util.Set<String> pkgs) {
         final Context c = ctx.getApplicationContext();
         Prefs.set(c, BYPASS, pkgs);
+        changed(c);
+    }
+
+    /** What goes around the VPN changed: rebuild it in a second. */
+    static void changed(Context ctx) {
+        final Context c = ctx.getApplicationContext();
+        synchronized (Service.CACHE) { Service.CACHE.clear(); }
         App.MAIN.post(new Runnable() { @Override public void run() { restartSoon(c); } }); // the timer is only touched on the main thread
     }
 
@@ -492,20 +507,24 @@ public final class Dns {
                         if (err == null) restart(ac0); else Events.add(Events.ERROR, "WARP couldn't start", err);
                     } });
                 }
+                java.util.List<String> out = warpMode ? Tunnel.outside(this, profile != null) : new java.util.ArrayList<String>(); // sites and the home network that go around the tunnel
+                if (profile != null) out.removeAll(profile.allowed); // a range the profile asks for by name goes through it
+                lanWas = Tunnel.lan(this);
                 if (warpMode && profile != null) { // your own WireGuard tunnel: its addresses and routes; lookups still filtered here
                     boolean v6ok = false;
                     for (String a : profile.addresses) { String[] ap = a.split("/"); try { b.addAddress(ap[0], ap.length > 1 ? Integer.parseInt(ap[1]) : (ap[0].contains(":") ? 128 : 32)); if (ap[0].contains(":")) v6ok = true; } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } }
-                    if (profile.allowed.isEmpty()) b.addRoute("0.0.0.0", 0);
-                    for (String r : profile.allowed) { String[] rp = r.split("/"); try { if (rp[0].contains(":") && !v6ok) continue; b.addRoute(rp[0], rp.length > 1 ? Integer.parseInt(rp[1]) : (rp[0].contains(":") ? 128 : 32)); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } }
+                    if (profile.allowed.isEmpty()) route(b, "0.0.0.0/0", out);
+                    for (String r : profile.allowed) { String[] rp = r.split("/"); try { if (rp[0].contains(":") && !v6ok) continue; route(b, rp.length > 1 ? r : r + (rp[0].contains(":") ? "/128" : "/32"), out); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } }
                     b.addDnsServer(V4_DNS);
-                    if (!profile.full()) { try { b.addAddress(V4_ADDR, 32); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } b.addRoute(V4_DNS, 32); } // split tunnel: lookups still come here
+                    if (!profile.full()) try { b.addAddress(V4_ADDR, 32); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
+                    b.addRoute(V4_DNS, 32); // lookups always come here
                     b.setMtu(profile.mtu);
                 } else if (warpMode) { // everything goes through Bastion: lookups are filtered here, the rest is sent through Cloudflare WARP
                     b.addAddress(org.grove.guard.fw.warp.Warp.v4(this), 32);
-                    b.addRoute("0.0.0.0", 0);
-                    b.addDnsServer(V4_DNS);
+                    route(b, "0.0.0.0/0", out);
+                    b.addDnsServer(V4_DNS); b.addRoute(V4_DNS, 32); // lookups always come here, even with 10.x left out
                     String v6 = org.grove.guard.fw.warp.Warp.v6(this);
-                    if (v6 != null) try { b.addAddress(v6, 128); b.addRoute("::", 0); b.addDnsServer(V6_DNS); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
+                    if (v6 != null) try { b.addAddress(v6, 128); route(b, "::/0", out); b.addDnsServer(V6_DNS); b.addRoute(V6_DNS, 128); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                     b.setMtu(1280);
                 } else {
                     b.addAddress(V4_ADDR, 32);
@@ -525,7 +544,7 @@ public final class Dns {
                 if (Build.VERSION.SDK_INT >= 29) b.setMetered(false);
                 if (Build.VERSION.SDK_INT >= 29 && org.grove.guard.web.HttpsProxy.enabled(this)) { // HTTPS filtering: browsers send web requests through Bastion's local proxy
                     int port = org.grove.guard.web.HttpsProxy.start(getApplicationContext());
-                    if (port > 0) b.setHttpProxy(android.net.ProxyInfo.buildDirectProxy("127.0.0.1", port));
+                    if (port > 0) b.setHttpProxy(android.net.ProxyInfo.buildDirectProxy("127.0.0.1", port, Tunnel.noProxy(this)));
                 }
                 tun = b.establish();
                 if (tun == null) { Events.add(Events.ERROR, "DNS filter couldn't start", "Allow Bastion's VPN connection and try again."); stopSelf(); return; }
@@ -553,6 +572,22 @@ public final class Dns {
                 getContentResolver().registerContentObserver(Settings.Global.getUriFor("private_dns_specifier"), false, pdnsWatch);
             } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         }
+
+        /** Sends a range through the tunnel, minus what goes around it. */
+        private static void route(Builder b, String r, java.util.List<String> out) throws Exception {
+            boolean v6 = r.contains(":");
+            if (Build.VERSION.SDK_INT >= 33) {
+                String[] p = r.split("/");
+                b.addRoute(p[0], Integer.parseInt(p[1]));
+                for (String o : out) if (o.contains(":") == v6) {
+                    Object[] x = Tunnel.range(o);
+                    if (x != null) b.excludeRoute(new android.net.IpPrefix(InetAddress.getByAddress((byte[]) x[0]), (Integer) x[1]));
+                }
+            } else for (String w : Tunnel.without(r, out)) { String[] p = w.split("/"); b.addRoute(p[0], Integer.parseInt(p[1])); }
+        }
+
+        /** The Wi-Fi's ranges when the tunnel was built. */
+        private java.util.List<String> lanWas = new java.util.ArrayList<>();
 
         private android.database.ContentObserver pdnsWatch;
 
@@ -614,6 +649,7 @@ public final class Dns {
                     if (org.grove.guard.fw.warp.Warp.on(Service.this) || org.grove.guard.fw.warp.Profiles.activeName(Service.this) != null) { rebuild(); return; }
                 }
                 try { setUnderlyingNetworks(n == null ? null : new android.net.Network[]{n}); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } // tells Android which network the VPN rides on
+                if (warpMode && profile != null && n != null && !Tunnel.lan(Service.this).equals(lanWas)) { rebuild(); return; } // another home network to leave out
                 org.grove.guard.fw.warp.WireGuard w = wg;
                 if (w != null && n != null) { // a new socket and a handshake: never on the main thread
                     android.util.Log.i("GroveWARP", "network changed: reconnecting");
@@ -783,6 +819,7 @@ public final class Dns {
                 // 1. ask your DNS provider first (its own blocking applies), 2. then Bastion's filter checks the
                 //    name and every name the answer points to (trackers hidden behind a CNAME)
                 queries.incrementAndGet(); lastQuery = System.currentTimeMillis();
+                if (Tunnel.skips(this, host)) return around(q, host, type, app);
                 WebFilter.Verdict v = WebFilter.decideDns(this, host);
                 byte[] up = null;
                 if (!v.block) { // blocked names never go out: no radio wake-up, no data, for every ad request apps repeat
@@ -806,6 +843,39 @@ public final class Dns {
                 if (blocked) blockedTotal.incrementAndGet();
                 add(this, new Entry(System.currentTimeMillis(), host, type, app, blocked, why));
                 return answer;
+        }
+
+        /** A site that goes around the VPN: asked from the network's own DNS (a router's name is only known there), never blocked. */
+        private byte[] around(byte[] q, String host, String type, String app) {
+            byte[] a = networkLookup(q);
+            if (a == null && !Tunnel.localName(host)) a = forward(q); // local names never leave the house
+            if (a != null && Tunnel.met(this, host, parse(a).addrs) && warpMode) Dns.changed(this); // new addresses: the tunnel must leave them out too
+            org.grove.guard.Stats.dns(this, false, null);
+            add(this, new Entry(System.currentTimeMillis(), host, type, app, false, "tunneling"));
+            return a != null ? a : failAnswer(q);
+        }
+
+        /** Asks the DNS servers of the Wi-Fi or mobile network directly. Null = no answer. */
+        private byte[] networkLookup(byte[] q) {
+            android.net.Network n = underlying();
+            android.net.LinkProperties lp = n == null ? null : getSystemService(ConnectivityManager.class).getLinkProperties(n);
+            if (lp == null) return null;
+            for (InetAddress server : lp.getDnsServers()) {
+                try (java.net.DatagramSocket s = new java.net.DatagramSocket()) {
+                    protect(s);
+                    n.bindSocket(s);
+                    s.setSoTimeout(2000);
+                    s.connect(server, 53); // only this server may answer
+                    s.send(new java.net.DatagramPacket(q, q.length));
+                    java.net.DatagramPacket r = new java.net.DatagramPacket(new byte[4096], 4096);
+                    long end = android.os.SystemClock.elapsedRealtime() + 2000;
+                    while (android.os.SystemClock.elapsedRealtime() < end) {
+                        s.receive(r);
+                        if (r.getLength() >= 12 && r.getData()[0] == q[0] && r.getData()[1] == q[1]) return java.util.Arrays.copyOf(r.getData(), r.getLength());
+                    }
+                } catch (java.io.IOException e) { org.grove.guard.Io.fail(e); } // the next server may answer
+            }
+            return null;
         }
 
         /** The asked name and record type, or null. */

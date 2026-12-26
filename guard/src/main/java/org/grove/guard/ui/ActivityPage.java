@@ -251,13 +251,16 @@ public class ActivityPage {
 
     private void siteMenu(final Row r) {
         final String host = r.title;
-        final boolean b = WebFilter.myBlock(a).contains(host), al = WebFilter.myAllow(a).contains(host);
-        String[] items = {b ? "Stop blocking " + host : "Always block " + host, al ? "Stop allowing " + host : "Always allow " + host, "Copy address"};
+        final boolean b = WebFilter.myBlock(a).contains(host), al = WebFilter.myAllow(a).contains(host), tn = org.grove.guard.fw.Tunnel.sites(a).contains(host);
+        String[] items = {b ? "Stop blocking " + host : "Always block " + host, al ? "Stop allowing " + host : "Always allow " + host, "Copy address", tn ? "Send " + host + " through the VPN again" : "Tunneling: let " + host + " skip the VPN"};
         Ui.dialog(a).setTitle(host).setItems(items, new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface d, int w) {
                 if (w == 0) WebFilter.setRule(a, host, b ? "none" : "block");
                 else if (w == 1) WebFilter.setRule(a, host, al ? "none" : "allow");
-                else {
+                else if (w == 3) {
+                    if (tn) org.grove.guard.fw.Tunnel.remove(a, host);
+                    else if (org.grove.guard.fw.Tunnel.add(a, host) == null) Ui.toast(a, "That isn't a website address");
+                } else {
                     ClipboardManager cm = a.getSystemService(ClipboardManager.class);
                     cm.setPrimaryClip(ClipData.newPlainText("address", r.visit != null && r.visit.url != null ? r.visit.url : host));
                     Ui.toast(a, "Copied");
