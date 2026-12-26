@@ -1,0 +1,38 @@
+runner address: 44.228.147.113
+account: 
+== WARP tunnel up, nothing added
+tunnel address: 172.16.0.2/32 
+ranges left out: 6
+  10.0.2.2 -> 10.0.2.2 dev wlan0 table wlan0_local src 10.0.2.16 uid 2000 
+  192.168.1.1 -> 192.168.1.1 via 10.0.2.2 dev wlan0 table wlan0 src 10.0.2.16 uid 2000 
+  104.26.12.205 -> 104.26.12.205 dev tun0 table tun0 src 172.16.0.2 uid 2000 
+  184.198.72.52 -> 184.198.72.52 dev tun0 table tun0 src 172.16.0.2 uid 2000 
+  1.1.1.1 -> 1.1.1.1 dev tun0 table tun0 src 172.16.0.2 uid 2000 
+router: ROUTER PAGE
+router via browser filter: ROUTER PAGE  (curl 0)
+my address: 104.28.201.156
+== WARP tunnel up, api.ipify.org + doubleclick.net added
+tunnel address: 172.16.0.2/32 
+ranges left out: 9
+  10.0.2.2 -> 10.0.2.2 dev wlan0 table wlan0_local src 10.0.2.16 uid 2000 
+  172.67.74.152 -> 172.67.74.152 via 10.0.2.2 dev wlan0 table wlan0 src 10.0.2.16 uid 2000 
+  184.198.72.52 -> 184.198.72.52 dev tun0 table tun0 src 172.16.0.2 uid 2000 
+  1.1.1.1 -> 1.1.1.1 dev tun0 table tun0 src 172.16.0.2 uid 2000 
+site going around: 44.228.147.113
+blocked name, now allowed: PING doubleclick.net (142.251.34.206) 56(84) bytes of data.
+router: ROUTER PAGE
+warp log:
+
+I GroveWARP: account: ok
+I GroveWARP: WARP started
+I GroveWARP: Connected via 162.159.192.1:2408
+I GroveWARP: DNS over WARP ok via 1.1.1.3
+I GroveWARP: WARP started
+I GroveWARP: Connected via 162.159.192.1:2408
+I GroveWARP: DNS over WARP ok via 1.1.1.3
+I GroveWARP: WARP started
+I GroveWARP: Connected via 162.159.192.1:2408
+I GroveWARP: WARP started
+I GroveWARP: Connected via 162.159.192.1:2408
+failures:
+crashes: 0
