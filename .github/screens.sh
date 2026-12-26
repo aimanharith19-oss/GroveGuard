@@ -2,7 +2,7 @@
 A=org.grove.guard/.MainActivity
 P=/data/data/org.grove.guard/shared_prefs/guard.xml
 adb root; sleep 5; adb wait-for-device
-mkdir -p rt && echo "ROUTER PAGE" > rt/index.html; sudo setsid nohup python3 -m http.server 80 --directory rt </dev/null >/dev/null 2>&1 & ; sleep 2
+mkdir -p rt && echo "ROUTER PAGE" > rt/index.html; sudo setsid nohup python3 -m http.server 80 --directory rt </dev/null >/dev/null 2>&1 & sleep 2
 UA="Mozilla/5.0 Chrome/130 Mobile"
 say() { echo "$*" >> lists.txt; }
 web() { timeout 25 adb shell "(printf 'GET / HTTP/1.0\r\nHost: $1\r\n\r\n'; sleep 5) | timeout 15 nc -w 8 $1 80" 2>&1 | tail -1 | tr -d '\r' | cut -c1-80; }
