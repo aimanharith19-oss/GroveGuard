@@ -107,13 +107,12 @@ private fun InnerButton(button: DialogButton, modifier: Modifier = Modifier, pri
             hasLongPressed = false
         },
         modifier = modifier.fillMaxWidth(),
-        // Bastion: the main action filled, the rest outlined
+        // Bastion: the main action filled, the rest tonal
         shape = RoundedCornerShape(28.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            containerColor = if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
         ),
-        border = if (primary) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 11.dp),
         interactionSource = interactionSource, // Bind the interaction source
     ) {

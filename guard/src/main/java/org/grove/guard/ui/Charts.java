@@ -16,18 +16,40 @@ import android.view.View;
 
 import java.util.List;
 
-/** Charts in one colour: columns, ranked lines, and the route traffic takes. */
+/** Charts in the accent colour: columns, ranked lines, and the route traffic takes. */
 public final class Charts {
     private Charts() { }
 
-    /** Columns; the highest one is white, the rest grey. Labels under them. */
-    public static final class Bars extends View {
+    /** Grows a chart from nothing to full once, unless the same numbers were just shown (a page refresh shouldn't replay it). */
+    private abstract static class Growing extends View {
+        private static final java.util.HashSet<Integer> SHOWN = new java.util.HashSet<>();
+        float grow = 1;
+        private int key;
+        Growing(Context c) { super(c); }
+        void grows(int key) { this.key = key; if (!SHOWN.contains(key)) grow = 0; }
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (grow > 0) return;
+            if (SHOWN.size() > 60) SHOWN.clear();
+            SHOWN.add(key);
+            android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0.02f, 1);
+            a.setDuration(650); a.setStartDelay(80); a.setInterpolator(Ui.EMPHASIZED);
+            a.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+                @Override public void onAnimationUpdate(android.animation.ValueAnimator x) { grow = (float) x.getAnimatedValue(); invalidate(); }
+            });
+            a.start();
+        }
+    }
+
+    /** Round columns; the highest one in the accent colour, the rest softer. Labels under them. */
+    public static final class Bars extends Growing {
         private final long[] v; private final String[] axis; private final float d;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final TextPaint t = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         public Bars(Context c, long[] values, String[] axisLabels) {
             super(c); v = values; axis = axisLabels; d = c.getResources().getDisplayMetrics().density;
             t.setTextSize(11 * d); t.setColor(Ui.DIM);
             long sum = 0; for (long x : v) sum += x;
+            grows(java.util.Arrays.hashCode(v));
             setContentDescription("Chart of blocked lookups, " + sum + " in total");
         }
         @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), (int) (124 * d)); }
@@ -37,9 +59,10 @@ public final class Charts {
             for (int i = 0; i < v.length; i++) if (v[i] > 0 && v[i] >= max) { max = v[i]; maxI = i; }
             float bw = (w - gap * (v.length - 1)) / v.length;
             for (int i = 0; i < v.length; i++) {
-                float h = v[i] == 0 ? Math.max(1, d) : Math.max(3 * d, (base - top) * v[i] / max), x = i * (bw + gap);
-                p.setColor(i == maxI ? Ui.FG : v[i] == 0 ? Ui.LINE : Ui.FAINT);
-                cv.drawRect(x, base - h, x + bw, base, p);
+                float h = v[i] == 0 ? 3 * d : Math.max(6 * d, (base - top) * v[i] / max * grow), x = i * (bw + gap);
+                p.setColor(i == maxI ? Ui.ACC : v[i] == 0 ? Ui.HIGH : Ui.TONE);
+                float r = Math.min(Math.min(bw / 2, h / 2), 10 * d);
+                cv.drawRoundRect(x, base - h, x + bw, base, r, r, p);
             }
             for (int i = 0; i < axis.length; i++) {
                 float x = axis.length == 1 ? 0 : (w - t.measureText(axis[i])) * i / (axis.length - 1);
@@ -48,31 +71,34 @@ public final class Charts {
         }
     }
 
-    /** Ranked rows: icon, name, value, and a thin line under them as long as the value. */
-    public static final class Ranked extends View {
+    /** Ranked rows: icon, name, value, and a round bar under them as long as the value. */
+    public static final class Ranked extends Growing {
         public static final class Row { final Drawable icon; final String name, value; final float amount;
             public Row(Drawable icon, String name, float amount, String value) { this.icon = icon; this.name = name; this.amount = amount; this.value = value; } }
         private final List<Row> rows; private final float d;
-        private final Paint p = new Paint(); private final TextPaint t = new TextPaint(Paint.ANTI_ALIAS_FLAG), tv = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final TextPaint t = new TextPaint(Paint.ANTI_ALIAS_FLAG), tv = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         public Ranked(Context c, List<Row> rows) {
             super(c); this.rows = rows; d = c.getResources().getDisplayMetrics().density;
+            int key = 7; for (Row r : rows) key = key * 31 + (r.name + r.amount).hashCode();
+            grows(key);
             t.setTextSize(15 * d); t.setColor(Ui.FG); tv.setTextSize(14 * d); tv.setColor(Ui.DIM); tv.setTextAlign(Paint.Align.RIGHT);
         }
-        @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), (int) (rows.size() * 48 * d)); }
+        @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), (int) (rows.size() * 54 * d)); }
         @Override protected void onDraw(Canvas cv) {
             float w = getWidth(), max = 0.0001f, ic = 22 * d, tx = ic + 14 * d;
             for (Row r : rows) max = Math.max(max, r.amount);
             for (int i = 0; i < rows.size(); i++) {
                 Row r = rows.get(i);
-                float y = i * 48 * d, cy = y + 22 * d;
+                float y = i * 54 * d, cy = y + 22 * d;
                 if (r.icon != null) { r.icon.setBounds(0, (int) (cy - ic / 2), (int) ic, (int) (cy + ic / 2)); r.icon.draw(cv); }
                 float room = w - tx - tv.measureText(r.value) - 12 * d;
                 cv.drawText(TextUtils.ellipsize(r.name, t, room, TextUtils.TruncateAt.END).toString(), tx, cy + 5 * d, t);
                 cv.drawText(r.value, w, cy + 5 * d, tv);
-                p.setColor(Ui.LINE);
-                cv.drawRect(0, y + 44 * d, w, y + 45 * d, p);
-                p.setColor(i == 0 ? Ui.FG : Ui.DIM);
-                cv.drawRect(0, y + 43.5f * d, Math.max(4 * d, w * r.amount / max), y + 45.5f * d, p);
+                float b0 = y + 41 * d, b1 = y + 47 * d;
+                p.setColor(Ui.HIGH);
+                cv.drawRoundRect(0, b0, w, b1, 3 * d, 3 * d, p);
+                p.setColor(i == 0 ? Ui.ACC : Ui.mix(Ui.ACC, Ui.TONE, 0.5f));
+                cv.drawRoundRect(0, b0, Math.max(6 * d, w * r.amount / max * grow), b1, 3 * d, 3 * d, p);
             }
         }
     }
@@ -87,14 +113,14 @@ public final class Charts {
         }
         @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), (int) (66 * d)); }
         @Override protected void onDraw(Canvas cv) {
-            int k = names.length; float w = getWidth(), r = 5 * d, y = 12 * d;
-            p.setStyle(Paint.Style.FILL); p.setColor(Ui.FAINT);
-            cv.drawRect(r, y - d / 2, w - r, y + d / 2, p);
+            int k = names.length; float w = getWidth(), r = 7 * d, y = 12 * d;
+            p.setStyle(Paint.Style.FILL); p.setColor(Ui.TONE);
+            cv.drawRoundRect(r, y - 1.5f * d, w - r, y + 1.5f * d, 1.5f * d, 1.5f * d, p);
             for (int i = 0; i < k; i++) {
                 float f = i / (float) (k - 1), x = r + (w - 2 * r) * f;
-                p.setStyle(Paint.Style.FILL); p.setColor(on[i] ? Ui.FG : Ui.BG);
+                p.setStyle(Paint.Style.FILL); p.setColor(on[i] ? Ui.ACC : Ui.CARD);
                 cv.drawCircle(x, y, r, p);
-                if (!on[i]) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * d); p.setColor(Ui.FG); cv.drawCircle(x, y, r - 0.75f * d, p); }
+                if (!on[i]) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * d); p.setColor(Ui.FAINT); cv.drawCircle(x, y, r - 0.75f * d, p); }
                 Paint.Align al = i == 0 ? Paint.Align.LEFT : i == k - 1 ? Paint.Align.RIGHT : Paint.Align.CENTER;
                 t.setTextAlign(al); n.setTextAlign(al);
                 float tx = i == 0 ? 0 : i == k - 1 ? w : x;

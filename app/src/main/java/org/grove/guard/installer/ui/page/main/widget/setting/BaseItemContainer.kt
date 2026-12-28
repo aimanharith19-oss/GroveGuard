@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import org.grove.guard.look.hairline
 import androidx.compose.ui.Modifier
 
 @Composable
@@ -17,7 +16,7 @@ fun BaseItemContainer(modifier: Modifier = Modifier, content: @Composable () -> 
     val backgroundColor = MaterialTheme.colorScheme.surfaceBright
 
     Surface(
-        modifier = modifier.fillMaxWidth().hairline(MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier.fillMaxWidth(),
         color = backgroundColor,
         shape = baseShape,
     ) {

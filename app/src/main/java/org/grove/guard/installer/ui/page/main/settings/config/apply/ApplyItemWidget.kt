@@ -128,7 +128,6 @@ fun ApplyItemWidget(
         Switch(
             checked = isApplied,
             onCheckedChange = onToggle,
-            colors = org.grove.guard.look.Mono.switchColors(),
         )
     }
 }
@@ -173,7 +172,6 @@ fun UnknownScopeItemWidget(
         Switch(
             checked = isApplied,
             onCheckedChange = onToggle,
-            colors = org.grove.guard.look.Mono.switchColors(),
         )
     }
 }

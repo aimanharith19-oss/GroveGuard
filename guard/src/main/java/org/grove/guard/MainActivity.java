@@ -76,7 +76,8 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         content = new SwipeFrame(this);
         root.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         nav = Ui.row(this);
-        root.addView(nav, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 64)));
+        root.addView(nav, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 76)));
+        nav.setBackgroundColor(Ui.CARD);
         root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() { // the tabs step aside while the keyboard is open
             private int full;
             @Override public void onLayoutChange(View v, int l, int t, int r, int bt, int ol, int ot, int or, int ob) {
@@ -244,7 +245,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     private boolean pop() {
         int[] e = backStack.poll();
         if (e == null) return false;
-        tab = e[0]; restoreY = e[1];
+        tab = e[0]; restoreY = e[1]; wentBack = true;
         if (tab < TABS.length) navigating = true; // a main tab comes back exactly as it was
         show();
         return true;
@@ -313,34 +314,44 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
 
     // ---------------------------------------------------------------- the bars
 
+    private int navShown = -1;
+
     private void buildNav() {
         final boolean sub = tab >= TAB_SETTINGS;
         if (!sub) mainTab = tab;
         top.removeAllViews();
         top.setPadding(Ui.dp(this, sub ? 10 : Ui.GUTTER), 0, Ui.dp(this, 10), 0);
         if (sub) top.addView(barButton(R.drawable.ic_back, "Back", new Runnable() { @Override public void run() { onBackPressed(); } }));
-        TextView t = Ui.title(this, sub ? "" : tab == 0 ? "Bastion" : TABS[tab], 30);
-        t.setLetterSpacing(-0.02f);
+        TextView t = Ui.title(this, sub ? "" : tab == 0 ? "Bastion" : TABS[tab], 28);
+        t.setTypeface(Ui.regular());
         t.setSingleLine();
         top.addView(t, Ui.lpW(1));
         if (tab != TAB_SETTINGS) top.addView(barButton(R.drawable.ic_settings, "Settings", new Runnable() { @Override public void run() { openTab(TAB_SETTINGS); } }));
         nav.removeAllViews();
         for (int i = 0; i < TABS.length; i++) {
             final int idx = i;
-            int c = i == mainTab ? Ui.FG : Ui.DIM;
+            final boolean on = i == mainTab;
             LinearLayout b = Ui.col(this);
             b.setGravity(Gravity.CENTER);
-            b.addView(Ui.icon(this, TAB_ICONS[i], c, 23));
-            TextView l = Ui.text(this, TABS[i], 11, c);
-            if (i == mainTab) l.setTypeface(Ui.semibold());
+            FrameLayout ic = new FrameLayout(this);
+            View pill = new View(this); // Material's marker behind the open tab's icon
+            pill.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Ui.PRESS), Ui.round(on ? Ui.TONE : 0, Ui.dp(this, 16)), Ui.round(0xFFFFFFFF, Ui.dp(this, 16))));
+            ic.addView(pill, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            ic.addView(Ui.icon(this, TAB_ICONS[i], on ? Ui.ON_TONE : Ui.DIM, 24), new FrameLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 24), Gravity.CENTER));
+            b.addView(ic, new LinearLayout.LayoutParams(Ui.dp(this, 60), Ui.dp(this, 32)));
+            if (on && navShown != mainTab) { // it opens out from the icon
+                if (navShown >= 0) { pill.setScaleX(0.4f); pill.setAlpha(0f); pill.animate().scaleX(1f).alpha(1f).setDuration(Ui.BOUNCY.ms).setInterpolator(Ui.BOUNCY).start(); }
+            }
+            TextView l = Ui.text(this, TABS[i], 12, on ? Ui.FG : Ui.DIM);
+            l.setTypeface(Ui.semibold());
             l.setPadding(0, Ui.dp(this, 4), 0, 0);
             l.setGravity(Gravity.CENTER_HORIZONTAL);
             b.addView(l);
-            b.setContentDescription(TABS[i] + (i == mainTab ? ", selected" : ""));
+            b.setContentDescription(TABS[i] + (on ? ", selected" : ""));
             b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openTab(idx); } });
-            Ui.press(b);
             nav.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
         }
+        navShown = mainTab;
     }
 
     /** An icon in the top bar. */
@@ -403,24 +414,48 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
 
     public void recreateTab() { show(); }
 
-    /** Pivot transition: the new page slides in from the swipe direction, its items feathering in. Only when the tab changed. */
+    /** Puts a page on screen. When it's another page, the old one slips away while the new one arrives. */
+    private void swap(View page) {
+        final View old = content.getChildCount() > 0 ? content.getChildAt(0) : null;
+        if (old == page) return;
+        content.removeAllViews();
+        if (page.getParent() != null) ((ViewGroup) page.getParent()).removeView(page); // still slipping away
+        if (old != null && shownTab != tab && shownTab >= 0 && old.isLaidOut()) {
+            final android.view.ViewGroupOverlay over = content.getOverlay();
+            over.add(old);
+            boolean tabs = tab < TABS.length && shownTab < TABS.length;
+            old.animate().alpha(0f).translationX(tabs ? 0 : -dir() * Ui.dp(this, 30)).setStartDelay(0).setDuration(90).setInterpolator(Ui.LEAVE).withLayer().withEndAction(new Runnable() {
+                @Override public void run() { // kept pages must be whole again the next time they're shown
+                    if (old.getParent() == content) return;
+                    over.remove(old);
+                    old.setAlpha(1f); old.setTranslationX(0);
+                }
+            }).start();
+        }
+        content.addView(page);
+    }
+
+    /** 1 = going deeper, -1 = going back. */
+    private int dir() { return tab < TABS.length ? -1 : shownTab < TABS.length || tab == shownTab || !wentBack ? 1 : -1; }
+    private boolean wentBack;
+
+    /** Material motion: main tabs fade through (the new one grows in slightly); deeper pages slide in from the right, and back out. */
     private void enter(View page, android.view.ViewGroup items) {
-        if (shownTab == tab) { page.setTranslationX(0); return; }
-        int dir = shownTab < 0 ? 1 : (tab == TAB_SETTINGS || tab > shownTab || (shownTab == TABS.length - 1 && tab == 0)) ? 1 : -1;
-        if (shownTab == 0 && tab == TABS.length - 1) dir = -1;
-        shownTab = tab;
-        page.setTranslationX(dir * Ui.dp(this, 72)); // the new page glides in on a spring from the side you're heading to
+        if (shownTab == tab) { page.setTranslationX(0); page.setAlpha(1f); page.setScaleX(1f); page.setScaleY(1f); return; }
+        boolean tabs = tab < TABS.length && shownTab < TABS.length;
+        int dir = dir();
+        shownTab = tab; wentBack = false;
         page.setAlpha(0f);
-        page.animate().translationX(0).setDuration(Ui.SPRING.ms).setInterpolator(Ui.SPRING).withLayer().start(); // one layer: no stutter
-        page.animate().alpha(1f).setDuration(160).start();
-        if (items != null) Ui.feather(items);
+        page.setTranslationX(tabs ? 0 : dir * Ui.dp(this, 36));
+        page.setScaleX(tabs ? 0.95f : 1f); page.setScaleY(tabs ? 0.95f : 1f);
+        page.animate().alpha(1f).translationX(0).scaleX(1f).scaleY(1f).setStartDelay(50).setDuration(340).setInterpolator(Ui.EMPHASIZED).withLayer().withEndAction(null).start(); // one layer: no stutter
     }
 
     void show() {
         buildNav();
         if (tab == TAB_FIREWALL) {
             if (firewallPage == null) firewallPage = new FirewallPage(this);
-            if (firewallPage.view().getParent() != content) { content.removeAllViews(); content.addView(firewallPage.view()); }
+            if (firewallPage.view().getParent() != content) { swap(firewallPage.view()); }
             enter(firewallPage.view(), null);
             firewallPage.refreshHeader();
             return;
@@ -449,8 +484,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             }
             if (page.getParent() != null) ((ViewGroup) page.getParent()).removeView(page);
             box.addView(page, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-            content.removeAllViews();
-            content.addView(box);
+            swap(box);
             enter(box, null);
             return;
         }
@@ -467,10 +501,9 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             }
             if (ready.getParent() != content) {
                 if (ready.getParent() != null) ((android.view.ViewGroup) ready.getParent()).removeView(ready);
-                content.removeAllViews();
-                content.addView(ready);
+                swap(ready);
                 enter(ready, nav ? null : (android.view.ViewGroup) ready.getChildAt(0));
-            } else if (content.getChildCount() > 1) { content.removeAllViews(); content.addView(ready); }
+            } else if (content.getChildCount() > 1) { swap(ready); }
             restoreY = -1;
             App.MAIN.removeCallbacks(prebuild);
             App.MAIN.postDelayed(prebuild, 1200);
@@ -514,8 +547,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 while (tmp.getChildCount() > 0) { View v = tmp.getChildAt(0); tmp.removeViewAt(0); col.addView(v, at++); }
             } else { col.addView(pageHeader(this, "Settings", "")); buildSettingsSearch(col); }
         }
-        content.removeAllViews();
-        content.addView(sv);
+        swap(sv);
         enter(sv, col);
         keepY(sv, keepScroll);
     }
@@ -650,8 +682,10 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     /** One number with a line under it; put three in a row. */
     private View figure(String big, String small) {
         LinearLayout c = Ui.col(this);
-        TextView b = Ui.text(this, big, 26, p.text);
-        b.setTypeface(Ui.thin()); b.setMaxLines(1); b.setLetterSpacing(-0.02f);
+        c.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 20)));
+        c.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12));
+        TextView b = Ui.text(this, big, 24, p.primary);
+        b.setTypeface(Ui.semibold()); b.setMaxLines(1);
         c.addView(b);
         c.addView(Ui.text(this, small, 12.5f, p.sub));
         c.setLayoutParams(Ui.lpW(1));
@@ -660,8 +694,13 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
 
     private LinearLayout figures(View... v) {
         LinearLayout r = Ui.row(this);
-        r.setPadding(Ui.dp(this, Ui.GUTTER), Ui.dp(this, 8), Ui.dp(this, Ui.GUTTER), Ui.dp(this, 8));
-        for (View x : v) r.addView(x);
+        r.setGravity(Gravity.FILL_VERTICAL);
+        r.setPadding(Ui.dp(this, 16), Ui.dp(this, 4), Ui.dp(this, 16), Ui.dp(this, 4));
+        for (View x : v) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
+            lp.leftMargin = r.getChildCount() == 0 ? 0 : Ui.dp(this, 8);
+            r.addView(x, lp);
+        }
         return r;
     }
 

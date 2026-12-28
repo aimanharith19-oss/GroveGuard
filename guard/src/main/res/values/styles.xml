@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Black from the first frame; Ui.apply switches to white when that theme is chosen. -->
+    <!-- The first frame uses the wallpaper's page colour; Ui.apply sets the rest. -->
     <style name="App" parent="android:Theme.DeviceDefault.NoActionBar">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
-        <item name="android:colorPrimary">#FFFFFF</item>
-        <item name="android:colorAccent">#808080</item>
+        <item name="android:colorPrimary">@color/accent</item>
+        <item name="android:colorAccent">@color/accent</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLightStatusBar">@bool/light</item>
+        <item name="android:windowLightNavigationBar">@bool/light</item>
         <item name="android:fontFamily">sans-serif</item>
     </style>
     <!-- Install and link checks: a pop-up over whatever is open. -->
@@ -20,14 +20,14 @@
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">true</item>
-        <item name="android:colorAccent">#808080</item>
+        <item name="android:colorAccent">@color/accent</item>
         <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
     </style>
-    <style name="DialogBlack" parent="android:Theme.DeviceDefault.Dialog.Alert">
-        <item name="android:colorAccent">#FFFFFF</item>
+    <style name="DialogDark" parent="android:Theme.DeviceDefault.Dialog.Alert">
+        <item name="android:colorAccent">@color/accent_dark</item>
     </style>
-    <style name="DialogWhite" parent="android:Theme.DeviceDefault.Light.Dialog.Alert">
-        <item name="android:colorAccent">#000000</item>
+    <style name="DialogLight" parent="android:Theme.DeviceDefault.Light.Dialog.Alert">
+        <item name="android:colorAccent">@color/accent_light</item>
     </style>
     <style name="DialogClose">
         <item name="android:windowEnterAnimation">@null</item>

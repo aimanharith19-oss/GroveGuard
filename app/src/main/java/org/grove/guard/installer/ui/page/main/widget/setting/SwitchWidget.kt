@@ -98,7 +98,6 @@ fun SwitchWidget(
             enabled = enabled,
             checked = checked,
             interactionSource = interactionSource,
-            colors = org.grove.guard.look.Mono.switchColors(),
             // Use the switch's own touch handling when the left and trailing areas are separate.
             onCheckedChange = if (separateClickAreas) handleCheckedChange else null,
         )

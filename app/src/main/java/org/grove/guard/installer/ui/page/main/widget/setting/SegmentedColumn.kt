@@ -183,8 +183,8 @@ fun SegmentedColumn(
             Text(
                 text = title.lowercase().replaceFirstChar { it.titlecase() }, // Bastion's section style
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(start = 4.dp, top = PADDING_VERTICAL.dp, bottom = 8.dp),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 12.dp, top = PADDING_VERTICAL.dp, bottom = 8.dp),
             )
         }
 

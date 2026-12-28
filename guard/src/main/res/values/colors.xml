@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="icon_bg">#000000</color>
-    <color name="bg">#000000</color>
+    <color name="bg">#EDEDF4</color>
+    <color name="accent_light">#415F91</color>
+    <color name="accent_dark">#AAC7FF</color>
+    <color name="accent">@color/accent_light</color>
+    <bool name="light">true</bool>
 </resources>

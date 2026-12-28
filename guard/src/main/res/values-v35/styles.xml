@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Black from the first frame; Ui.apply switches to white when that theme is chosen. -->
+    <!-- The first frame uses the wallpaper's page colour; Ui.apply sets the rest. -->
     <style name="App" parent="android:Theme.DeviceDefault.NoActionBar">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
-        <item name="android:colorPrimary">#FFFFFF</item>
-        <item name="android:colorAccent">#808080</item>
+        <item name="android:colorPrimary">@color/accent</item>
+        <item name="android:colorAccent">@color/accent</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLightStatusBar">@bool/light</item>
+        <item name="android:windowLightNavigationBar">@bool/light</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
     </style>
@@ -21,7 +21,7 @@
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">true</item>
-        <item name="android:colorAccent">#808080</item>
+        <item name="android:colorAccent">@color/accent</item>
         <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
         <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
     </style>

@@ -11,7 +11,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.view.View;
 
-/** One very large number over a full-width line filled to its value (security score, battery share). */
+/** One very large number over a thick rounded bar filled to its value (security score, battery share). */
 public class Score extends View {
     private final Paint num = new Paint(Paint.ANTI_ALIAS_FLAG), small = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint();
     private final float d;
@@ -25,13 +25,13 @@ public class Score extends View {
         super(c);
         this.unit = unit;
         d = c.getResources().getDisplayMetrics().density;
-        num.setTypeface(Ui.thin()); num.setTextSize(104 * d); num.setColor(Ui.FG); num.setLetterSpacing(-0.05f);
+        num.setTypeface(Ui.semibold()); num.setTextSize(88 * d); num.setColor(Ui.ACC); num.setLetterSpacing(-0.04f);
         small.setTextSize(15 * d); small.setColor(Ui.DIM);
     }
 
     /** -1 = not known yet. */
     public void set(int v, boolean danger) {
-        num.setColor(danger ? Ui.RED : Ui.FG);
+        num.setColor(danger ? Ui.RED : Ui.ACC);
         value = v;
         setContentDescription(v < 0 ? "Checking" : v + " " + unit);
         if (v < 0 || v == last) { shown = Math.max(0, v); invalidate(); return; }
@@ -45,18 +45,23 @@ public class Score extends View {
         va.start();
     }
 
-    @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), (int) (118 * d)); }
+    @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), (int) (108 * d)); }
 
     @Override protected void onDraw(Canvas c) {
-        float base = 90 * d, h = Math.max(1, d);
+        float base = 70 * d;
         String s = value < 0 ? "\u2013" : String.valueOf(Math.round(shown));
         num.getTextBounds(s, 0, 1, box);
         c.drawText(s, -box.left, base, num); // the digit itself starts at the edge
         if (value >= 0) c.drawText(unit, num.measureText(s) + 6 * d, base, small);
-        float y = getHeight() - 4 * d;
-        line.setColor(Ui.LINE);
-        c.drawRect(0, y, getWidth(), y + h, line);
+        float r = 6 * d, y = getHeight() - r, w = getWidth(), x = w * Math.min(100, Math.max(0, shown)) / 100f; // Material's progress bar: two parts with a gap, a dot at the end
+        line.setAntiAlias(true);
+        if (x < w - 14 * d) {
+            line.setColor(Ui.TONE);
+            c.drawRoundRect(x > 0 ? x + 4 * d : 0, y - r, w, y + r, r, r, line);
+            line.setColor(num.getColor());
+            c.drawCircle(w - r, y, 2 * d, line);
+        }
         line.setColor(num.getColor());
-        c.drawRect(0, y - h / 2, getWidth() * Math.min(100, shown) / 100f, y + h * 1.5f, line);
+        if (x > 0) c.drawRoundRect(0, y - r, Math.max(2 * r, x), y + r, r, r, line);
     }
 }

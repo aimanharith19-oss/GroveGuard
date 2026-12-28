@@ -104,10 +104,12 @@ fun InstallerTheme(
     }
 
     val appContext = androidx.compose.ui.platform.LocalContext.current
-    val isDark = org.grove.guard.look.Mono.isDark(appContext, isSystemInDarkTheme())
+    val isDark = org.grove.guard.look.Look.isDark(appContext, isSystemInDarkTheme())
 
-    // Bastion: one black-and-white scheme instead of a generated palette
-    val colorScheme = remember(isDark) { org.grove.guard.look.Mono.scheme(isDark) }
+    // Bastion: the wallpaper's colours, in the theme chosen in its settings
+    val colorScheme = remember(isDark, org.grove.guard.look.Look.mode(appContext), androidx.compose.ui.platform.LocalConfiguration.current) {
+        org.grove.guard.look.Look.scheme(appContext, isDark)
+    }
 
     // 2. Wrap it with smooth transitions
     val animatedColorScheme = colorScheme.animateAsState()
@@ -179,9 +181,9 @@ fun InstallerMaterialExpressiveTheme(
     // Applies Material 3 Expressive defaults including the expressive MotionScheme
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
-        motionScheme = MotionScheme.standard(),
+        motionScheme = MotionScheme.expressive(),
         typography = Typography,
-        shapes = org.grove.guard.look.Mono.shapes,
+        shapes = org.grove.guard.look.Look.shapes,
         content = content,
     )
 }

@@ -243,7 +243,7 @@ private fun StatCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -302,7 +302,7 @@ private fun InstallerStatusCard(
     ElevatedCard(
         onClick = onClick,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = containerColor,
         ),
         elevation = if (useBlur) {
             CardDefaults.elevatedCardElevation(
@@ -328,7 +328,7 @@ private fun InstallerStatusCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(

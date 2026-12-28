@@ -58,10 +58,10 @@ public class SettingsPage {
         col.addView(pr);
 
         col.addView(Ui.section(a, "Theme"));
-        LinearLayout modes = Ui.row(a);
+        LinearLayout modes = new MainActivity.FlowLayout(a);
         modes.setPadding(Ui.dp(a, Ui.GUTTER), 0, Ui.dp(a, Ui.GUTTER), 0);
-        final String[] themeNames = {"Black", "White", "Follow phone"};
-        final int[] themeIds = {1, 2, 0};
+        final String[] themeNames = {"Follow phone", "Light", "Dark", "Black"};
+        final int[] themeIds = {0, 2, 1, 3};
         int curTheme = Ui.themeMode(a);
         for (int i = 0; i < themeNames.length; i++) {
             final int id = themeIds[i];
@@ -70,6 +70,7 @@ public class SettingsPage {
             }));
         }
         col.addView(modes);
+        col.addView(Ui.note(a, android.os.Build.VERSION.SDK_INT >= 31 ? "Colours come from your wallpaper." : "Wallpaper colours need Android 12 or newer."));
 
         // ---------------- Shizuku
         col.addView(Ui.section(a, "Shizuku"));

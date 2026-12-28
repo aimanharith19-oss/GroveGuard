@@ -76,7 +76,6 @@ fun MasterSwitch(
             modifier = Modifier.clearAndSetSemantics {},
             checked = checked,
             onCheckedChange = null,
-            colors = org.grove.guard.look.Mono.switchColors(),
         )
     }
 }

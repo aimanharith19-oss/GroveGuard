@@ -9,7 +9,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -100,11 +99,16 @@ fun Material3SettingsCompactLayout(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
         topBar = {
-            GroveTopTabs(
+            InstallerTitle()
+        },
+        bottomBar = {
+            RowNavigation(
+                windowInsets = navigationWindowInsets,
                 tabs = tabs,
                 currentPage = mainPagerState.selectedPage,
                 onPageChanged = { mainPagerState.animateToPage(it) },
                 configCount = configCount,
+                isMedium = isMedium,
             )
         },
     ) { paddingValues ->
@@ -295,14 +299,9 @@ private fun Material3SettingsPagerContent(
     }
 }
 
-/** Bastion's header and top tabs (icon + label, accent underline), so the installer looks like the rest of the app. */
+/** The same large title as the rest of Bastion. */
 @Composable
-private fun GroveTopTabs(
-    tabs: List<NavigationTab>,
-    currentPage: Int,
-    onPageChanged: (Int) -> Unit,
-    configCount: Int,
-) {
+private fun InstallerTitle() {
     androidx.compose.foundation.layout.Column(
         Modifier
             .fillMaxWidth()
@@ -310,59 +309,15 @@ private fun GroveTopTabs(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
         Row(
-            Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 20.dp),
+            Modifier.fillMaxWidth().height(68.dp).padding(horizontal = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = androidx.compose.ui.res.painterResource(org.grove.guard.installer.R.drawable.ic_notification_logo),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp),
-            )
-            androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
             Text(
                 text = "App installer",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 20.sp),
+                style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onBackground,
             )
         }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(androidx.compose.foundation.rememberScrollState())
-                .padding(horizontal = 8.dp),
-        ) {
-            tabs.forEachIndexed { index, tab ->
-                val selected = index == currentPage
-                val color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant
-                val line by androidx.compose.animation.core.animateDpAsState(if (selected) 18.dp else 0.dp, label = "tabLine")
-                androidx.compose.foundation.layout.Column(
-                    Modifier
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
-                        .clickable { onPageChanged(index) }
-                        .padding(start = 12.dp, end = 12.dp, top = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    BadgedBox(badge = { ConfigBadge(showBadge = index == 1 && configCount > 1, configCount = configCount) }) {
-                        Text(
-                            text = tab.label,
-                            color = color,
-                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal),
-                            maxLines = 1,
-                        )
-                    }
-                    androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
-                    Box(
-                        Modifier
-                            .width(line)
-                            .height(3.dp)
-                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
-                            .background(MaterialTheme.colorScheme.primary),
-                    )
-                }
-            }
-        }
-        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
