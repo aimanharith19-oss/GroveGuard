@@ -370,7 +370,7 @@ public final class Ui {
     /** A card of rows. */
     public static LinearLayout card(Context c) {
         Group l = new Group(c);
-        l.setPadding(dp(c, SIDE), 0, dp(c, SIDE), 0);
+        l.setPadding(dp(c, SIDE), dp(c, 4), dp(c, SIDE), dp(c, 4)); // two cards in a row don't touch
         l.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return l;
     }

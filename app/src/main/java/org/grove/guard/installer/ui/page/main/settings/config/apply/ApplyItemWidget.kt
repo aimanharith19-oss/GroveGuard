@@ -127,6 +127,7 @@ fun ApplyItemWidget(
         // --- Switch ---
         Switch(
             checked = isApplied,
+            thumbContent = org.grove.guard.look.Look.tick(isApplied),
             onCheckedChange = onToggle,
         )
     }
@@ -171,6 +172,7 @@ fun UnknownScopeItemWidget(
 
         Switch(
             checked = isApplied,
+            thumbContent = org.grove.guard.look.Look.tick(isApplied),
             onCheckedChange = onToggle,
         )
     }

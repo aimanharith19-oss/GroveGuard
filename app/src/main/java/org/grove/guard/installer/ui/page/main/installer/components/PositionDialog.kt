@@ -91,7 +91,6 @@ fun PositionDialog(
                     color = containerColor,
                     tonalElevation = tonalElevation,
                     shadowElevation = 0.dp,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 ) {
                     Box(
                         modifier = Modifier

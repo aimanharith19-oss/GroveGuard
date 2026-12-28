@@ -6,13 +6,20 @@ package org.grove.guard.look
 
 import android.content.Context
 import android.os.Build
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
@@ -47,6 +54,11 @@ object Look {
         val page = if (black) Color.Black else if (dark) base.surface else base.surfaceContainer
         val card = if (black) lerp(Color.Black, base.surfaceContainer, 0.75f) else if (dark) base.surfaceContainer else base.surfaceBright
         return base.copy(background = page, surface = page, surfaceBright = card, surfaceContainer = card)
+    }
+
+    /** The tick on a switch that is on. */
+    fun tick(on: Boolean): (@Composable () -> Unit)? = if (!on) null else {
+        { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
     }
 
     val shapes = Shapes(

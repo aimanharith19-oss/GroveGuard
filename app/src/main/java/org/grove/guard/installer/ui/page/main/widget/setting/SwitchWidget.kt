@@ -97,6 +97,7 @@ fun SwitchWidget(
             modifier = Modifier.clearAndSetSemantics {},
             enabled = enabled,
             checked = checked,
+            thumbContent = org.grove.guard.look.Look.tick(checked),
             interactionSource = interactionSource,
             // Use the switch's own touch handling when the left and trailing areas are separate.
             onCheckedChange = if (separateClickAreas) handleCheckedChange else null,

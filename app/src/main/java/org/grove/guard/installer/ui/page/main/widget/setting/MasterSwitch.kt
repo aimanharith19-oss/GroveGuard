@@ -75,6 +75,7 @@ fun MasterSwitch(
         Switch(
             modifier = Modifier.clearAndSetSemantics {},
             checked = checked,
+            thumbContent = org.grove.guard.look.Look.tick(checked),
             onCheckedChange = null,
         )
     }

@@ -623,15 +623,25 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     }
 
     /** Home: today's blocks as one number and a chart; tap for every statistic. */
+    /** A card that is one big button. */
+    private View tile(View inside, View.OnClickListener l) {
+        LinearLayout r = new Ui.Row(this), card = Ui.card(this);
+        r.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 14));
+        r.addView(inside, Ui.lpW(1));
+        r.setForeground(Ui.ripple(this, 0));
+        r.setOnClickListener(l);
+        card.addView(r);
+        return card;
+    }
+
     private void homeToday(LinearLayout col) {
         final boolean dnsOn = org.grove.guard.fw.Dns.mode(this) == org.grove.guard.fw.Dns.FILTER;
         long[] d = Stats.dnsCounts(this), hr = Stats.hourly(this), two = new long[12];
         for (int i = 0; i < 24; i++) two[i / 2] += hr[i];
         col.addView(Ui.section(this, "Blocked today"));
         LinearLayout c = Ui.col(this);
-        c.setPadding(Ui.dp(this, Ui.GUTTER), 0, Ui.dp(this, Ui.GUTTER), Ui.dp(this, 8));
-        TextView n = Ui.text(this, NumberFormat.getInstance().format(d[1]), 48, p.text);
-        n.setTypeface(Ui.thin()); n.setLetterSpacing(-0.03f); n.setIncludeFontPadding(false);
+        TextView n = Ui.text(this, NumberFormat.getInstance().format(d[1]), 44, p.primary);
+        n.setTypeface(Ui.semibold()); n.setIncludeFontPadding(false);
         c.addView(n);
         TextView of = Ui.text(this, !dnsOn && d[0] == 0 ? "Turn on the DNS filter to start blocking" : "of " + NumberFormat.getInstance().format(d[0]) + " lookups", 14, p.sub);
         of.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 14));
@@ -639,9 +649,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         c.addView(new org.grove.guard.ui.Charts.Bars(this, two, new String[]{"12 am", "6 am", "12 pm", "6 pm", ""}));
         TextView more = Ui.title(this, "All statistics  \u203A", 14); more.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 6));
         c.addView(more);
-        c.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_STATS); } });
-        c.setForeground(Ui.ripple(this, 0));
-        col.addView(c);
+        col.addView(tile(c, new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_STATS); } }));
     }
 
     /** Home: the switches you use most. */
@@ -1633,7 +1641,6 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             String nf = NumberFormat.getInstance().format(dc[0]), nbk = NumberFormat.getInstance().format(dc[1]) + " blocked";
             col.addView(Ui.section(this, "Connection"));
             LinearLayout cc = Ui.col(this);
-            cc.setPadding(Ui.dp(this, Ui.GUTTER), 0, Ui.dp(this, Ui.GUTTER), 0);
             cc.addView(Ui.title(this, ds[0], 22));
             TextView l2 = Ui.text(this, ds[1], 14, byp ? p.danger : p.sub); l2.setPadding(0, 0, 0, Ui.dp(this, health == null ? 18 : 2)); cc.addView(l2);
             if (health != null) { TextView hv = Ui.text(this, (byp ? "✕ " : "● ") + health, 14, byp ? p.danger : p.primary); hv.setPadding(0, 0, 0, Ui.dp(this, 18)); cc.addView(hv); }
@@ -1658,9 +1665,8 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             org.grove.guard.fw.warp.WireGuard wq = org.grove.guard.fw.Dns.warp();
             TextView l3 = Ui.text(this, wq != null && wq.connected() ? "Everything else goes through Cloudflare " + (org.grove.guard.fw.warp.Warp.plus(this) ? "WARP+" : "WARP") + "."
                     : "Only lookups pass through the VPN; the rest of your traffic goes straight to the internet.", 12.5f, p.sub);
-            l3.setPadding(0, 0, 0, Ui.dp(this, 12)); cc.addView(l3);
-            cc.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openTab(1); } });
-            col.addView(cc);
+            cc.addView(l3);
+            col.addView(tile(cc, new View.OnClickListener() { @Override public void onClick(View v) { openTab(1); } }));
         }
 
         // everything else you can do from here

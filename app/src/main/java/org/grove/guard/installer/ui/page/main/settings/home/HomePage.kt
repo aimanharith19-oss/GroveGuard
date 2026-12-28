@@ -275,13 +275,13 @@ private fun InstallerStatusCard(
     val containerColor = if (displayAsActive) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
-        MaterialTheme.colorScheme.errorContainer
+        MaterialTheme.colorScheme.tertiaryContainer
     }
 
     val contentColor = if (displayAsActive) {
         MaterialTheme.colorScheme.onPrimaryContainer
     } else {
-        MaterialTheme.colorScheme.onErrorContainer
+        MaterialTheme.colorScheme.onTertiaryContainer
     }
 
     val icon = if (displayAsActive) Icons.TwoTone.TaskAlt else Icons.TwoTone.Warning
