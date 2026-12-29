@@ -10,8 +10,6 @@ import org.grove.guard.installer.core.reflection.ReflectionProvider
 import org.grove.guard.installer.data.engine.executor.appinstaller.DhizukuAppInstallerRepoImpl
 import org.grove.guard.installer.data.engine.executor.appinstaller.NoneAppInstallerRepoImpl
 import org.grove.guard.installer.data.engine.executor.appinstaller.ProcessAppInstallerRepoImpl
-import org.grove.guard.installer.data.engine.executor.appinstaller.ShizukuAppInstallerRepoImpl
-import org.grove.guard.installer.data.engine.executor.appinstaller.ShizukuNonAdbAppInstallerRepoImpl
 import org.grove.guard.installer.data.engine.executor.appinstaller.SystemAppInstallerRepoImpl
 import org.grove.guard.installer.data.engine.policy.PlatformInstallPolicyChecker
 import org.grove.guard.installer.domain.device.provider.DeviceCapabilityProvider
@@ -45,7 +43,7 @@ class AppInstallerRepositoryImpl(
     private val platformInstallPolicyChecker: PlatformInstallPolicyChecker,
     private val selfUpdateRecoveryRepository: SelfUpdateRecoveryRepository,
 ) : AppInstallerRepository {
-    override suspend fun resolveInstallerPackageName(config: ConfigModel): String? = executeWithRepo(config, resolveInstallRepo(config)) { repo ->
+    override suspend fun resolveInstallerPackageName(config: ConfigModel): String? = executeWithRepo(config) { repo ->
         repo.resolveInstallerPackageName(config)
     }
 
@@ -59,7 +57,7 @@ class AppInstallerRepositoryImpl(
         sharedUserIdExemption: List<String>,
         onProgress: suspend (InstallWriteProgress) -> Unit,
         onPhaseChanged: suspend (InstallPhase) -> Unit,
-    ) = executeWithRepo(config, resolveInstallRepo(config)) { repo ->
+    ) = executeWithRepo(config) { repo ->
         persistSelfUpdatePostInstallState(config, entities, metadata)
 
         val requestedRespectPlatformInstallPolicy =
@@ -149,7 +147,6 @@ class AppInstallerRepositoryImpl(
 
     private fun canCheckPlatformInstallPolicy(config: ConfigModel): Boolean = when (config.authorizer) {
         Authorizer.Root,
-        Authorizer.Shizuku,
         Authorizer.Customize,
         -> true
 
@@ -188,13 +185,6 @@ class AppInstallerRepositoryImpl(
             return action(repo)
         } catch (e: IllegalStateException) {
             throw when (repo) {
-                is ShizukuAppInstallerRepoImpl if e.message?.contains("binder haven't been received") == true ->
-                    PrivilegedException(
-                        errorType = PrivilegedErrorType.SHIZUKU_NOT_WORK,
-                        message = "Shizuku service connection lost during operation.",
-                        cause = e,
-                    )
-
                 is DhizukuAppInstallerRepoImpl if e.message?.contains("KoinApplication has not been started") == true ->
                     PrivilegedException(
                         errorType = PrivilegedErrorType.DHIZUKU_NOT_WORK,
@@ -236,18 +226,7 @@ class AppInstallerRepositoryImpl(
         appSettingsRepo,
     )
 
-    // Keep the experiment scoped to installation; uninstall and external approvals use resolveRepo.
-    private suspend fun resolveInstallRepo(config: ConfigModel): AppInstallerRepository = if (config.authorizer == Authorizer.Shizuku &&
-        appSettingsRepo.getBoolean(BooleanSetting.LabShizukuNonAdbInstall, false).first()
-    ) {
-        ShizukuNonAdbAppInstallerRepoImpl(context, reflect, deviceCapabilityProvider, postInstallTaskProvider, appSettingsRepo)
-    } else {
-        resolveRepo(config)
-    }
-
     private fun resolveRepo(config: ConfigModel) = when (config.authorizer) {
-        Authorizer.Shizuku -> ShizukuAppInstallerRepoImpl(context, reflect, deviceCapabilityProvider, postInstallTaskProvider, appSettingsRepo)
-
         Authorizer.Dhizuku -> DhizukuAppInstallerRepoImpl(context, reflect, deviceCapabilityProvider, postInstallTaskProvider, appSettingsRepo)
 
         Authorizer.None -> {

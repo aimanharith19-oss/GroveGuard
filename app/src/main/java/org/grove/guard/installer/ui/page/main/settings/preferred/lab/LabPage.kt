@@ -49,7 +49,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.grove.guard.installer.R
 import org.grove.guard.installer.core.env.AppConfig
-import org.grove.guard.installer.domain.device.model.ShizukuMode
 import org.grove.guard.installer.domain.device.provider.DeviceCapabilityProvider
 import org.grove.guard.installer.domain.settings.model.config.Authorizer
 import org.grove.guard.installer.domain.settings.model.preferences.RootMode
@@ -82,38 +81,12 @@ fun LabPage(useBlur: Boolean, viewModel: LabSettingsViewModel = koinViewModel())
     val capabilityProvider = koinInject<DeviceCapabilityProvider>()
     val isSystemApp = capabilityProvider.isSystemApp
     val rootMode by capabilityProvider.rootModeFlow.collectAsStateWithLifecycle()
-    val shizukuMode by capabilityProvider.shizukuModeFlow.collectAsStateWithLifecycle()
-    val shizukuAuthorized by capabilityProvider.shizukuAuthorizedFlow.collectAsStateWithLifecycle()
     val dhizukuAvailable by capabilityProvider.dhizukuAvailableFlow.collectAsStateWithLifecycle()
     val dhizukuAuthorized by capabilityProvider.dhizukuAuthorizedFlow.collectAsStateWithLifecycle()
     val topAppBarState = rememberTopAppBarState()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topAppBarState)
     val showRootImplementationDialog = remember { mutableStateOf(false) }
     val showSmartAuthorizerSheet = remember { mutableStateOf(false) }
-    var showNonAdbConfirmation by rememberSaveable { mutableStateOf(false) }
-
-    if (showNonAdbConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showNonAdbConfirmation = false },
-            title = { Text(stringResource(R.string.lab_shizuku_non_adb_install)) },
-            text = {
-                Text(stringResource(R.string.lab_shizuku_non_adb_install_confirmation, context.packageName))
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showNonAdbConfirmation = false
-                    viewModel.dispatch(LabSettingsAction.LabChangeShizukuNonAdbInstall(true))
-                }) {
-                    Text(stringResource(R.string.confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showNonAdbConfirmation = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-        )
-    }
 
     if (showRootImplementationDialog.value) {
         RootImplementationSelectionDialog(
@@ -254,21 +227,6 @@ fun LabPage(useBlur: Boolean, viewModel: LabSettingsViewModel = koinViewModel())
                     item {
                         SwitchWidget(
                             icon = AppIcons.Authorizer,
-                            title = stringResource(R.string.lab_shizuku_non_adb_install),
-                            description = stringResource(R.string.lab_shizuku_non_adb_install_desc),
-                            checked = uiState.labShizukuNonAdbInstall,
-                            onCheckedChange = { enabled ->
-                                if (enabled) {
-                                    showNonAdbConfirmation = true
-                                } else {
-                                    viewModel.dispatch(LabSettingsAction.LabChangeShizukuNonAdbInstall(false))
-                                }
-                            },
-                        )
-                    }
-                    item {
-                        SwitchWidget(
-                            icon = AppIcons.Authorizer,
                             title = stringResource(R.string.lab_enable_abi_override),
                             description = stringResource(R.string.lab_enable_abi_override_desc),
                             checked = uiState.labEnableAbiOverride,
@@ -322,8 +280,6 @@ fun LabPage(useBlur: Boolean, viewModel: LabSettingsViewModel = koinViewModel())
             SmartAuthorizerBottomSheet(
                 candidates = uiState.smartAuthorizerCandidates,
                 rootMode = rootMode,
-                shizukuMode = shizukuMode,
-                shizukuAuthorized = shizukuAuthorized,
                 dhizukuAvailable = dhizukuAvailable,
                 dhizukuAuthorized = dhizukuAuthorized,
                 isSystemApp = isSystemApp,
@@ -339,8 +295,6 @@ fun LabPage(useBlur: Boolean, viewModel: LabSettingsViewModel = koinViewModel())
 private fun SmartAuthorizerBottomSheet(
     candidates: List<SmartAuthorizerCandidate>,
     rootMode: RootMode,
-    shizukuMode: ShizukuMode,
-    shizukuAuthorized: Boolean,
     dhizukuAvailable: Boolean,
     dhizukuAuthorized: Boolean,
     isSystemApp: Boolean,
@@ -394,8 +348,6 @@ private fun SmartAuthorizerBottomSheet(
                 smartAuthorizerAvailabilityDescription(
                     authorizer = it.authorizer,
                     rootMode = rootMode,
-                    shizukuMode = shizukuMode,
-                    shizukuAuthorized = shizukuAuthorized,
                     dhizukuAvailable = dhizukuAvailable,
                     dhizukuAuthorized = dhizukuAuthorized,
                     isSystemApp = isSystemApp,
@@ -440,7 +392,6 @@ private fun smartAuthorizerDisplayName(authorizer: Authorizer, isSystemApp: Bool
 private fun smartAuthorizerIcon(authorizer: Authorizer): ImageVector = when (authorizer) {
     Authorizer.None -> AppIcons.None
     Authorizer.Root -> AppIcons.Root
-    Authorizer.Shizuku -> ImageVector.vectorResource(R.drawable.ic_shizuku)
     Authorizer.Dhizuku -> AppIcons.InstallAllowRestrictedPermissions
     else -> AppIcons.Authorizer
 }
@@ -448,8 +399,6 @@ private fun smartAuthorizerIcon(authorizer: Authorizer): ImageVector = when (aut
 private fun smartAuthorizerAvailabilityDescription(
     authorizer: Authorizer,
     rootMode: RootMode,
-    shizukuMode: ShizukuMode,
-    shizukuAuthorized: Boolean,
     dhizukuAvailable: Boolean,
     dhizukuAuthorized: Boolean,
     isSystemApp: Boolean,
@@ -459,12 +408,6 @@ private fun smartAuthorizerAvailabilityDescription(
         "${getString(R.string.available)} (${rootMode.name})"
     } else {
         getString(R.string.unavailable)
-    }
-
-    Authorizer.Shizuku -> when {
-        shizukuAuthorized -> "${getString(R.string.activate)} (${shizukuMode.desc})"
-        shizukuMode != ShizukuMode.NONE -> getString(R.string.shizuku_not_authorized)
-        else -> getString(R.string.shizuku_not_available)
     }
 
     Authorizer.Dhizuku -> when {

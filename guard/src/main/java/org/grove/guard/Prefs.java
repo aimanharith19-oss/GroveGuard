@@ -1,5 +1,5 @@
 /*
- * Bastion — malware scanner, link guard and firewall for Android.
+ * Bastion — malware scanner, link guard and network filter for Android.
  * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -26,20 +26,9 @@ public final class Prefs {
     public static final String AUTO_UPDATE = "auto_update";      // daily update
     public static final String AUTO_UPDATE_ANY_NET = "auto_update_metered";
     public static final String SCAN_APPS = "scan_apps", SCAN_STORAGE = "scan_storage", SCAN_SD = "scan_sd", SCAN_SYSTEM = "scan_system";
-    public static final String SCAN_APPDATA = "scan_appdata";      // Android/data + obb through Shizuku/root
     public static final String WEB_ALL_APPS = "web_all_apps";    // scan on-screen text in every app, not just browser address bars
     public static final String WEB_AUTO_BACK = "web_auto_back";  // leave a dangerous site automatically
     public static final String WEB_ALLOW = "web_allow";          // domains you chose to allow
-    // firewall
-    public static final String FW_ENABLED = "fw_enabled";        // what you want (survives reboot)
-    public static final String FW_MODE = "fw_mode";              // "block" (selected apps blocked) or "allow" (only selected apps allowed)
-    public static final String FW_SELECTED = "fw_selected";
-    public static final String FW_NEW_APPS = "fw_new_apps";      // block newly installed apps (block mode)
-    public static final String FW_REAPPLY = "fw_reapply";        // re-apply after reboot
-    public static final String FW_AUTOMATION = "fw_automation";  // other apps may control the firewall by broadcast
-    public static final String FW_BACKEND = "fw_backend";        // "auto", "shizuku" or "root"
-    public static final String FW_SYSTEM = "fw_show_system";
-    public static final String FW_PROFILE = "fw_profile";        // id of the active profile, if any
 
     public static SharedPreferences sp(Context c) {
         return c.getApplicationContext().getSharedPreferences("guard", Context.MODE_PRIVATE);

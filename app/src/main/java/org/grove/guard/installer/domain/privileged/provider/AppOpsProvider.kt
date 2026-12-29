@@ -9,7 +9,6 @@ import org.grove.guard.installer.domain.settings.model.config.Authorizer
 interface AppOpsProvider {
     suspend fun setDefaultInstaller(authorizer: Authorizer, customizeAuthorizer: String, component: ComponentName, lock: Boolean)
     suspend fun setAdbVerifyEnabled(authorizer: Authorizer, customizeAuthorizer: String, enabled: Boolean)
-    suspend fun setPackageNetworkingEnabled(authorizer: Authorizer, uid: Int, enabled: Boolean)
     suspend fun prepareUnknownSourceAppOp(
         authorizer: Authorizer,
         customizeAuthorizer: String,

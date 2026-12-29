@@ -174,26 +174,6 @@ fun PrivPage(useBlur: Boolean, viewModel: HomePageViewModel = koinViewModel()) {
                         )
                     }
                     item {
-                        val selected = uiState.globalAuthorizer == Authorizer.Shizuku
-                        RadioButtonWidget(
-                            icon = ImageVector.vectorResource(R.drawable.ic_shizuku),
-                            title = stringResource(R.string.config_authorizer_shizuku),
-                            description = when {
-                                uiState.shizukuAuthorized -> stringResource(R.string.activate) + " (${uiState.shizukuMode.desc})"
-                                uiState.shizukuAvailable -> stringResource(R.string.shizuku_not_authorized)
-                                else -> stringResource(R.string.shizuku_not_available)
-                            },
-                            selected = selected,
-                            onClick = {
-                                viewModel.dispatch(
-                                    HomePageViewAction.ChangeAuthorizer(
-                                        Authorizer.Shizuku,
-                                    ),
-                                )
-                            },
-                        )
-                    }
-                    item {
                         val selected = uiState.globalAuthorizer == Authorizer.Dhizuku
                         RadioButtonWidget(
                             icon = AppIcons.InstallAllowRestrictedPermissions,

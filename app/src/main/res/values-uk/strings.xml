@@ -61,7 +61,6 @@
     <string name="config_authorizer_global_desc">Глобальний (%1$s)</string>
     <string name="config_authorizer_none">Без привілеїв</string>
     <string name="config_authorizer_root">Root</string>
-    <string name="config_authorizer_shizuku">Shizuku</string>
     <string name="config_authorizer_dhizuku">Dhizuku</string>
     <string name="config_authorizer_customize">Власний</string>
     <string name="config_install_mode">Режим встановлення</string>
@@ -437,10 +436,8 @@
     <string name="working_status_not_default_installer_click_details">Натисніть, щоб переглянути подробиці</string>
     <string name="home_stat_authorizers">Доступні привілеї</string>
     <string name="dhizuku_not_authorized">Будь ласка, надайте дозвіл на доступ до Dhizuku</string>
-    <string name="shizuku_not_available">Будь ласка, активуйте Sui або Shizuku</string>
     <string name="home_label_lsp_link">Шукаєте модуль?</string>
     <string name="dhizuku_not_available">Будь ласка, активуйте Dhizuku</string>
-    <string name="shizuku_not_authorized">Будь ласка, надайте дозвіл на доступ до Sui або Shizuku</string>
     <string name="home_stat_profiles">Профілі</string>
     <string name="setting_lsposed_module_title">Модуль Xposed увімкнено</string>
     <string name="history">Історія</string>
@@ -567,8 +564,6 @@
     <string name="smart_suggestions">Пропозиції</string>
     <string name="suggestion_uninstall_and_retry">Видалити старе та спробувати знову</string>
     <string name="suggestion_uninstall_and_retry_desc">Це призведе до видалення поточної версії програми та спроби встановлення нової</string>
-    <string name="suggestion_uninstall_and_retry_keep_data">Видалити стару версію, зберегти дані та спробувати знову</string>
-    <string name="suggestion_uninstall_and_retry_keep_data_desc">Це призведе до видалення поточної версії програми, зберігаючи її дані, а потім спроби встановлення нової</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_action">Підтвердити дію</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_keep_data_message">Це видалить поточну версію програми, зберігши її дані, а потім спробує встановити нову. НЕ використовуйте її в системній програмі!</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_no_data_message">Це призведе до видалення поточної версії програми та спроби встановлення нової. НЕ ВИКОРИСТОВУЙТЕ її в системній програмі!</string>
@@ -576,8 +571,6 @@
     <string name="suggestion_allow_test_app_desc">Тимчасово дозволити тест і повторити спробу</string>
     <string name="suggestion_mi_isolation">Спробуйте дійсний інсталятор</string>
     <string name="suggestion_mi_isolation_desc">Тимчасово додайте дійсний інсталятор і спробуйте ще раз</string>
-    <string name="suggestion_shizuku_isolation">Спробуйте використати shizuku</string>
-    <string name="suggestion_shizuku_isolation_desc">Повторіть спробу, використовуючи shizuku та дійсний інсталятор</string>
     <string name="suggestion_user_restricted">Увімкнути встановлення з USB</string>
     <string name="suggestion_user_restricted_desc">Перейдіть до параметрів розробника, щоб увімкнути встановлення з USB</string>
     <string name="suggestion_bypass_low_target_sdk">Дозволити обхід обмежень</string>
@@ -606,8 +599,6 @@
     <string name="lab_unstable_features">Нестабільні функції</string>
     <string name="lab_install_without_user_action">Встановлення без втручання користувача</string>
     <string name="lab_install_without_user_action_desc">Спроба оновлення програм без підтвердження користувача. Увімкнення цієї опції може повністю запобігти встановленню на системах, де виробники оригінального обладнання (OEM) зламали API PackageInstaller</string>
-    <string name="lab_mi_island_countdown">Тривалість блоку XMSF</string>
-    <string name="lab_mi_island_countdown_desc">Встановлює тривалість мережевого блоку XMSF. Стосується лише Shizuku. Змінюйте, лише якщо розумієте наслідки!</string>
     <string name="lab_tap_icon_to_share">Натисніть значок, щоб поділитися apk</string>
     <string name="lab_tap_icon_to_share_desc">Натисніть значок на сторінці підготовки, щоб поділитися інсталяційними пакетами</string>
     <string name="notification_settings">Налаштування сповіщень</string>
@@ -617,8 +608,6 @@
     <string name="notification_style_live_activity">Активність у реальному часі</string>
     <string name="notification_style_mi_island">Острів Xiaomi Mi</string>
     <string name="notification_style_unsupported_desc">Підтримка лише стандартного стилю сповіщень</string>
-    <string name="lab_mi_island_bypass_restriction">Обхід обмеження острова Мі (лише Shizuku)</string>
-    <string name="lab_mi_island_bypass_restriction_desc">Обхід обмеження перевірки для острова Мі</string>
     <string name="lab_mi_island_outer_glow">Зовнішнє сяйво</string>
     <string name="lab_mi_island_outer_glow_desc">Додайте ефект світіння в стилі системної програми до краю Суперострова</string>
     <string name="dialog_settings">Налаштування діалогового вікна</string>
@@ -784,7 +773,6 @@
     <string name="exception_root_not_work">Не вдалося отримати доступ до root-доступу</string>
     <string name="exception_dhizuku_dead_service">Віддалений сервіс Dhizuku припинив роботу</string>
     <string name="exception_dhizuku_not_work">Будь ласка, активуйте Dhizuku та надайте дозвіл</string>
-    <string name="exception_shizuku_not_work">Будь ласка, активуйте Sui або Shizuku та надайте дозвіл</string>
     <string name="exception_package_manager_name_not_found">Ім\'я пакету не знайдено</string>
     <string name="theme_settings_predictive_back_animation_aosp">AOSP</string>
     <string name="config_show_signature_details_desc">Показувати зведення сертифікатів, перевірені схеми, попередження та помилки в повідомленнях про підписи</string>
@@ -991,12 +979,8 @@
     <string name="installer_prepare_aosp_signature">Цей пакет використовує AOSP підпис.\n\nКлючі: %1$s</string>
     <string name="theme_settings_use_amoled">AMOLED Фон</string>
     <string name="theme_settings_use_amoled_desc">Використовуйте чисто чорний фон для екранів налаштувань у темному режимі</string>
-    <string name="lab_shizuku_non_adb_install">Бекенд встановлення Shizuku без ADB</string>
-    <string name="lab_shizuku_non_adb_install_desc">Спробуйте обійти обмеження ROM під час встановлення через ADB. Потрібен Shizuku; доступно лише для поточного користувача.</string>
-    <string name="exception_install_non_adb_unsupported_user">Цей експериментальний сервер підтримує лише поточного користувача. Вимкніть користувацьких цільових користувачів та встановлення для всіх користувачів або вимкніть встановлення Shizuku без ADB.</string>
     <string name="network_load_app_icon">Завантажити іконку застосунка</string>
     <string name="network_load_app_icon_desc">Може уповільнити швидкий аналіз мережі.</string>
-    <string name="lab_shizuku_non_adb_install_confirmation">Якщо ця опція увімкнена, інсталяційний пакет завжди %1$s. Це може дозволити обійти обмеження на встановлення оболонки в деяких кастомних прошивках.</string>
     <string name="network_app_name_source">Ім\'я джерела застосунка</string>
     <string name="network_app_name_server">Ім\'я файлу сервера</string>
     <string name="network_app_name_resources">APK ресурси</string>

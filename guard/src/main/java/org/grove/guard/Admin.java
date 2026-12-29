@@ -1,5 +1,5 @@
 /*
- * Bastion — malware scanner, link guard and firewall for Android.
+ * Bastion — malware scanner, link guard and network filter for Android.
  * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -23,22 +23,8 @@ public class Admin extends DeviceAdminReceiver {
         return d != null && d.isAdminActive(me(c));
     }
 
-    /** Android's own confirm screen; with Shizuku it's switched on directly. */
-    public static void turnOn(final android.app.Activity a, final int req, final Runnable done) {
-        if (org.grove.guard.fw.Shell.backend(a) != null) {
-            final Context c = a.getApplicationContext();
-            App.IO.execute(new Runnable() {
-                @Override public void run() {
-                    org.grove.guard.fw.Shell.run(c, "dpm set-active-admin --user current " + me(c).flattenToShortString() + "\n");
-                    App.MAIN.post(new Runnable() { @Override public void run() { if (on(c)) { if (done != null) done.run(); } else ask(a, req); } });
-                }
-            });
-            return;
-        }
-        ask(a, req);
-    }
-
-    private static void ask(android.app.Activity a, int req) {
+    /** Android's own confirm screen. */
+    public static void turnOn(android.app.Activity a, int req) {
         a.startActivityForResult(new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
                 .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, me(a))
                 .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Stops Bastion from being uninstalled by accident or by another app. Bastion gets no other powers over your phone."), req);

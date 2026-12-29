@@ -125,7 +125,6 @@ fun SegmentedColumnScope.dataAuthorizerWidget(state: EditViewState, dispatch: (E
                 addAll(
                     listOf(
                         Authorizer.Root,
-                        Authorizer.Shizuku,
                         Authorizer.Dhizuku,
                         Authorizer.Customize,
                     ),

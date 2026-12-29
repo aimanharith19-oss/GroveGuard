@@ -1,5 +1,5 @@
 /*
- * Bastion — malware scanner, link guard and firewall for Android.
+ * Bastion — malware scanner, link guard and network filter for Android.
  * Copyright (C) 2026 Bastion contributors.
  * Hash-matching approach from Hypatia (Copyright (C) 2017-2018 Divested Computing Group), rewritten.
  * SPDX-License-Identifier: AGPL-3.0-or-later
@@ -117,17 +117,7 @@ public final class Scanner {
             post(0, 0);
             List<File> files = new ArrayList<>();
             collect(roots, files, MAX_SIZE);
-            // Android/data and Android/obb: hidden from apps since Android 11, readable through Shizuku or root
-            List<String> hidden = new ArrayList<>();
-            if (Prefs.on(c, Prefs.SCAN_APPDATA, false) && org.grove.guard.fw.Shell.backend(c) != null) {
-                pCurrent = "Listing app data folders…";
-                post(0, 0);
-                String root = Environment.getExternalStorageDirectory().getAbsolutePath();
-                org.grove.guard.fw.Shell.Result lr = org.grove.guard.fw.Shell.run(c, "find " + root + "/Android/data " + root
-                        + "/Android/obb -type f -size +0 -size -500000k 2>/dev/null");
-                if (lr != null) for (String line : lr.out.split("\n")) if (line.startsWith("/")) hidden.add(line.trim());
-            }
-            pTotal = files.size() + hidden.size();
+            pTotal = files.size();
             long lastRenew = SystemClock.elapsedRealtime();
             for (File f : files) {
                 if (cancel) { r.cancelled = true; break; }
@@ -145,26 +135,6 @@ public final class Scanner {
                     r.matches++;
                     r.matched.add(display(f));
                     Detect.report(c, f, type, h.sha256, "full scan");
-                }
-            }
-            for (String path : hidden) {
-                if (cancel) { r.cancelled = true; break; }
-                File f = new File(path);
-                pCurrent = display(f);
-                Hashes h = null;
-                try (InputStream in = org.grove.guard.fw.Shell.stream(c, "cat " + org.grove.guard.fw.Shell.q(path))) {
-                    if (in != null) h = hash(in);
-                } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
-                final int done = pDone + 1; // only this thread writes it
-                pDone = done;
-                if (done % 25 == 0 || done == pTotal) post(done, pTotal);
-                if (h == null || "d41d8cd98f00b204e9800998ecf8427e".equals(h.md5)) continue;
-                r.files++;
-                String type = match(h);
-                if (type != null) {
-                    r.matches++;
-                    r.matched.add(display(f));
-                    Detect.report(c, f, type, h.sha256, "full scan (app data)");
                 }
             }
         } finally {
@@ -246,7 +216,7 @@ public final class Scanner {
 
     /**
      * Called by the built-in installer right after it installed or updated an app: scans the installed app
-     * (malware fingerprints + what it asks to do) and runs the new-app checks (risky-app alert, Lockdown, always-blocked apps).
+     * (malware fingerprints + what it asks to do) and runs the new-app checks (risky-app alert, always-blocked apps).
      */
     public static void afterInstall(final String pkg) {
         final Context c = org.grove.guard.App.ctx();
@@ -260,7 +230,7 @@ public final class Scanner {
                 try { android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(pkg, 0); fresh = pi.firstInstallTime == pi.lastUpdateTime; } catch (Exception e) { fresh = false; }
                 int hits = scanApp(c, pkg, fresh ? "just installed" : "just updated");
                 if (hits == 0) org.grove.guard.Events.add(org.grove.guard.Events.SCAN, "Checked after installing: " + org.grove.guard.scan.Checkup.appName(c, pkg), "No known malware");
-                if (fresh) org.grove.guard.fw.Firewall.onAppInstalled(c, pkg, false);
+                if (fresh) org.grove.guard.fw.Locked.onAppInstalled(c, pkg);
             }
         });
     }

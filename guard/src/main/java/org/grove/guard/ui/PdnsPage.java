@@ -1,5 +1,5 @@
 /*
- * Bastion — malware scanner, link guard and firewall for Android.
+ * Bastion — malware scanner, link guard and network filter for Android.
  * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -83,20 +83,10 @@ public class PdnsPage {
         if (!PrivateDns.canWrite(a)) {
             col.addView(Ui.section(a, "Permission"));
             LinearLayout pc = Ui.card(a);
-            pc.addView(Ui.text(a, "Allow Bastion to change Private DNS once. After that it works even when Shizuku isn't running (after a restart too).", 13, p.sub));
+            pc.addView(Ui.text(a, "Bastion needs a one-time permission to change Android's Private DNS. Connect the phone to a computer with USB debugging on and run this command once. It lasts until you uninstall Bastion.", 13, p.sub));
             LinearLayout r = Ui.row(a);
             r.setPadding(0, Ui.dp(a, 10), 0, 0);
-            r.addView(Ui.button(a, "Allow with Shizuku", 0, new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    App.IO.execute(new Runnable() {
-                        @Override public void run() {
-                            final boolean ok = PrivateDns.grant(a);
-                            App.MAIN.post(new Runnable() { @Override public void run() { Ui.toast(a, ok ? "Allowed" : "Start Shizuku first, or use the computer command"); refresh(); } });
-                        }
-                    });
-                }
-            }));
-            r.addView(Ui.button(a, "Copy command", 2, new View.OnClickListener() {
+            r.addView(Ui.button(a, "Copy command", 0, new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     a.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("adb", PrivateDns.adbCommand(a)));
                     Ui.toast(a, "Copied — run it with the phone plugged into a computer (USB debugging on)");

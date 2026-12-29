@@ -1,5 +1,5 @@
 /*
- * Bastion — malware scanner, link guard and firewall for Android.
+ * Bastion — malware scanner, link guard and network filter for Android.
  * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -12,8 +12,8 @@ import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
 
-import org.grove.guard.fw.Firewall;
-import org.grove.guard.fw.Shell;
+import org.grove.guard.fw.Dns;
+import org.grove.guard.fw.Locked;
 import org.grove.guard.scan.Detect;
 import org.grove.guard.scan.Scanner;
 import org.grove.guard.scan.Sigs;
@@ -23,7 +23,7 @@ import java.util.List;
 
 /**
  * Read-only status for Canopy Launcher's feed card (or any app): is realtime scanning on, Web protection,
- * the database, threats, the firewall. Contains no file contents or browsing history — only on/off states,
+ * the database, threats, blocked apps. Contains no file contents or browsing history — only on/off states,
  * counts, and the latest few Activity lines. Observe {@link #STATUS} for changes.
  * <pre>
  *   content://org.grove.guard.status/status   one row, see COLUMNS
@@ -50,12 +50,12 @@ public class StatusProvider extends ContentProvider {
             "threats",         // number of open threats
             "last_threat",     // name of the newest threat, or null
             "last_threat_time",
-            "firewall",        // 1 if the firewall rules are active
-            "firewall_wanted", // 1 if switched on (may be waiting for Shizuku after a restart)
-            "firewall_mode",   // "block" or "allow"
+            "firewall",        // 1 if always-blocked apps are being blocked
+            "firewall_wanted", // always 0 (no app firewall any more)
+            "firewall_mode",   // always "block"
             "blocked",         // number of apps blocked right now
-            "profile",         // active profile name or null
-            "backend",         // "shizuku", "root" or null
+            "profile",         // always null
+            "backend",         // always null
             "summary",         // one line, e.g. "Protected · 1.7M signatures"
     };
 
@@ -66,7 +66,7 @@ public class StatusProvider extends ContentProvider {
             "dns_blocked_pct",    // blocked share today, 0..100 (one decimal)
             "dns_queries_total",  // since counting started
             "dns_blocked_total",
-            "fw_on",              // 1 if the firewall is active
+            "fw_on",              // 1 if always-blocked apps are being blocked
             "fw_apps_blocked",    // apps cut off from the internet right now
             "fw_apps",            // their names, first four, comma-separated
             "top1_name", "top1_today", "top1_total", // block list that blocked the most (today; all time if nothing today)
@@ -183,18 +183,10 @@ public class StatusProvider extends ContentProvider {
         return out;
     }
 
-    /** Apps cut off from the internet now: {pkg, name}, always-blocked (Reddit, manga readers) first, then by name. */
+    /** Apps cut off from the internet now (blocked for good, while the DNS filter runs): {pkg, name}. */
     private static List<String[]> fwApps(Context c) {
         List<String[]> out = new java.util.ArrayList<>();
-        if (!Firewall.active(c) && Firewall.lockedInstalled(c).isEmpty()) return out;
-        java.util.Set<String> pk = new java.util.LinkedHashSet<>(Firewall.lockedInstalled(c));
-        if (Firewall.active(c)) { pk.addAll(Firewall.applied(c)); pk.addAll(Prefs.set(c, "fw_applied_met")); }
-        android.content.pm.PackageManager pm = c.getPackageManager();
-        for (String p : pk) {
-            String n = p;
-            try { n = pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString(); } catch (Exception e) { continue; } // not installed
-            out.add(new String[]{p, n});
-        }
+        if (Dns.running()) for (String p : Locked.installed(c)) out.add(new String[]{p, Detect.appName(c, p)});
         return out;
     }
 
@@ -213,7 +205,7 @@ public class StatusProvider extends ContentProvider {
             Object[] row = new Object[STATS_COLUMNS.length];
             row[0] = org.grove.guard.fw.Dns.running() ? 1 : 0;
             row[1] = d[0]; row[2] = d[1]; row[3] = d[0] == 0 ? 0.0 : Math.round(d[1] * 1000.0 / d[0]) / 10.0; row[4] = d[2]; row[5] = d[3];
-            row[6] = Firewall.active(c) ? 1 : 0; row[7] = apps.size(); row[8] = names.toString();
+            row[6] = apps.isEmpty() ? 0 : 1; row[7] = apps.size(); row[8] = names.toString();
             for (int i = 0; i < 4; i++) {
                 Object[] t = i < top.size() ? top.get(i) : null;
                 row[9 + i * 3] = t == null ? null : t[0];
@@ -232,7 +224,7 @@ public class StatusProvider extends ContentProvider {
         }
         if ("fw_apps".equals(seg)) {
             MatrixCursor m = new MatrixCursor(new String[]{"pkg", "name", "locked"});
-            for (String[] a : fwApps(c)) m.addRow(new Object[]{a[0], a[1], Firewall.lockKind(c, a[0]) != null ? 1 : 0});
+            for (String[] a : fwApps(c)) m.addRow(new Object[]{a[0], a[1], 1});
             m.setNotificationUri(c.getContentResolver(), STATUS);
             return m;
         }
@@ -270,12 +262,12 @@ public class StatusProvider extends ContentProvider {
                 th.size(),
                 last == null ? null : (last.pkg != null ? Detect.appName(c, last.pkg) : last.name()),
                 last == null ? 0 : last.time,
-                Firewall.active(c) ? 1 : 0,
-                Firewall.wanted(c) ? 1 : 0,
-                Firewall.mode(c),
-                Firewall.blockedCount(c),
-                Firewall.activeProfileName(c),
-                Shell.backend(c),
+                fwApps(c).isEmpty() ? 0 : 1, // the app firewall is gone; these columns stay so the launcher keeps working
+                0,
+                "block",
+                fwApps(c).size(),
+                null,
+                null,
                 summary(c),
         });
         m.setNotificationUri(c.getContentResolver(), STATUS);

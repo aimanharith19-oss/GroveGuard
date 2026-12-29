@@ -1,5 +1,5 @@
 /*
- * Bastion — malware scanner, link guard and firewall for Android.
+ * Bastion — malware scanner, link guard and network filter for Android.
  * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -113,6 +113,7 @@ public final class HttpsProxy {
         try {
             cl.setSoTimeout(120_000);
             cl.setTcpNoDelay(true);
+            if (org.grove.guard.fw.Dns.fromLocked(cl)) return; // Reddit apps and manga readers: no internet
             InputStream in = cl.getInputStream();
             OutputStream out = cl.getOutputStream();
             Head h = Head.read(in);

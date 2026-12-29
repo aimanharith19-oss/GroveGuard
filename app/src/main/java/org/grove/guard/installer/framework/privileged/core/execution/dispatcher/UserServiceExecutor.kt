@@ -4,8 +4,6 @@ package org.grove.guard.installer.framework.privileged.core.execution.dispatcher
 
 import org.grove.guard.installer.IPrivilegedService
 import org.grove.guard.installer.di.RecyclerNames
-import org.grove.guard.installer.domain.privileged.exception.PrivilegedException
-import org.grove.guard.installer.domain.privileged.model.PrivilegedErrorType
 import org.grove.guard.installer.domain.settings.model.config.Authorizer
 import org.grove.guard.installer.framework.privileged.core.execution.authorization.requireCustomizeAuthorizer
 import org.grove.guard.installer.framework.privileged.core.execution.runtime.DefaultPrivilegedService
@@ -15,8 +13,6 @@ import org.grove.guard.installer.framework.privileged.core.infrastructure.lifecy
 import org.grove.guard.installer.framework.privileged.core.infrastructure.process.AppProcessTerminal
 import org.grove.guard.installer.framework.privileged.core.infrastructure.process.ShellCommand
 import org.grove.guard.installer.framework.privileged.core.infrastructure.recycler.ProcessUserServiceRecycler
-import org.grove.guard.installer.framework.privileged.core.infrastructure.recycler.ShizukuUserServiceRecycler
-import java.lang.reflect.InvocationTargetException
 import org.koin.core.context.GlobalContext
 import timber.log.Timber
 
@@ -64,41 +60,12 @@ private fun processRecycler(
     fallbackPrivileged: IPrivilegedService,
     action: (UserService) -> Unit,
 ) {
-    try {
-        if (recycler != null) {
-            Timber.tag(TAG).d("Processing $authorizer with recycler: ${recycler.entity::class.java.simpleName}")
-            recycler.use { action.invoke(it.entity) }
-        } else {
-            Timber.tag(TAG).e("No recycler found for $authorizer. Falling back to DefaultUserService.")
-            action.invoke(DefaultUserService(fallbackPrivileged))
-        }
-    } catch (e: Exception) {
-        if (e is InvocationTargetException) {
-            val target = e.targetException
-            if (authorizer == Authorizer.Shizuku &&
-                target is IllegalStateException &&
-                target.message?.contains("binder haven't been received") == true
-            ) {
-                throw PrivilegedException(
-                    errorType = PrivilegedErrorType.SHIZUKU_NOT_WORK,
-                    message = "Shizuku service connection lost during privileged action (Reflected).",
-                    cause = target,
-                )
-            }
-            throw e
-        }
-
-        if (e is IllegalStateException) {
-            if (authorizer == Authorizer.Shizuku && e.message?.contains("binder haven't been received") == true) {
-                throw PrivilegedException(
-                    errorType = PrivilegedErrorType.SHIZUKU_NOT_WORK,
-                    message = "Shizuku service connection lost during privileged action.",
-                    cause = e,
-                )
-            }
-        }
-
-        throw e
+    if (recycler != null) {
+        Timber.tag(TAG).d("Processing $authorizer with recycler: ${recycler.entity::class.java.simpleName}")
+        recycler.use { action.invoke(it.entity) }
+    } else {
+        Timber.tag(TAG).e("No recycler found for $authorizer. Falling back to DefaultUserService.")
+        action.invoke(DefaultUserService(fallbackPrivileged))
     }
 }
 
@@ -122,11 +89,6 @@ private fun getRecyclableInstance(
             koin.get<RecyclerManager<AppProcessTerminal, ProcessUserServiceRecycler>>(
                 RecyclerNames.USER_SERVICE,
             ).get(targetTerminal).make()
-        }
-
-        Authorizer.Shizuku -> {
-            Timber.tag(TAG).i("Using Shizuku UserService Mode.")
-            koin.get<ShizukuUserServiceRecycler>().make()
         }
 
         Authorizer.Dhizuku -> null

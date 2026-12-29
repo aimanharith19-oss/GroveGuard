@@ -17,8 +17,6 @@ import org.grove.guard.installer.framework.privileged.core.infrastructure.proces
 import org.grove.guard.installer.framework.privileged.core.infrastructure.recycler.AppProcessRecycler
 import org.grove.guard.installer.framework.privileged.core.infrastructure.recycler.ProcessHookRecycler
 import org.grove.guard.installer.framework.privileged.core.infrastructure.recycler.ProcessUserServiceRecycler
-import org.grove.guard.installer.framework.privileged.core.infrastructure.recycler.ShizukuHookRecycler
-import org.grove.guard.installer.framework.privileged.core.infrastructure.recycler.ShizukuUserServiceRecycler
 import org.grove.guard.installer.framework.privileged.provider.AppOpsProviderImpl
 import org.grove.guard.installer.framework.privileged.provider.ComponentOpsProviderImpl
 import org.grove.guard.installer.framework.privileged.provider.PermissionProviderImpl
@@ -73,18 +71,7 @@ val privilegedModule = module {
         }
     }
 
-    // 2. Stateless / Permission-based Recyclers (Singletons)
-    // Replaces the old 'object' declarations. Koin now manages their lifecycle.
-    single {
-        ShizukuUserServiceRecycler(
-            context = get(),
-            serviceClass = ShizukuUserServiceRecycler.ShizukuUserService::class.java,
-            processNameSuffix = "shizuku_privileged",
-        )
-    }
-    singleOf(::ShizukuHookRecycler)
-
-    // 3. Shell-dependent Recyclers (Factories)
+    // 2. Shell-dependent Recyclers (Factories)
     // Created dynamically on demand based on the requested shell.
     factory { (terminal: AppProcessTerminal) ->
         ProcessHookRecycler(

@@ -24,7 +24,6 @@ class LabSettingsViewModel(appSettingsRepo: AppSettingsRepository, private val u
             labRootMode = prefs.labRootMode,
             labAllowInstallWithoutUserAction = prefs.labInstallWithoutUserAction,
             labRespectPlatformInstallPolicy = prefs.labRespectPlatformInstallPolicy,
-            labShizukuNonAdbInstall = prefs.labShizukuNonAdbInstall,
             labEnableAbiOverride = prefs.labEnableAbiOverride,
             labTryDifferentArchitecture = prefs.labTryDifferentArchitecture,
             tryMultipleAuthorizersOnInstall = prefs.tryMultipleAuthorizersOnInstall,
@@ -71,10 +70,6 @@ class LabSettingsViewModel(appSettingsRepo: AppSettingsRepository, private val u
                     BooleanSetting.LabRespectPlatformInstallPolicy,
                     action.enable,
                 )
-            }
-
-            is LabSettingsAction.LabChangeShizukuNonAdbInstall -> viewModelScope.launch {
-                updateSetting(BooleanSetting.LabShizukuNonAdbInstall, action.enable)
             }
 
             is LabSettingsAction.LabChangeEnableAbiOverride -> viewModelScope.launch {

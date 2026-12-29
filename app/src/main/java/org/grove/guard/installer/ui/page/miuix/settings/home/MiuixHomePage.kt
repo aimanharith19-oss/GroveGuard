@@ -179,14 +179,6 @@ fun MiuixHomePage(
 
                             uiState.isSystemApp -> stringResource(R.string.working_status_system_installer)
 
-                            uiState.globalAuthorizer == Authorizer.Shizuku -> {
-                                stringResource(R.string.config_authorizer_shizuku) + " " + when {
-                                    uiState.shizukuAuthorized -> "(${uiState.shizukuMode.desc})"
-                                    uiState.shizukuAvailable -> "(${stringResource(R.string.shizuku_not_authorized)})"
-                                    else -> "(${stringResource(R.string.shizuku_not_available)})"
-                                }
-                            }
-
                             uiState.globalAuthorizer == Authorizer.Root -> {
                                 stringResource(R.string.config_authorizer_root) + " " + if (uiState.rootMode != RootMode.None) {
                                     "(${uiState.rootMode.name})"

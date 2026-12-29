@@ -166,19 +166,6 @@ fun MiuixPrivPage(useBlur: Boolean, viewModel: HomePageViewModel = koinViewModel
                             onCheckedChange = { viewModel.dispatch(HomePageViewAction.ChangeAuthorizer(Authorizer.Root)) },
                         )
 
-                        // Shizuku
-                        CheckboxPreference(
-                            checkboxLocation = CheckboxLocation.End,
-                            title = stringResource(R.string.config_authorizer_shizuku),
-                            summary = when {
-                                uiState.shizukuAuthorized -> stringResource(R.string.running) + " (${uiState.shizukuMode.desc})"
-                                uiState.shizukuAvailable -> stringResource(R.string.shizuku_not_authorized)
-                                else -> stringResource(R.string.shizuku_not_available)
-                            },
-                            checked = uiState.globalAuthorizer == Authorizer.Shizuku,
-                            onCheckedChange = { viewModel.dispatch(HomePageViewAction.ChangeAuthorizer(Authorizer.Shizuku)) },
-                        )
-
                         // Dhizuku
                         CheckboxPreference(
                             checkboxLocation = CheckboxLocation.End,

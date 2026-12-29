@@ -30,7 +30,6 @@
     <string name="config_authorizer_global_desc">ทั่วโลก (%1$s)</string>
     <string name="config_authorizer_none">ไม่มี</string>
     <string name="config_authorizer_root">Root</string>
-    <string name="config_authorizer_shizuku">Shizuku</string>
     <string name="config_auto_delete">ลบอัตโนมัติ</string>
     <string name="config_auto_delete_desc">ลบ apk โดยอัตโนมัติหลังจากติดตั้งแล้ว</string>
     <string name="config_bypass_low_target_sdk">ข้ามการบล็อก SDK เป้าหมายต่ำ</string>
@@ -137,7 +136,6 @@
     <string name="exception_resolve_failed">การแก้ไข URI ล้มเหลว</string>
     <string name="exception_resolve_failed_no_internet_access">เวอร์ชันนี้ไม่สามารถเข้าถึงอินเทอร์เน็ตได้ หากต้องการใช้ฟีเจอร์นี้ โปรดติดตั้งเวอร์ชันอื่นใหม่</string>
     <string name="exception_root_not_work">ไม่สามารถเข้าถึง root ได้</string>
-    <string name="exception_shizuku_not_work">โปรดเปิดใช้งาน Sui หรือ Shizuku และให้สิทธิ์</string>
     <string name="exception_uninstall_failed_hyperos_system_app">HyperOS ไม่อนุญาตให้ถอนการติดตั้งที่นี่</string>
     <string name="extended_menu">เมนูขยาย</string>
     <string name="external">พื้นที่เก็บข้อมูลภายนอก</string>
@@ -311,7 +309,6 @@
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_keep_data_message">การกระทำนี้จะถอนการติดตั้งแอปเวอร์ชันปัจจุบันในขณะที่เก็บข้อมูลไว้ แล้วพยายามติดตั้งเวอร์ชันใหม่ ห้ามใช้กับแอปของระบบ!</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_no_data_message">การกระทำนี้จะถอนการติดตั้งแอปเวอร์ชันปัจจุบันและพยายามติดตั้งเวอร์ชันใหม่ ห้ามใช้กับแอปของระบบ!</string>
     <string name="suggestion_uninstall_and_retry">ถอนการติดตั้งเวอร์ชันเก่าแล้วลองใหม่</string>
-    <string name="suggestion_uninstall_and_retry_keep_data">ถอนการติดตั้งเวอร์ชันเก่า, เก็บข้อมูลไว้แล้วลองใหม่</string>
     <string name="suggestion_user_restricted">ไปที่ตัวเลือกสำหรับนักพัฒนาเพื่อเปิดใช้งานการติดตั้งผ่าน USB</string>
     <string name="theme_settings">การตั้งค่าธีม</string>
     <string name="theme_settings_desc">เปลี่ยนธีมของแอป</string>

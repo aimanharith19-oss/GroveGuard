@@ -142,8 +142,6 @@
     <string name="home_stat_authorizers">사용 가능한 권한 방식</string>
     <string name="home_stat_profiles">프로필</string>
     <string name="home_label_lsp_link">모듈을 찾고 있나요?</string>
-    <string name="shizuku_not_authorized">Sui 또는 Shizuku 접근 권한을 부여해 주세요</string>
-    <string name="shizuku_not_available">Sui 또는 Shizuku를 활성화해 주세요</string>
     <string name="dhizuku_not_authorized">Dhizuku 접근 권한을 부여해 주세요</string>
     <string name="dhizuku_not_available">Dhizuku를 활성화해 주세요</string>
     <string name="extras">추가 항목</string>
@@ -209,7 +207,6 @@
     <string name="config_authorizer_none_system_app_tips">시스템 패키지 설치 프로그램으로 실행 중이므로 대부분의 옵션이 필요하지 않습니다.</string>
     <string name="config_authorizer_none_tips">권한 상승을 사용하지 않으면 대부분의 옵션이 적용되지 않습니다.</string>
     <string name="config_authorizer_root">Root</string>
-    <string name="config_authorizer_shizuku">Shizuku</string>
     <string name="config_authorizer_dhizuku">Dhizuku</string>
     <string name="config_authorizer_customize">사용자 지정</string>
     <string name="config_always_use_root_in_system">권한 상승 작업에 Root 사용</string>
@@ -558,7 +555,6 @@
     <string name="exception_uninstall_failed_device_policy">기기 정책에 의해 제거가 차단되었습니다</string>
     <string name="exception_uninstall_failed_owner_blocked">소유자에 의해 제거가 차단되었습니다</string>
     <string name="exception_package_manager_name_not_found">패키지 이름을 찾을 수 없습니다</string>
-    <string name="exception_shizuku_not_work">Sui 또는 Shizuku를 활성화하고 권한을 부여하세요</string>
     <string name="exception_dhizuku_not_work">Dhizuku를 활성화하고 권한을 부여하세요</string>
     <string name="exception_dhizuku_dead_service">Dhizuku 원격 서비스가 종료되었습니다</string>
     <string name="exception_root_not_work">Root에 접근할 수 없습니다</string>
@@ -689,8 +685,6 @@
     <string name="smart_suggestions">추천 작업</string>
     <string name="suggestion_uninstall_and_retry">기존 앱 제거 후 재시도</string>
     <string name="suggestion_uninstall_and_retry_desc">현재 버전의 앱을 제거한 뒤 새 버전 설치를 시도합니다</string>
-    <string name="suggestion_uninstall_and_retry_keep_data">데이터를 유지한 채 기존 앱 제거 후 재시도</string>
-    <string name="suggestion_uninstall_and_retry_keep_data_desc">앱 데이터를 유지한 채 현재 버전의 앱을 제거한 뒤 새 버전 설치를 시도합니다</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_action">작업 확인</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_keep_data_message">앱 데이터를 유지한 채 현재 버전의 앱을 제거한 뒤 새 버전 설치를 시도합니다. 시스템 앱에는 절대 사용하지 마세요!</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_no_data_message">현재 버전의 앱을 제거한 뒤 새 버전 설치를 시도합니다. 시스템 앱에는 절대 사용하지 마세요!</string>
@@ -700,8 +694,6 @@
     <string name="suggestion_allow_test_app_desc">테스트 앱 허용을 임시로 켜고 재시도합니다</string>
     <string name="suggestion_mi_isolation">유효한 설치 출처 시도</string>
     <string name="suggestion_mi_isolation_desc">유효한 설치 출처를 임시로 추가하고 재시도합니다</string>
-    <string name="suggestion_shizuku_isolation">Shizuku 사용 시도</string>
-    <string name="suggestion_shizuku_isolation_desc">Shizuku와 유효한 설치 출처로 재시도합니다</string>
     <string name="suggestion_user_restricted">USB 설치 활성화</string>
     <string name="suggestion_user_restricted_desc">개발자 옵션으로 이동해 USB 설치를 활성화하세요</string>
     <string name="suggestion_bypass_low_target_sdk">제한 우회 허용</string>
@@ -728,8 +720,6 @@
     <string name="lab_show_install_initiator_desc">설치를 시작한 앱을 표시합니다</string>
     <string name="lab_install_without_user_action">사용자 조작 없이 설치</string>
     <string name="lab_install_without_user_action_desc">사용자 확인 없이 앱 업데이트를 시도합니다. OEM이 PackageInstaller API를 잘못 구현한 시스템에서는 이 옵션을 켜면 설치가 완전히 불가능해질 수 있습니다</string>
-    <string name="lab_mi_island_countdown">XMSF 차단 시간</string>
-    <string name="lab_mi_island_countdown_desc">XMSF 네트워크 차단 시간을 설정합니다. Shizuku에만 적용됩니다. 결과를 이해한 경우에만 수정하세요!</string>
     <string name="lab_tap_icon_to_share">아이콘을 탭하여 APK 공유</string>
     <string name="lab_tap_icon_to_share_desc">준비 페이지의 아이콘을 탭해 설치 패키지를 공유합니다</string>
     <string name="notification_settings">알림 설정</string>
@@ -739,8 +729,6 @@
     <string name="notification_style_live_activity">Live Activity</string>
     <string name="notification_style_mi_island">Xiaomi Mi Island</string>
     <string name="notification_style_unsupported_desc">표준 알림 스타일만 지원합니다</string>
-    <string name="lab_mi_island_bypass_restriction">Mi Island 제한 우회(Shizuku 전용)</string>
-    <string name="lab_mi_island_bypass_restriction_desc">Mi Island의 검증 제한을 우회합니다</string>
     <string name="lab_mi_island_outer_glow">외곽 광선</string>
     <string name="lab_mi_island_outer_glow_desc">Mi Super Island 가장자리에 시스템 앱 스타일의 광선 효과를 추가합니다</string>
     <string name="dialog_settings">대화상자 설정</string>

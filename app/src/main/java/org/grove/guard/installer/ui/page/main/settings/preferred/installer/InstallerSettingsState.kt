@@ -9,7 +9,7 @@ import org.grove.guard.installer.domain.settings.model.config.BiometricAuthMode
 import org.grove.guard.installer.domain.settings.model.config.InstallMode
 
 data class InstallerSettingsState(
-    val authorizer: Authorizer = Authorizer.Shizuku,
+    val authorizer: Authorizer = Authorizer.None,
     val alwaysUseRootInSystem: Boolean = false,
     val closeSessionCountDown: Int = 5,
     val installerRequireBiometricAuth: BiometricAuthMode = BiometricAuthMode.FollowConfig,

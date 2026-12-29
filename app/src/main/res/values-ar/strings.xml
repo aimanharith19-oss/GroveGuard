@@ -61,7 +61,6 @@
     <string name="config_authorizer_global_desc">عام (%1$s)</string>
     <string name="config_authorizer_none">لا شيء</string>
     <string name="config_authorizer_root">Root</string>
-    <string name="config_authorizer_shizuku">Shizuku</string>
     <string name="config_authorizer_dhizuku">Dhizuku</string>
     <string name="config_authorizer_customize">مخصص</string>
     <string name="config_install_mode">وضع التثبيت</string>
@@ -243,7 +242,6 @@
     <string name="exception_install_failed_duplicate_permission">تحاول الحزمة إعادة تعريف إذن تم تعريفه بالفعل بواسطة تطبيق آخر!</string>
     <string name="exception_install_failed_user_restricted">النظام يمنع التثبيت عبر USB، يرجى تمكينه.</string>
     <string name="exception_uninstall_failed_hyperos_system_app">نظام HyperOS لا يسمح بإلغاء التثبيت من هنا.</string>
-    <string name="exception_shizuku_not_work">يرجى تفعيل Shizuku أو Sui ومنح الإذن</string>
     <string name="exception_dhizuku_not_work">يرجى تفعيل Dhizuku ومنح الإذن</string>
     <string name="exception_root_not_work">تعذر الوصول إلى صلاحيات الروت</string>
     <string name="exception_app_process_not_work">تعذر الاتصال بالمُفوِّض</string>
@@ -335,7 +333,6 @@
     <!-- SplitNameUtil End -->
 
     <string name="suggestion_uninstall_and_retry">إلغاء تثبيت القديم وإعادة المحاولة</string>
-    <string name="suggestion_uninstall_and_retry_keep_data">إلغاء تثبيت القديم مع الاحتفاظ بالبيانات وإعادة المحاولة</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_action">تأكيد الإجراء</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_keep_data_message">سيؤدي هذا إلى إلغاء تثبيت الإصدار الحالي من التطبيق مع الاحتفاظ ببياناته، ثم محاولة تثبيت الجديد. لا تستخدم هذا الخيار على تطبيقات النظام!</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_no_data_message">سيؤدي هذا إلى إلغاء تثبيت الإصدار الحالي من التطبيق ومحاولة تثبيت الجديد. لا تستخدم هذا الخيار على تطبيقات النظام!</string>
@@ -427,8 +424,6 @@
     <string name="home_stat_authorizers">الامتيازات المتاحة</string>
     <string name="home_stat_profiles">الملفات الشخصية</string>
     <string name="home_label_lsp_link">هل تبحث عن وحدة دراسية؟</string>
-    <string name="shizuku_not_authorized">يرجى منح الإذن بالوصول إلى Sui أو Shizuku</string>
-    <string name="shizuku_not_available">يرجى تفعيل Sui أو Shizuku</string>
     <string name="dhizuku_not_authorized">يرجى منح الإذن بوصول Dhizuku</string>
     <string name="dhizuku_not_available">يرجى تفعيل Dhizuku</string>
     <string name="theme_settings_use_apple_floating_bar_desc">اعرض شريط تنقل عائم في أسفل الشاشة</string>

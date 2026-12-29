@@ -2,8 +2,6 @@
 // Copyright (C) 2026 InstallerX Revived contributors
 package org.grove.guard.installer.data.engine.provider
 
-import org.grove.guard.installer.domain.device.model.ShizukuMode
-import org.grove.guard.installer.domain.device.provider.DeviceCapabilityProvider
 import org.grove.guard.installer.domain.engine.model.packageinfo.InstalledModuleInfo
 import org.grove.guard.installer.domain.engine.provider.InstalledModuleInfoProvider
 import org.grove.guard.installer.domain.privileged.exception.PrivilegedException
@@ -11,7 +9,6 @@ import org.grove.guard.installer.domain.settings.model.config.Authorizer
 import org.grove.guard.installer.domain.settings.model.config.ConfigModel
 import org.grove.guard.installer.domain.settings.model.preferences.RootMode
 import org.grove.guard.installer.framework.privileged.core.execution.authorization.requireCustomizeAuthorizer
-import org.grove.guard.installer.framework.privileged.core.execution.dispatcher.useUserService
 import org.grove.guard.installer.framework.privileged.core.infrastructure.process.SHELL_ROOT
 import org.grove.guard.installer.framework.privileged.core.infrastructure.process.SU_ARGS
 import java.io.StringReader
@@ -36,7 +33,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 import timber.log.Timber
 
-class InstalledModuleInfoProviderImpl(private val capabilityProvider: DeviceCapabilityProvider, private val json: Json) : InstalledModuleInfoProvider {
+class InstalledModuleInfoProviderImpl(private val json: Json) : InstalledModuleInfoProvider {
     override suspend fun list(config: ConfigModel, rootMode: RootMode): List<InstalledModuleInfo> = withContext(Dispatchers.IO) {
         val command = moduleListCommand(rootMode) ?: return@withContext emptyList()
 
@@ -45,8 +42,6 @@ class InstalledModuleInfoProviderImpl(private val capabilityProvider: DeviceCapa
                 Authorizer.Root,
                 Authorizer.Customize,
                 -> executeLocal(config, command)
-
-                Authorizer.Shizuku -> executeShizukuRoot(config, command)
 
                 else -> null
             }
@@ -84,23 +79,6 @@ class InstalledModuleInfoProviderImpl(private val capabilityProvider: DeviceCapa
         val output = process.inputStream.bufferedReader().use { it.readText() }
         val exitCode = process.waitFor()
         return output.takeIf { exitCode == 0 }
-    }
-
-    private fun executeShizukuRoot(config: ConfigModel, command: Array<String>): String? {
-        if (capabilityProvider.shizukuModeFlow.value != ShizukuMode.ROOT ||
-            !capabilityProvider.shizukuAuthorizedFlow.value
-        ) {
-            return null
-        }
-
-        var result: String? = null
-        useUserService(
-            isSystemApp = capabilityProvider.isSystemApp,
-            authorizer = config.authorizer,
-        ) { userService ->
-            result = userService.privileged.execArr(command)
-        }
-        return result
     }
 
     private fun parseModuleList(rootMode: RootMode, raw: String): List<InstalledModuleInfo> = when (rootMode) {

@@ -151,40 +151,6 @@ fun NotificationSettingsPage(useBlur: Boolean, viewModel: NotificationSettingsVi
                     }
                     item(animatedVisibility = activeStyle == NotificationStyle.MI_ISLAND) {
                         SwitchWidget(
-                            icon = AppIcons.Bypass,
-                            title = stringResource(id = R.string.lab_mi_island_bypass_restriction),
-                            description = stringResource(id = R.string.lab_mi_island_bypass_restriction_desc),
-                            checked = uiState.miIslandBypassRestriction,
-                            onCheckedChange = {
-                                viewModel.dispatch(
-                                    NotificationSettingsAction.ChangeMiIslandBypassRestriction(
-                                        it,
-                                    ),
-                                )
-                            },
-                        )
-                    }
-                    item(animatedVisibility = activeStyle == NotificationStyle.MI_ISLAND && uiState.miIslandBypassRestriction) {
-                        BaseItemContainer {
-                            IntNumberPickerWidget(
-                                icon = AppIcons.StopWatch,
-                                title = stringResource(R.string.lab_mi_island_countdown),
-                                description = stringResource(R.string.lab_mi_island_countdown_desc),
-                                value = uiState.miIslandBlockingInterval,
-                                startInt = 50,
-                                endInt = 350,
-                                onValueChange = {
-                                    viewModel.dispatch(
-                                        NotificationSettingsAction.ChangeMiIslandBlockingInterval(
-                                            it,
-                                        ),
-                                    )
-                                },
-                            )
-                        }
-                    }
-                    item(animatedVisibility = activeStyle == NotificationStyle.MI_ISLAND) {
-                        SwitchWidget(
                             icon = AppIcons.Glow,
                             title = stringResource(id = R.string.lab_mi_island_outer_glow),
                             description = stringResource(id = R.string.lab_mi_island_outer_glow_desc),

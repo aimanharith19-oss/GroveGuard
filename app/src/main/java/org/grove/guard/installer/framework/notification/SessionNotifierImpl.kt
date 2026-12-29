@@ -6,7 +6,6 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Toast
 import androidx.annotation.RequiresPermission
@@ -15,13 +14,10 @@ import androidx.core.app.NotificationManagerCompat
 import org.grove.guard.installer.R
 import org.grove.guard.installer.domain.engine.usecase.GetAppIconUseCase
 import org.grove.guard.installer.domain.notification.SessionNotifier
-import org.grove.guard.installer.domain.privileged.provider.AppOpsProvider
 import org.grove.guard.installer.domain.session.model.ProgressEntity
 import org.grove.guard.installer.domain.session.repository.InstallerSessionRepository
-import org.grove.guard.installer.domain.settings.model.config.Authorizer
 import org.grove.guard.installer.domain.settings.repository.AppSettingsRepository
 import org.grove.guard.installer.domain.settings.repository.BooleanSetting
-import org.grove.guard.installer.domain.settings.repository.IntSetting
 import org.grove.guard.installer.framework.notification.builder.AnimationContext
 import org.grove.guard.installer.framework.notification.builder.InstallState
 import org.grove.guard.installer.framework.notification.builder.InstallerNotificationBuilder
@@ -34,7 +30,6 @@ import kotlin.reflect.KClass
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -45,16 +40,12 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 class SessionNotifierImpl(
     private val context: Context,
     private val session: InstallerSessionRepository,
     private val appSettingsRepo: AppSettingsRepository,
-    private val appOps: AppOpsProvider,
     getAppIcon: GetAppIconUseCase,
 ) : SessionNotifier {
 
@@ -62,16 +53,13 @@ class SessionNotifierImpl(
         const val MINIMUM_VISIBILITY_DURATION_MS = 400L
         const val NOTIFICATION_UPDATE_INTERVAL_MS = 500L
         const val PROGRESS_UPDATE_THRESHOLD = 0.03f
-        const val XMSF_PACKAGE_NAME = "com.xiaomi.xmsf"
     }
 
     private data class NotificationSettings(
         val showDialog: Boolean,
         val showLiveActivity: Boolean,
         val showMiIsland: Boolean,
-        val miIslandBypassRestriction: Boolean,
         val miIslandOuterGlow: Boolean,
-        val showMiIslandBlockingInterval: Int,
         val preferSystemIcon: Boolean,
         val preferDynamicColor: Boolean,
     )
@@ -93,18 +81,6 @@ class SessionNotifierImpl(
     private var lastNotifiedEntity: ProgressEntity? = null
     private var currentInstallKey: String? = null
     private var currentInstallStartTime: Long = 0L
-
-    // Mi island magic
-    private lateinit var globalAuthorizer: Authorizer
-    private val networkMutex = Mutex()
-    private var isXiaomiNetworkBlocked = false
-    private val xmsfUid: Int? by lazy {
-        try {
-            context.packageManager.getPackageUid(XMSF_PACKAGE_NAME, 0)
-        } catch (_: PackageManager.NameNotFoundException) {
-            null
-        }
-    }
 
     // Delegated Builders utilizing the Strategy Interface
     private val helper by lazy { NotificationHelper(context, session, getAppIcon) }
@@ -133,18 +109,11 @@ class SessionNotifierImpl(
         sessionStartTime = System.currentTimeMillis()
 
         scope.launch {
-            globalAuthorizer = appSettingsRepo.preferencesFlow.first().authorizer
-
             val settings = NotificationSettings(
                 showDialog = appSettingsRepo.getBoolean(BooleanSetting.ShowDialogWhenPressingNotification, true).first(),
                 showLiveActivity = appSettingsRepo.getBoolean(BooleanSetting.ShowLiveActivity, false).first(),
                 showMiIsland = appSettingsRepo.getBoolean(BooleanSetting.ShowMiIsland, false).first(),
-                miIslandBypassRestriction = appSettingsRepo.getBoolean(
-                    BooleanSetting.ShowMiIslandBypassRestriction,
-                    false,
-                ).first(),
                 miIslandOuterGlow = appSettingsRepo.getBoolean(BooleanSetting.ShowMiIslandOuterGlow, true).first(),
-                showMiIslandBlockingInterval = appSettingsRepo.getInt(IntSetting.ShowMiIslandBlockingInterval, 100).first(),
                 preferSystemIcon = appSettingsRepo.getBoolean(BooleanSetting.PreferSystemIconForInstall, false).first(),
                 preferDynamicColor = appSettingsRepo.getBoolean(BooleanSetting.LiveActivityDynColorFollowPkgIcon, false).first(),
             )
@@ -220,10 +189,7 @@ class SessionNotifierImpl(
                         setNotificationThrottled(
                             notification,
                             progress,
-                            settings.showMiIsland,
-                            settings.showMiIslandBlockingInterval,
                             currentRequiresAnimation,
-                            settings.miIslandBypassRestriction,
                         )
 
                         val elapsedTime = System.currentTimeMillis() - sessionStartTime
@@ -237,8 +203,6 @@ class SessionNotifierImpl(
                         setNotificationThrottled(
                             notification = null,
                             progress = progress,
-                            isMiIsland = false,
-                            blockInterval = settings.showMiIslandBlockingInterval,
                         )
                     }
                 }
@@ -276,10 +240,7 @@ class SessionNotifierImpl(
     private fun setNotificationThrottled(
         notification: Notification?,
         progress: ProgressEntity,
-        isMiIsland: Boolean,
-        blockInterval: Int,
         requiresAnimation: Boolean = false,
-        isBypassEnabled: Boolean = false,
     ) {
         if (notification == null) {
             setNotificationImmediate(null)
@@ -310,7 +271,7 @@ class SessionNotifierImpl(
             val currentLine = progress.output.lastOrNull()
             if (currentLine != lastLogLine && timeSinceLastUpdate > NOTIFICATION_UPDATE_INTERVAL_MS) {
                 lastLogLine = currentLine
-                setNotificationImmediate(notification, isMiIsland, isBypassEnabled, blockInterval)
+                setNotificationImmediate(notification)
                 lastNotificationUpdateTime = currentTime
             }
             return
@@ -357,7 +318,7 @@ class SessionNotifierImpl(
         }
 
         if (shouldUpdate) {
-            setNotificationImmediate(notification, isMiIsland, isBypassEnabled, blockInterval)
+            setNotificationImmediate(notification)
             lastNotificationUpdateTime = currentTime
             if (currentProgress >= 0) lastProgressValue = currentProgress
             lastProgressClass = progress::class
@@ -368,84 +329,16 @@ class SessionNotifierImpl(
     @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     private fun setNotificationImmediate(
         notification: Notification?,
-        isMiIsland: Boolean = false,
-        isBypassEnabled: Boolean = false,
-        blockInterval: Int = 100,
     ) {
         if (notification == null) {
             notificationManager.cancel(notificationId)
         } else {
-            if (isMiIsland) {
-                notifyWithXiaomiMagic(notificationId, notification, isBypassEnabled, blockInterval)
-            } else {
-                notificationManager.notify(notificationId, notification)
-            }
-        }
-    }
-
-    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
-    private fun notifyWithXiaomiMagic(
-        notificationId: Int,
-        notification: Notification,
-        isBypassEnabled: Boolean,
-        blockInterval: Int,
-    ) {
-        val shouldExecuteMagic = isBypassEnabled && globalAuthorizer == Authorizer.Shizuku
-        val targetUid = xmsfUid
-
-        if (!shouldExecuteMagic || targetUid == null) {
             notificationManager.notify(notificationId, notification)
-            return
-        }
-
-        scope.launch(Dispatchers.IO) {
-            networkMutex.withLock {
-                try {
-                    appOps.setPackageNetworkingEnabled(authorizer = globalAuthorizer, uid = targetUid, enabled = false)
-                    isXiaomiNetworkBlocked = true
-                    notificationManager.notify(notificationId, notification)
-                    delay(blockInterval.toLong().milliseconds)
-                } catch (e: Exception) {
-                    Timber.e(e, "Xiaomi magic execution failed")
-                    // Fallback to notify normally if Shizuku magic fails, preventing silent UI failures
-                    notificationManager.notify(notificationId, notification)
-                } finally {
-                    withContext(NonCancellable) {
-                        // Only attempt to restore network if we successfully disabled it
-                        if (isXiaomiNetworkBlocked) {
-                            try {
-                                appOps.setPackageNetworkingEnabled(authorizer = globalAuthorizer, uid = targetUid, enabled = true)
-                            } catch (e: Exception) {
-                                // Catch exceptions during restoration to prevent unhandled crashes in finally block
-                                Timber.e(e, "Xiaomi magic network restoration failed")
-                            } finally {
-                                isXiaomiNetworkBlocked = false
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 
     override suspend fun cleanup() {
         cancel()
         scope.cancel() // Cancel the internal observer
-        val targetUid = xmsfUid
-        if (::globalAuthorizer.isInitialized && globalAuthorizer == Authorizer.Shizuku && targetUid != null) {
-            withContext(Dispatchers.IO + NonCancellable) {
-                networkMutex.withLock {
-                    if (isXiaomiNetworkBlocked) {
-                        try {
-                            appOps.setPackageNetworkingEnabled(authorizer = globalAuthorizer, uid = targetUid, enabled = true)
-                        } catch (e: Exception) {
-                            Timber.e(e, "FATAL: Failed to restore network in cleanup")
-                        } finally {
-                            isXiaomiNetworkBlocked = false
-                        }
-                    }
-                }
-            }
-        }
     }
 }

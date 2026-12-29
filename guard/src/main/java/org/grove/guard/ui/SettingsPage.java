@@ -1,5 +1,5 @@
 /*
- * Bastion — malware scanner, link guard and firewall for Android.
+ * Bastion — malware scanner, link guard and network filter for Android.
  * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -19,7 +19,6 @@ import org.grove.guard.Jobs;
 import org.grove.guard.MainActivity;
 import org.grove.guard.Prefs;
 import org.grove.guard.R;
-import org.grove.guard.fw.Firewall;
 import org.grove.guard.scan.PgpVerify;
 import org.grove.guard.scan.Sigs;
 
@@ -47,7 +46,6 @@ public class SettingsPage {
         LinearLayout pr = Ui.card(a);
         pr.addView(go(R.drawable.ic_search, "Scanning", "Realtime, link checks, what Scan now looks at", MainActivity.TAB_SCANNING));
         pr.addView(go(R.drawable.ic_shield_check, "Security checkup", "What to fix on this phone", MainActivity.TAB_CHECKUP));
-        pr.addView(go(R.drawable.ic_lock, "Lockdown", "APKs from chats, SMS codes, screen control", MainActivity.TAB_LOCKDOWN));
         final boolean prot = org.grove.guard.Admin.on(a);
         pr.addView(Ui.item(a, R.drawable.ic_shield, "Uninstall protection", prot ? "Bastion can't be uninstalled until you switch this off" : "Stops Bastion being uninstalled by accident or by another app", prot,
                 new View.OnClickListener() { @Override public void onClick(View v) { m.toggleAdmin(); } }));
@@ -71,34 +69,6 @@ public class SettingsPage {
         }
         col.addView(modes);
         col.addView(Ui.note(a, android.os.Build.VERSION.SDK_INT >= 31 ? "Colours come from your wallpaper." : "Wallpaper colours need Android 12 or newer."));
-
-        // ---------------- Shizuku
-        col.addView(Ui.section(a, "Shizuku"));
-        LinearLayout sz = Ui.card(a);
-        final String backend = org.grove.guard.fw.Shell.backend(a);
-        sz.addView(Ui.item(a, R.drawable.ic_bolt, backend == null ? "Not connected" : "shizuku".equals(backend) ? "Shizuku connected" : "Root connected",
-                org.grove.guard.fw.Shell.status(a), null, new View.OnClickListener() {
-                    @Override public void onClick(View v) {
-                        if (org.grove.guard.fw.Shizuku.running() && !org.grove.guard.fw.Shizuku.granted())
-                            org.grove.guard.fw.Shizuku.requestPermission(new Runnable() { @Override public void run() { } });
-                        else ((MainActivity) a).openSub(MainActivity.TAB_FIREWALL);
-                    }
-                }));
-        if (backend != null) sz.addView(Ui.item(a, 0, "Set up Bastion with " + backend, "Grants file access, alerts and battery exemption in one go", null,
-                new View.OnClickListener() {
-                    @Override public void onClick(View v) {
-                        App.IO.execute(new Runnable() {
-                            @Override public void run() {
-                                final String err = org.grove.guard.fw.Setup.grantBasics(a);
-                                a.runOnUiThread(new Runnable() { @Override public void run() { Ui.toast(a, err == null ? "Done" : err); redraw(); } });
-                            }
-                        });
-                    }
-                }));
-        TextView szn = Ui.text(a, "With Shizuku, Bastion runs the firewall, the Background and Apps tabs, and scans app data folders. If Bastion isn't listed in Shizuku, stop and start Shizuku once.", 12, p.sub);
-        szn.setPadding(0, Ui.dp(a, 6), 0, 0);
-        sz.addView(szn);
-        col.addView(sz);
 
         // ---------------- database
         col.addView(Ui.section(a, "Signature database"));
@@ -157,18 +127,6 @@ public class SettingsPage {
         wn.setPadding(0, Ui.dp(a, 6), 0, 0);
         web.addView(wn);
         col.addView(web);
-
-        // ---------------- firewall
-        col.addView(Ui.section(a, "Firewall"));
-        LinearLayout fw = Ui.card(a);
-        fw.addView(toggle(R.drawable.ic_wall, "Block new apps", "In block mode, apps you install are blocked until you untick them (allow-list mode always does this)",
-                Prefs.FW_NEW_APPS, false, null));
-        fw.addView(toggle(R.drawable.ic_refresh, "Turn back on after restart", "Android clears the rules on reboot. Re-apply them when Shizuku or root is available.",
-                Prefs.FW_REAPPLY, true, null));
-        fw.addView(Ui.item(a, 0, "Automation commands", "Copy-paste examples", null, new View.OnClickListener() {
-            @Override public void onClick(View v) { automationHelp(); }
-        }));
-        col.addView(fw);
 
         // ---------------- VirusTotal
         col.addView(Ui.section(a, "VirusTotal"));
@@ -247,6 +205,9 @@ public class SettingsPage {
         if ("key".equals(mode)) sec.addView(Ui.item(a, 0, "Automation key", "Tap to show, copy or change. Send it as the extra \u201Ckey\u201D.", null, new View.OnClickListener() {
             @Override public void onClick(View v) { showKey(); }
         }));
+        sec.addView(Ui.item(a, 0, "Automation commands", "Copy-paste examples", null, new View.OnClickListener() {
+            @Override public void onClick(View v) { automationHelp(); }
+        }));
         sec.addView(Ui.item(a, 0, "Grove Launcher", org.grove.guard.Trust.launcherPinned(a)
                 ? "Trusted · its signing certificate is pinned. Tap to forget (e.g. after reinstalling it with a new key)."
                 : "Will be trusted the first time it connects", null, new View.OnClickListener() {
@@ -266,7 +227,7 @@ public class SettingsPage {
         // ---------------- launcher
         col.addView(Ui.section(a, "Grove Launcher"));
         LinearLayout cl = Ui.card(a);
-        cl.addView(Ui.item(a, R.drawable.ic_apps, "Status on the launcher feed", "Grove Launcher shows realtime scanning, Web protection, threats and the firewall, controls them, and checks websites in its browser "
+        cl.addView(Ui.item(a, R.drawable.ic_apps, "Status on the launcher feed", "Grove Launcher shows realtime scanning, Web protection, threats and blocked apps, controls scanning, and checks websites in its browser "
                 + "through a private connection only it is allowed to use. Nothing is shared with other apps.", null, null));
         col.addView(cl);
 
@@ -393,15 +354,11 @@ public class SettingsPage {
     private void automationHelp() {
         String pkg = a.getPackageName();
         String n = " -n " + pkg + "/.fw.AutomationReceiver --es key " + org.grove.guard.Trust.key(a);
-        String s = "Firewall on / off:\nadb shell am broadcast -a shizuwall.CONTROL" + n + " --ez state true\n\n"
-                + "Block apps:\nadb shell am broadcast -a shizuwall.CONTROL" + n + " --ez state true --es apps \"com.example.app,com.other.app\"\n\n"
-                + "Switch profile:\nadb shell am broadcast -a shizuwall.PROFILE" + n + " --es profile \"Work\" --ez force_enable true\n\n"
-                + "Report an install:\nadb shell am broadcast -a shizuwall.APP_INSTALLED" + n + " --es apps \"com.example.app\"\n\n"
-                + "Realtime scanning on / off:\nadb shell am broadcast -a org.grove.guard.REALTIME" + n + " --ez state true\n\n"
+        String s = "Realtime scanning on / off:\nadb shell am broadcast -a org.grove.guard.REALTIME" + n + " --ez state true\n\n"
                 + "Scan now:\nadb shell am broadcast -a org.grove.guard.SCAN" + n + "\n\n"
                 + "Update database:\nadb shell am broadcast -a org.grove.guard.UPDATE" + n + "\n\n"
                 + "In Tasker or MacroDroid use “Send intent”: target Broadcast Receiver, package " + pkg + ", class " + pkg + ".fw.AutomationReceiver, "
-                + "with the same action and extras. ShizuWall automations work after changing the package and class.";
+                + "with the same action and extras.";
         TextView tv = Ui.text(a, s, 13, p.text);
         tv.setTextIsSelectable(true);
         tv.setPadding(Ui.dp(a, 24), Ui.dp(a, 12), Ui.dp(a, 24), Ui.dp(a, 8));
@@ -436,8 +393,6 @@ public class SettingsPage {
                 + "MaintainTeam (2025), licensed AGPL-3.0-or-later; Bastion is released under the same licence. The source code comes with every release.\n\n"
                 + "Signature databases: MaintainTeam HypatiaDatabases (built from ClamAV, ESET, MalwareBazaar, ThreatFox, VirusShare, "
                 + "Amnesty International, Echap stalkerware indicators, Nex and others). Website list: Divested hosts list.\n\n"
-                + "The firewall's features are modelled on ShizuWall by Ahmet Can Arslan (GPL-3.0); no ShizuWall code is included.\n\n"
-                + "Shizuku support speaks the protocol from Shizuku-API (MIT, © 2021 RikkaW); only a small compatible class is included.\n\n"
                 + "Signature checks use Bouncy Castle (MIT licence, © Legion of the Bouncy Castle Inc.).\n\n"
                 + "This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of "
                 + "MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.";

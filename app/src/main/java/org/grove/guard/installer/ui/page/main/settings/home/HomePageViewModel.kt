@@ -5,7 +5,6 @@ package org.grove.guard.installer.ui.page.main.settings.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import org.grove.guard.installer.R
-import org.grove.guard.installer.domain.device.model.ShizukuMode
 import org.grove.guard.installer.domain.device.provider.DeviceCapabilityProvider
 import org.grove.guard.installer.domain.settings.model.config.Authorizer
 import org.grove.guard.installer.domain.settings.model.preferences.RootMode
@@ -42,8 +41,6 @@ class HomePageViewModel(
 
     // Internal data class to bundle all privilege states efficiently
     private data class CapabilityState(
-        val shizukuMode: ShizukuMode,
-        val shizukuAuthorized: Boolean,
         val dhizukuAvailable: Boolean,
         val dhizukuAuthorized: Boolean,
         val rootMode: RootMode,
@@ -53,20 +50,16 @@ class HomePageViewModel(
 
     // Combine all capability flows into a single bundled state flow
     private val capabilityStateFlow = combine<Any, CapabilityState>(
-        capabilityProvider.shizukuModeFlow,
-        capabilityProvider.shizukuAuthorizedFlow,
         capabilityProvider.dhizukuAvailableFlow,
         capabilityProvider.dhizukuAuthorizedFlow,
         capabilityProvider.rootModeFlow,
         capabilityProvider.defaultInstallerFlow,
     ) { array ->
         CapabilityState(
-            shizukuMode = array[0] as ShizukuMode,
-            shizukuAuthorized = array[1] as Boolean,
-            dhizukuAvailable = array[2] as Boolean,
-            dhizukuAuthorized = array[3] as Boolean,
-            rootMode = array[4] as RootMode,
-            defaultInstaller = array[5] as String,
+            dhizukuAvailable = array[0] as Boolean,
+            dhizukuAuthorized = array[1] as Boolean,
+            rootMode = array[2] as RootMode,
+            defaultInstaller = array[3] as String,
             deviceName = capabilityProvider.deviceName,
         )
     }
@@ -82,11 +75,9 @@ class HomePageViewModel(
         capabilityProvider.isLSPosedActive = prefs.userSetLSPosedActive
 
         val isDefault = capabilityProvider.isDefaultInstaller
-        val shizukuAvailable = caps.shizukuMode != ShizukuMode.NONE
 
         // Calculate total available authorization methods
         var availableCount = 0
-        if (shizukuAvailable && caps.shizukuAuthorized) availableCount++
         if (caps.dhizukuAvailable && caps.dhizukuAuthorized) availableCount++
         if (caps.rootMode != RootMode.None) availableCount++
         if (capabilityProvider.isSystemApp) availableCount++
@@ -95,10 +86,6 @@ class HomePageViewModel(
             globalAuthorizer = prefs.authorizer,
             customizeAuthorizer = prefs.customizeAuthorizer,
             isDefaultInstaller = isDefault,
-
-            shizukuAvailable = shizukuAvailable,
-            shizukuAuthorized = caps.shizukuAuthorized,
-            shizukuMode = caps.shizukuMode,
 
             dhizukuAvailable = caps.dhizukuAvailable,
             dhizukuAuthorized = caps.dhizukuAuthorized,

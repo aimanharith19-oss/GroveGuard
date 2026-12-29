@@ -1,5 +1,5 @@
 /*
- * Bastion — malware scanner, link guard and firewall for Android.
+ * Bastion — malware scanner, link guard and network filter for Android.
  * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -24,8 +24,6 @@ import android.widget.TextView;
 import org.grove.guard.App;
 import org.grove.guard.MainActivity;
 import org.grove.guard.R;
-import org.grove.guard.fw.Shell;
-import org.grove.guard.fw.Shizuku;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -47,7 +45,7 @@ public abstract class AppListPage {
 
     public static class Row {
         public String pkg, label;
-        public boolean system, disabled, removed;
+        public boolean system, disabled;
     }
 
     protected AppListPage(Activity a) {
@@ -121,16 +119,6 @@ public abstract class AppListPage {
         boolean hadFocus = search != null && search.hasFocus();
         head.removeAllViews();
         head.addView(MainActivity.pageHeader(a, title(), subtitle()));
-        if (Shell.backend(a) == null) {
-            LinearLayout bc = Ui.card(a);
-            bc.addView(Ui.item(a, R.drawable.ic_bolt, "Needs Shizuku (or root)", Shell.status(a), null, new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    if (Shizuku.running() && !Shizuku.granted()) Shizuku.requestPermission(new Runnable() { @Override public void run() { } });
-                    else ((MainActivity) a).openSub(MainActivity.TAB_FIREWALL);
-                }
-            }));
-            head.addView(bc);
-        }
         buildTop(head);
         LinearLayout lc = Ui.row(a);
         lc.setPadding(Ui.dp(a, Ui.GUTTER), Ui.dp(a, 10), Ui.dp(a, Ui.GUTTER), Ui.dp(a, 4));
@@ -194,7 +182,7 @@ public abstract class AppListPage {
             final Row row = shown.get(pos);
             h.pkg = row.pkg;
             h.label.setText(row.label);
-            h.label.setAlpha(row.disabled || row.removed ? 0.6f : 1f);
+            h.label.setAlpha(row.disabled ? 0.6f : 1f);
             h.sub.setText(rowSub(row));
             h.sub.setTextColor(rowSubColor(row));
             Boolean sw = rowSwitch(row);

@@ -6,15 +6,14 @@ import android.content.AttributionSource
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
-import rikka.shizuku.Shizuku
 
-class ShizukuContext(base: Context) : ContextWrapper(base) {
+/** Speaks to Android as the shell (used inside the root helper process). */
+class ShellContext(base: Context) : ContextWrapper(base) {
     override fun getOpPackageName() = "com.android.shell"
 
     override fun getAttributionSource(): AttributionSource {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val shellUid = Shizuku.getUid()
-            val builder = AttributionSource.Builder(shellUid)
+            val builder = AttributionSource.Builder(android.os.Process.myUid())
                 .setPackageName("com.android.shell")
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

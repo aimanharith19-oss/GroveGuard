@@ -1,5 +1,5 @@
 /*
- * Bastion — malware scanner, link guard and firewall for Android.
+ * Bastion — malware scanner, link guard and network filter for Android.
  * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -16,7 +16,7 @@ import android.os.HandlerThread;
 
 import org.grove.guard.Events;
 import org.grove.guard.StatusProvider;
-import org.grove.guard.fw.Firewall;
+import org.grove.guard.fw.Locked;
 
 import java.io.File;
 import java.util.ArrayDeque;
@@ -86,7 +86,7 @@ public final class Watcher {
                 if (i.getData() == null) return;
                 final String pkg = i.getData().getSchemeSpecificPart();
                 final boolean replacing = i.getBooleanExtra(Intent.EXTRA_REPLACING, false);
-                if (Intent.ACTION_PACKAGE_ADDED.equals(i.getAction()) && !replacing) Firewall.onAppInstalled(app, pkg, false);
+                if (Intent.ACTION_PACKAGE_ADDED.equals(i.getAction()) && !replacing) Locked.onAppInstalled(app, pkg);
                 scanQueue.execute(new Runnable() {
                     @Override public void run() {
                         int hits = Scanner.scanApp(app, pkg, replacing ? "app update" : "new app");

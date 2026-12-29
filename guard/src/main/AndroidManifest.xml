@@ -17,7 +17,7 @@
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
-    <!-- to scan every installed app and list apps in the firewall -->
+    <!-- to scan every installed app and list them in Apps and Tunneling -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -26,12 +26,9 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
-    <!-- optional: Shizuku runs the firewall commands -->
-    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
 
     <queries>
         <package android:name="org.torproject.android" />
-        <package android:name="moe.shizuku.privileged.api" />
     </queries>
 
     <application>
@@ -118,8 +115,6 @@
                 android:value="Realtime malware scanning of new and changed files chosen by the user" />
         </service>
 
-        <receiver android:name=".fw.NetWatch$Receiver" android:exported="false" />
-
         <service
             android:name=".RealtimeTile"
             android:exported="true"
@@ -143,24 +138,12 @@
             <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
         </service>
         <receiver android:name=".fw.PrivateDns$NetChange" android:exported="false" />
-        <service
-            android:name=".FirewallTile"
-            android:exported="true"
-            android:icon="@drawable/ic_wall"
-            android:label="Firewall"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
-        </service>
 
         <service
             android:name=".Jobs"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
-        <receiver android:name=".fw.Lockdown$Relock" android:exported="false" />
         <service
             android:name=".fw.Dns$Service"
             android:exported="false"
@@ -187,15 +170,9 @@
             </intent-filter>
         </receiver>
 
-        <!-- Canopy Launcher / Tasker / adb control (ShizuWall-compatible); can be turned off in Settings -->
+        <!-- Canopy Launcher / Tasker / adb control; can be turned off in Settings -->
         <receiver android:name=".fw.AutomationReceiver" android:exported="true">
             <intent-filter>
-                <action android:name="shizuwall.CONTROL" />
-                <action android:name="shizuwall.PROFILE" />
-                <action android:name="shizuwall.APP_INSTALLED" />
-                <action android:name="org.grove.guard.FIREWALL" />
-                <action android:name="org.grove.guard.PROFILE" />
-                <action android:name="org.grove.guard.APP_INSTALLED" />
                 <action android:name="org.grove.guard.REALTIME" />
                 <action android:name="org.grove.guard.SCAN" />
                 <action android:name="org.grove.guard.UPDATE" />

@@ -11,5 +11,4 @@ android {
 
 dependencies {
     implementation(files("libs/bc-from-hypatia.jar"))
-    implementation(libs.rikka.shizuku.api)
 }

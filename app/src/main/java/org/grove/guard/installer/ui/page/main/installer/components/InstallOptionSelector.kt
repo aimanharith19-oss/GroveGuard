@@ -36,10 +36,10 @@ private fun getInstallOptions(authorizer: Authorizer, isSystemApp: Boolean) = In
 
         // Second, apply custom logic based on the authorizer.
         when (it) {
-            // The AllowDowngrade option should only be available when the authorizer is Root, Shizuku(running as root).
+            // The AllowDowngrade option should only be available when the authorizer is Root.
             // Or running as SystemApp.
             InstallOption.AllowDowngrade ->
-                authorizer == Authorizer.Root || authorizer == Authorizer.Shizuku ||
+                authorizer == Authorizer.Root ||
                     (authorizer == Authorizer.None && isSystemApp)
 
             // All other options are available by default.

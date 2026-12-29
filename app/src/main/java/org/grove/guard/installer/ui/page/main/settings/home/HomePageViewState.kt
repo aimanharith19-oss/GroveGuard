@@ -2,18 +2,12 @@
 // Copyright (C) 2026 InstallerX Revived contributors
 package org.grove.guard.installer.ui.page.main.settings.home
 
-import org.grove.guard.installer.domain.device.model.ShizukuMode
 import org.grove.guard.installer.domain.settings.model.config.Authorizer
 import org.grove.guard.installer.domain.settings.model.preferences.RootMode
 
 class HomePageViewState(
-    val globalAuthorizer: Authorizer = Authorizer.Shizuku,
+    val globalAuthorizer: Authorizer = Authorizer.None,
     val isDefaultInstaller: Boolean = false,
-
-    // Shizuku states
-    val shizukuAvailable: Boolean = false,
-    val shizukuAuthorized: Boolean = false,
-    val shizukuMode: ShizukuMode = ShizukuMode.NONE,
 
     // Dhizuku states
     val dhizukuAvailable: Boolean = false,

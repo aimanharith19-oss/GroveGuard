@@ -1,5 +1,5 @@
 /*
- * Bastion — malware scanner, link guard and firewall for Android.
+ * Bastion — malware scanner, link guard and network filter for Android.
  * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -30,7 +30,6 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import org.grove.guard.fw.Shell;
 import org.grove.guard.scan.Bazaar;
 import org.grove.guard.scan.Checkup;
 import org.grove.guard.scan.Scanner;
@@ -55,7 +54,7 @@ import java.util.zip.ZipFile;
  * Bastion's app installer: open an APK (or a split bundle: .apks, .xapk, .apkm) with Bastion and it's checked
  * before anything is installed — known-malware fingerprints (main database + MalwareBazaar), what the app asks to do,
  * whether it's signed by the same developer as the version you have, and VirusTotal when a key is set. Only then the
- * Install button. With Shizuku it installs directly (works with Lockdown on); otherwise through Android's installer.
+ * Install button.
  */
 public class InstallActivity extends Activity {
     private boolean closing;

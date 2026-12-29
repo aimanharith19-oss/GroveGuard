@@ -13,9 +13,8 @@ import android.os.IBinder
 import android.os.IUserManager
 import android.os.ServiceManager
 import org.grove.guard.installer.core.reflection.ReflectionProvider
-import org.grove.guard.installer.framework.privileged.core.context.hook.ShizukuHook
 import org.grove.guard.installer.framework.privileged.core.context.hook.resolveSettingsBinder
-import org.grove.guard.installer.framework.privileged.core.context.wrapper.ShizukuContext
+import org.grove.guard.installer.framework.privileged.core.context.wrapper.ShellContext
 import org.grove.guard.installer.framework.privileged.core.context.wrapper.SystemContext
 import timber.log.Timber
 
@@ -58,53 +57,6 @@ internal sealed interface PrivilegedRuntime {
     data object SystemApp : Direct("SystemApp", canCallSystemRestrictedPreferredApis = false)
 
     data object UserService : Direct("UserService", canCallSystemRestrictedPreferredApis = false)
-
-    data object ShizukuHooked : PrivilegedRuntime {
-        override val name = "ShizukuHook"
-        override val canCallSystemRestrictedPreferredApis = false
-
-        override fun settingsResolverContext(context: Context): Context {
-            Timber.tag(TAG).d("Using ShellContextResolver for $name.")
-            return ShizukuContext(context)
-        }
-
-        override fun activityCallerPackage(context: Context) = "com.android.shell"
-
-        override fun packageManager(): IPackageManager {
-            Timber.tag(TAG).d("Getting IPackageManager in $name mode.")
-            return ShizukuHook.hookedPackageManager
-        }
-
-        override fun packageInstaller(): IPackageInstaller {
-            Timber.tag(TAG).d("Getting IPackageInstaller in $name mode.")
-            return ShizukuHook.hookedPackageInstaller
-        }
-
-        override fun activityManager(): IActivityManager {
-            Timber.tag(TAG).d("Getting IActivityManager in $name mode.")
-            return ShizukuHook.hookedActivityManager
-        }
-
-        override fun userManager(): IUserManager {
-            Timber.tag(TAG).d("Getting IUserManager in $name mode.")
-            return ShizukuHook.hookedUserManager
-        }
-
-        override fun settingsBinder(reflect: ReflectionProvider): IBinder? {
-            Timber.tag(TAG).d("Getting Settings Binder in $name mode.")
-            return ShizukuHook.hookedSettingsBinder
-        }
-
-        override fun connectivityManager(): IConnectivityManager {
-            Timber.tag(TAG).d("Getting IConnectivityManager in $name mode.")
-            return ShizukuHook.hookedConnectivityManager
-        }
-
-        override fun appOpsBinder(): IBinder? {
-            Timber.tag(TAG).d("Getting AppOps Binder in $name mode.")
-            return ShizukuHook.hookedAppOpsBinder
-        }
-    }
 
     class BinderWrapped(
         override val name: String,
@@ -166,7 +118,7 @@ internal sealed interface PrivilegedRuntime {
     sealed class Direct(override val name: String, override val canCallSystemRestrictedPreferredApis: Boolean) : PrivilegedRuntime {
         override fun settingsResolverContext(context: Context): Context {
             Timber.tag(TAG).d("Using ShellContextResolver for $name.")
-            return ShizukuContext(context)
+            return ShellContext(context)
         }
 
         override fun activityCallerPackage(context: Context): String = when (this) {

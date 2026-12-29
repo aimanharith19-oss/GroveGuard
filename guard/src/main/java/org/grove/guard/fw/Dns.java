@@ -1,5 +1,5 @@
 /*
- * Bastion — malware scanner, link guard and firewall for Android.
+ * Bastion — malware scanner, link guard and network filter for Android.
  * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -52,7 +52,7 @@ import java.util.concurrent.Executors;
  *    rules), blocked ones get "doesn't exist", the rest are sent encrypted (DNS-over-HTTPS) to the provider you pick,
  *    and every lookup, allowed or blocked, with the app that made it, goes to Activity. Only tiny DNS packets pass
  *    through it, so it costs very little battery (no traffic is tunnelled).
- *  - "Private DNS only": sets Android's own Private DNS to the provider (through Shizuku), like ADNS does. Nothing
+ *  - "Private DNS only": sets Android's own Private DNS to the provider (needs a one-time permission), like ADNS does. Nothing
  *    runs in Bastion, but there's no local log: the provider does the blocking.
  */
 public final class Dns {
@@ -144,6 +144,16 @@ public final class Dns {
         return out.toArray(new java.net.InetAddress[0]);
     }
 
+    /** This local connection to Bastion's proxy comes from an app that is blocked for good. */
+    public static boolean fromLocked(java.net.Socket so) {
+        Service s = Service.instance;
+        if (s == null || Build.VERSION.SDK_INT < 29 || Locked.installed(s).isEmpty()) return false;
+        try {
+            int uid = s.getSystemService(ConnectivityManager.class).getConnectionOwnerUid(6, (InetSocketAddress) so.getRemoteSocketAddress(), (InetSocketAddress) so.getLocalSocketAddress());
+            return Locked.uid(s, uid);
+        } catch (RuntimeException e) { org.grove.guard.Io.fail(e); return false; }
+    }
+
     /** Keeps one of Bastion's own connections out of the tunnel (for sites that go around it). */
     public static void outside(java.net.Socket so) throws java.io.IOException {
         Service s = Service.instance;
@@ -213,7 +223,9 @@ public final class Dns {
 
     public static java.util.Set<String> bypass(Context c) {
         if (!Prefs.sp(c).contains(BYPASS)) return new java.util.HashSet<>(java.util.Arrays.asList(BYPASS_DEFAULT));
-        return Prefs.set(c, BYPASS);
+        java.util.Set<String> s = Prefs.set(c, BYPASS);
+        s.removeAll(Locked.installed(c)); // blocked for good: they can't go around the filter
+        return s;
     }
 
     private static Runnable pendingRestart;
@@ -330,7 +342,7 @@ public final class Dns {
         catch (Exception e) { return Prefs.on(c, "dns_always_on", false); } // Android hides this setting from apps; go by what we set
     }
 
-    /** Turns Android's Always-on VPN for Bastion on or off (needs the Private DNS permission, or Shizuku). Blocking. */
+    /** Turns Android's Always-on VPN for Bastion on or off (needs the Private DNS permission). Blocking. */
     public static String setAlwaysOn(Context c, boolean on) {
         String v = on ? c.getPackageName() : null;
         try {
@@ -341,10 +353,7 @@ public final class Dns {
                 return null;
             }
         } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
-        Shell.Result r = Shell.run(c, on ? "settings put secure always_on_vpn_app " + c.getPackageName() + "\nsettings put secure always_on_vpn_lockdown 0\n"
-                : "settings delete secure always_on_vpn_app\n");
-        if (r != null) Prefs.set(c, "dns_always_on", on);
-        return r == null ? "Needs Shizuku, or the permission from Private DNS → Permission. You can also switch it on yourself in Android's VPN settings (gear next to Bastion)." : null;
+        return "Android doesn't let apps change this. Open Android's VPN settings, tap the gear next to Bastion, and switch on Always-on VPN.";
     }
 
     // ---------------------------------------------------------------- the log
@@ -819,6 +828,13 @@ public final class Dns {
                 // 1. ask your DNS provider first (its own blocking applies), 2. then Bastion's filter checks the
                 //    name and every name the answer points to (trackers hidden behind a CNAME)
                 queries.incrementAndGet(); lastQuery = System.currentTimeMillis();
+                String gone = app == null || app.isEmpty() || Locked.installed(this).isEmpty() ? null : Locked.kind(this, PKG.get(app));
+                if (gone != null) { // Reddit apps and manga readers: no internet. "Try again" rather than "doesn't exist": Android would remember that for other apps too
+                    org.grove.guard.Stats.dns(this, true, "Always-blocked apps");
+                    blockedTotal.incrementAndGet();
+                    add(this, new Entry(System.currentTimeMillis(), host, type, app, true, gone + " \u00b7 blocked for good"));
+                    return failAnswer(q);
+                }
                 if (Tunnel.skips(this, host)) return around(q, host, type, app);
                 WebFilter.Verdict v = WebFilter.decideDns(this, host);
                 byte[] up = null;

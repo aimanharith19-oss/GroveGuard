@@ -1,5 +1,5 @@
 /*
- * Bastion — malware scanner, link guard and firewall for Android.
+ * Bastion — malware scanner, link guard and network filter for Android.
  * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -78,7 +78,7 @@ public final class Checkup {
     private static boolean own(Context c, String pkg, CharSequence label) {
         if (pkg.equals(c.getPackageName())) return true;
         String l = label == null ? "" : label.toString().toLowerCase(Locale.ROOT);
-        return pkg.toLowerCase(Locale.ROOT).contains("grove") || l.contains("grove") || pkg.startsWith("moe.shizuku.");
+        return pkg.toLowerCase(Locale.ROOT).contains("grove") || l.contains("grove");
     }
 
     public static String installerOf(Context c, String pkg) {

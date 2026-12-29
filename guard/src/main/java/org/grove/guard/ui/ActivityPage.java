@@ -1,5 +1,5 @@
 /*
- * Bastion — malware scanner, link guard and firewall for Android.
+ * Bastion — malware scanner, link guard and network filter for Android.
  * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -34,7 +34,7 @@ import java.util.Locale;
 
 /**
  * Activity: every log in one timeline — websites (Grove Launcher, the browser extensions, checked links), new and
- * risky apps, scans, database updates, firewall and Lockdown changes, ads and trackers stopped. Search and filters
+ * risky apps, scans, database updates, ads and trackers stopped. Search and filters
  * instead of separate tabs. Everything stays on the phone.
  */
 public class ActivityPage {

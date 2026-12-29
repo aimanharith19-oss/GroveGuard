@@ -18,7 +18,6 @@ import org.grove.guard.installer.core.env.DeviceConfig
 import org.grove.guard.installer.core.reflection.ReflectionProvider
 import org.grove.guard.installer.core.reflection.invoke
 import org.grove.guard.installer.core.reflection.invokeStatic
-import org.grove.guard.installer.domain.device.model.ShizukuMode
 import org.grove.guard.installer.domain.device.provider.DeviceCapabilityProvider
 import org.grove.guard.installer.domain.settings.model.preferences.RootMode
 import java.io.File
@@ -31,7 +30,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import rikka.shizuku.Shizuku
 import timber.log.Timber
 
 class DeviceCapabilityProviderImpl(private val context: Context, private val reflect: ReflectionProvider) : DeviceCapabilityProvider {
@@ -142,13 +140,6 @@ class DeviceCapabilityProviderImpl(private val context: Context, private val ref
 
     override var isLSPosedActive: Boolean = false
 
-    // --- Shizuku Dynamic Flow ---
-    private val _shizukuModeFlow = MutableStateFlow(ShizukuMode.NONE)
-    override val shizukuModeFlow: StateFlow<ShizukuMode> = _shizukuModeFlow.asStateFlow()
-
-    private val _shizukuAuthorizedFlow = MutableStateFlow(false)
-    override val shizukuAuthorizedFlow: StateFlow<Boolean> = _shizukuAuthorizedFlow.asStateFlow()
-
     // --- Dhizuku Dynamic Flow ---
     private val _dhizukuAvailableFlow = MutableStateFlow(false)
     override val dhizukuAvailableFlow: StateFlow<Boolean> = _dhizukuAvailableFlow.asStateFlow()
@@ -166,22 +157,10 @@ class DeviceCapabilityProviderImpl(private val context: Context, private val ref
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     init {
-        // Register Shizuku listeners to drive state automatically
-        Shizuku.addBinderReceivedListenerSticky {
-            updateShizukuModeInternal()
-        }
-
-        Shizuku.addBinderDeadListener {
-            _shizukuModeFlow.value = ShizukuMode.NONE
-            _shizukuAuthorizedFlow.value = false
-            Timber.d("Shizuku binder is dead. Status updated to NONE.")
-        }
-
         refreshPrivilegeStatus()
     }
 
     override fun refreshPrivilegeStatus() {
-        updateShizukuModeInternal()
         updateDefaultInstallerInternal()
         scope.launch(Dispatchers.IO) {
             _rootModeFlow.value = detectRootMode()
@@ -200,28 +179,6 @@ class DeviceCapabilityProviderImpl(private val context: Context, private val ref
             context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
         _defaultInstallerFlow.value =
             resolveInfo?.activityInfo?.let { "${it.packageName}/${it.name}" } ?: "Unknown"
-    }
-
-    private fun updateShizukuModeInternal() {
-        // Run IPC methods in IO thread to prevent UI stutter
-        scope.launch(Dispatchers.IO) {
-            try {
-                if (Shizuku.pingBinder()) {
-                    val mode = ShizukuMode.fromUid(Shizuku.getUid())
-                    _shizukuModeFlow.value = mode
-                    _shizukuAuthorizedFlow.value =
-                        Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-                    Timber.d("Shizuku binder received. Status updated to: $mode")
-                } else {
-                    _shizukuModeFlow.value = ShizukuMode.NONE
-                    _shizukuAuthorizedFlow.value = false
-                }
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to parse Shizuku UID or check permission.")
-                _shizukuModeFlow.value = ShizukuMode.NONE
-                _shizukuAuthorizedFlow.value = false
-            }
-        }
     }
 
     private suspend fun updateDhizukuStatusInternal() = withContext(Dispatchers.IO) {

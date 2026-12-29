@@ -71,7 +71,6 @@
     <string name="config_authorizer_global_desc">Globale Einstellung (%1$s)</string>
     <string name="config_authorizer_none">Keiner</string>
     <string name="config_authorizer_root">root</string>
-    <string name="config_authorizer_shizuku">Shizuku</string>
     <string name="config_authorizer_dhizuku">Dhizuku</string>
     <string name="config_authorizer_customize">Eigener</string>
     <string name="config_install_mode">Installationsmodus</string>
@@ -268,7 +267,6 @@
     <string name="exception_install_failed_duplicate_permission">Das Paket versucht, eine Berechtigung erneut zu deklarieren, die bereits von einer anderen App deklariert wurde!</string>
     <string name="exception_install_failed_user_restricted">System beschränkte Installation über USB, bitte aktivieren Sie diese Option</string>
     <string name="exception_uninstall_failed_hyperos_system_app">HyperOS erlaubt keine Deinstallation!</string>
-    <string name="exception_shizuku_not_work">Bitte aktivieren Sie Sui oder Shizuku und erteilen Sie die Berechtigung</string>
     <string name="exception_dhizuku_not_work">Bitte aktivieren Sie Dhizuku und erteilen Sie die Berechtigung</string>
     <string name="exception_root_not_work">Root-zugriff verweigert</string>
     <string name="exception_app_process_not_work">Authorizer konnten nicht verbunden werden</string>
@@ -369,7 +367,6 @@
     <string name="split_dpi_nodpi">Keine Skalierung</string>
     <string name="split_dpi_anydpi">Beliebige Dichte</string>
     <string name="suggestion_uninstall_and_retry">Alte Version deinstallieren und erneut versuchen</string>
-    <string name="suggestion_uninstall_and_retry_keep_data">Alte Version deinstallieren, Daten behalten und erneut versuchen</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_action">Aktion bestätigen</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_keep_data_message">Dadurch wird die aktuelle Version der App deinstalliert, wobei die Daten erhalten bleiben. Anschließend wird versucht, die neue Version zu installieren. NICHT in der System-App verwenden!</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_no_data_message">Dadurch wird die aktuelle Version der App deinstalliert und versucht, die neue zu installieren. NICHT in der System-App verwenden!</string>
@@ -516,12 +513,9 @@
     <string name="split_name_feature_group_title">Funktionsweise Splits</string>
     <string name="smart_suggestions">Empfehlungen</string>
     <string name="suggestion_uninstall_and_retry_desc">Dadurch wird die aktuelle Version dieser App deinstalliert und versucht die neue zu installieren</string>
-    <string name="suggestion_uninstall_and_retry_keep_data_desc">Dadurch wird die aktuelle Version der App deinstalliert, wobei ihre Daten erhalten bleiben. Anschließend wird versucht, die neue Version zu installieren</string>
     <string name="suggestion_allow_downgrade_desc">Downgrades vorübergehend zulassen und erneut versuchen</string>
     <string name="suggestion_allow_test_app_desc">Testversionen vorübergehend zulassen und es erneut versuchen</string>
     <string name="suggestion_mi_isolation_desc">Vorübergehend ein berechtigtes Installationsprogramm hinzufügen und erneut versuchen</string>
-    <string name="suggestion_shizuku_isolation">Versuche Shizuku zu nutzen</string>
-    <string name="suggestion_shizuku_isolation_desc">Wiederhole es mit Shizuku und einem berechtigten Installationsprogramm</string>
     <string name="suggestion_user_restricted_desc">Gehe zu den Entwicklereinstellungen um USB-Installationen zu erlauben</string>
     <string name="suggestion_bypass_low_target_sdk_desc">Erlaube vorübergehend Einschränkungen zu umgehen und versuche es erneut</string>
     <string name="suggestion_bypass_blacklist_set_by_user_desc">Installation vorübergehend einmalig zulassen</string>

@@ -126,7 +126,6 @@
     <string name="config_authorizer_none">Geen privilege</string>
     <string name="config_authorizer_none_tips">Bij gebruik van de systeeminstallateur zijn de meeste opties hier ongeldig.</string>
     <string name="config_authorizer_root">Root</string>
-    <string name="config_authorizer_shizuku">Shizuku</string>
     <string name="config_authorizer_dhizuku">Dhizuku</string>
     <string name="config_authorizer_customize">Aangepast</string>
     <string name="config_install_mode">Installatiemodus</string>
@@ -382,7 +381,6 @@
     <string name="exception_uninstall_failed_hyperos_system_app">HyperOS staat het verwijderen van deze app niet toe!</string>
     <string name="exception_uninstall_failed_internal_error">Interne fout bij de pakketbeheerder</string>
     <string name="exception_package_manager_name_not_found">Pakketnaam niet gevonden</string>
-    <string name="exception_shizuku_not_work">Activeer alsjeblieft Sui of Shizuku en sta de machtiging toe</string>
     <string name="exception_dhizuku_not_work">Activeer alsjeblieft Dhizuku en sta de machtiging toe</string>
     <string name="exception_dhizuku_dead_service">De Dhizuku-service is gestopt</string>
     <string name="exception_root_not_work">Kon niet toegang krijgen tot root</string>
@@ -488,8 +486,6 @@
     <string name="smart_suggestions">Suggesties</string>
     <string name="suggestion_uninstall_and_retry">Verwijder de oude versie en probeer het opnieuw</string>
     <string name="suggestion_uninstall_and_retry_desc">Dit zal de huidige versie van de app verwijderen en proberen de nieuwe te installeren</string>
-    <string name="suggestion_uninstall_and_retry_keep_data">Oude versie verwijderen, gegevens bewaren en opnieuw proberen</string>
-    <string name="suggestion_uninstall_and_retry_keep_data_desc">Dit zal de huidige versie van de app verwijderen, maar nog wel de gegevens bewaren, daarna zal het proberen de nieuwe te installeren</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_action">Akkoord gaan met actie</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_keep_data_message">Dit zal de huidige versie van de app verwijderen, maar nog wel de gegevens bewaren, daarna zal het proberen de nieuwe te installeren. NIET gebruiken op systeemapps!</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_no_data_message">Dit zal de huidige versie van de app verwijderen en proberen de nieuwe te installeren. NIET gebruiken op systeemapps!</string>
@@ -499,8 +495,6 @@
     <string name="suggestion_allow_test_app_desc">Tijdelijk testen toestaan en het opnieuw proberen</string>
     <string name="suggestion_mi_isolation">Probeer een geldige installateur</string>
     <string name="suggestion_mi_isolation_desc">Voeg tijdelijk een geldige installateur toe en probeer het opnieuw</string>
-    <string name="suggestion_shizuku_isolation">Probeer Shizuku uit</string>
-    <string name="suggestion_shizuku_isolation_desc">Probeer het opnieuw met Shizuku en een geldige installateur</string>
     <string name="suggestion_user_restricted">USB-installatie aanzetten</string>
     <string name="suggestion_user_restricted_desc">Ga naar Ontwikkelaarsopties om USB-installatie in te schakelen</string>
     <string name="suggestion_bypass_low_target_sdk">Omzeilen van beperkingen toestaan</string>
@@ -637,8 +631,6 @@
     <string name="config_install_show_toast">Laat toast zien</string>
     <string name="config_install_show_toast_desc">Bepaalt of er een toastbericht wordt weergegeven na installatie</string>
     <string name="batch_install_result_message">Meerdere installeren: %1$d/%2$d succesvol</string>
-    <string name="lab_mi_island_countdown">XMSF-blokkeringsduur</string>
-    <string name="lab_mi_island_countdown_desc">Stelt de blokkeerduur van de XMSF-netwerktoegang in. Geldt alleen voor Shizuku. Verander dit alleen als je de gevolgen begrijpt!</string>
     <string name="exception_uninstall_failed_device_policy">Verwijderen geblokkeerd door apparaatbeleid</string>
     <string name="exception_uninstall_failed_owner_blocked">Verwijderen geblokkeerd door eigenaar</string>
     <string name="config_installer_mode_self">Standaard</string>
@@ -684,8 +676,6 @@
     <string name="notification_style_live_activity">Live activiteit</string>
     <string name="notification_style_mi_island">Xiaomi Mi Island</string>
     <string name="notification_style_unsupported_desc">Alleen de standaard meldingsstijl ondersteunen</string>
-    <string name="lab_mi_island_bypass_restriction">Beperking van Mi Island omzeilen (alleen Shizuku)</string>
-    <string name="lab_mi_island_bypass_restriction_desc">Verificatiebeperking omzeilen voor de Mi Island</string>
     <string name="lab_mi_island_outer_glow">Buitenste gloed</string>
     <string name="lab_mi_island_outer_glow_desc">Voeg een gloedeffect toe aan de rand van de Super Island</string>
     <string name="dialog_settings">Dialooginstellingen</string>
@@ -719,8 +709,6 @@
     <string name="home_stat_authorizers">Beschikbare privileges</string>
     <string name="home_stat_profiles">Profielen</string>
     <string name="home_label_lsp_link">Ben je op zoek naar een module?</string>
-    <string name="shizuku_not_authorized">Geef toestemming om toegang te krijgen tot Sui of Shizuku</string>
-    <string name="shizuku_not_available">Activeer Sui of Shizuku</string>
     <string name="dhizuku_not_authorized">Geef toestemming om toegang te krijgen tot Dhizuku</string>
     <string name="dhizuku_not_available">Activeer Dhizuku</string>
     <string name="installer_settings_xposed_detection">Xposed-detectie</string>

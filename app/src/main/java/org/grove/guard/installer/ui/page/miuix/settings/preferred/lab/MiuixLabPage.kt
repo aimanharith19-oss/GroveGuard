@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.grove.guard.installer.R
 import org.grove.guard.installer.core.env.AppConfig
-import org.grove.guard.installer.domain.device.model.ShizukuMode
 import org.grove.guard.installer.domain.device.provider.DeviceCapabilityProvider
 import org.grove.guard.installer.domain.settings.model.config.Authorizer
 import org.grove.guard.installer.domain.settings.model.preferences.RootMode
@@ -90,45 +89,11 @@ fun MiuixLabPage(useBlur: Boolean, viewModel: LabSettingsViewModel = koinViewMod
     val capabilityProvider = koinInject<DeviceCapabilityProvider>()
     val isSystemApp = capabilityProvider.isSystemApp
     val rootMode by capabilityProvider.rootModeFlow.collectAsStateWithLifecycle()
-    val shizukuMode by capabilityProvider.shizukuModeFlow.collectAsStateWithLifecycle()
-    val shizukuAuthorized by capabilityProvider.shizukuAuthorizedFlow.collectAsStateWithLifecycle()
     val dhizukuAvailable by capabilityProvider.dhizukuAvailableFlow.collectAsStateWithLifecycle()
     val dhizukuAuthorized by capabilityProvider.dhizukuAuthorizedFlow.collectAsStateWithLifecycle()
     val scrollBehavior = MiuixScrollBehavior()
     val showRootImplementationDialog = remember { mutableStateOf(false) }
     val showSmartAuthorizerSheet = remember { mutableStateOf(false) }
-    var showNonAdbConfirmation by rememberSaveable { mutableStateOf(false) }
-
-    WindowDialog(
-        show = showNonAdbConfirmation,
-        onDismissRequest = { showNonAdbConfirmation = false },
-        title = stringResource(R.string.lab_shizuku_non_adb_install),
-        content = {
-            Column {
-                Text(stringResource(R.string.lab_shizuku_non_adb_install_confirmation, context.packageName))
-                Spacer(modifier = Modifier.size(24.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    TextButton(
-                        modifier = Modifier.weight(1f),
-                        onClick = { showNonAdbConfirmation = false },
-                        text = stringResource(R.string.cancel),
-                    )
-                    TextButton(
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            showNonAdbConfirmation = false
-                            viewModel.dispatch(LabSettingsAction.LabChangeShizukuNonAdbInstall(true))
-                        },
-                        text = stringResource(R.string.confirm),
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
-                    )
-                }
-            }
-        },
-    )
 
     MiuixRootImplementationDialog(
         showState = showRootImplementationDialog,
@@ -291,18 +256,6 @@ fun MiuixLabPage(useBlur: Boolean, viewModel: LabSettingsViewModel = koinViewMod
                             .padding(bottom = 12.dp),
                     ) {
                         MiuixSwitchWidget(
-                            title = stringResource(R.string.lab_shizuku_non_adb_install),
-                            description = stringResource(R.string.lab_shizuku_non_adb_install_desc),
-                            checked = uiState.labShizukuNonAdbInstall,
-                            onCheckedChange = { enabled ->
-                                if (enabled) {
-                                    showNonAdbConfirmation = true
-                                } else {
-                                    viewModel.dispatch(LabSettingsAction.LabChangeShizukuNonAdbInstall(false))
-                                }
-                            },
-                        )
-                        MiuixSwitchWidget(
                             title = stringResource(R.string.lab_enable_abi_override),
                             description = stringResource(R.string.lab_enable_abi_override_desc),
                             checked = uiState.labEnableAbiOverride,
@@ -361,8 +314,6 @@ fun MiuixLabPage(useBlur: Boolean, viewModel: LabSettingsViewModel = koinViewMod
         MiuixSmartAuthorizerBottomSheet(
             candidates = uiState.smartAuthorizerCandidates,
             rootMode = rootMode,
-            shizukuMode = shizukuMode,
-            shizukuAuthorized = shizukuAuthorized,
             dhizukuAvailable = dhizukuAvailable,
             dhizukuAuthorized = dhizukuAuthorized,
             isSystemApp = isSystemApp,
@@ -377,8 +328,6 @@ fun MiuixLabPage(useBlur: Boolean, viewModel: LabSettingsViewModel = koinViewMod
 private fun MiuixSmartAuthorizerBottomSheet(
     candidates: List<SmartAuthorizerCandidate>,
     rootMode: RootMode,
-    shizukuMode: ShizukuMode,
-    shizukuAuthorized: Boolean,
     dhizukuAvailable: Boolean,
     dhizukuAuthorized: Boolean,
     isSystemApp: Boolean,
@@ -427,8 +376,6 @@ private fun MiuixSmartAuthorizerBottomSheet(
                 miuixSmartAuthorizerAvailabilityDescription(
                     authorizer = it.authorizer,
                     rootMode = rootMode,
-                    shizukuMode = shizukuMode,
-                    shizukuAuthorized = shizukuAuthorized,
                     dhizukuAvailable = dhizukuAvailable,
                     dhizukuAuthorized = dhizukuAuthorized,
                     isSystemApp = isSystemApp,
@@ -471,8 +418,6 @@ private fun miuixSmartAuthorizerDisplayName(authorizer: Authorizer, isSystemApp:
 private fun miuixSmartAuthorizerAvailabilityDescription(
     authorizer: Authorizer,
     rootMode: RootMode,
-    shizukuMode: ShizukuMode,
-    shizukuAuthorized: Boolean,
     dhizukuAvailable: Boolean,
     dhizukuAuthorized: Boolean,
     isSystemApp: Boolean,
@@ -482,12 +427,6 @@ private fun miuixSmartAuthorizerAvailabilityDescription(
         "${getString(R.string.available)} (${rootMode.name})"
     } else {
         getString(R.string.unavailable)
-    }
-
-    Authorizer.Shizuku -> when {
-        shizukuAuthorized -> "${getString(R.string.activate)} (${shizukuMode.desc})"
-        shizukuMode != ShizukuMode.NONE -> getString(R.string.shizuku_not_authorized)
-        else -> getString(R.string.shizuku_not_available)
     }
 
     Authorizer.Dhizuku -> when {

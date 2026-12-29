@@ -70,13 +70,9 @@ class AppDataStore(private val dataStore: DataStore<Preferences>, private val js
 
         // Show Mi Island
         val SHOW_MI_ISLAND = register(booleanPreferencesKey("show_mi_island"), PreferenceValueType.BOOLEAN)
-        val SHOW_MI_ISLAND_BYPASS_RESTRICTION =
-            register(booleanPreferencesKey("show_mi_island_bypass_restriction"), PreferenceValueType.BOOLEAN)
         val SHOW_MI_ISLAND_OUTER_GLOW = register(booleanPreferencesKey("show_mi_island_outer_glow"), PreferenceValueType.BOOLEAN)
 
         // The duration to keep the network blocked to bypass Xiaomi's notification scanner
-        val SHOW_MI_ISLAND_BLOCKING_INTERVAL_MS =
-            register(intPreferencesKey("show_mi_island_blocking_interval"), PreferenceValueType.INT)
 
         // Use Biometric Auth Install
         val INSTALLER_REQUIRE_BIOMETRIC_AUTH =
@@ -185,8 +181,6 @@ class AppDataStore(private val dataStore: DataStore<Preferences>, private val js
             register(booleanPreferencesKey("lab_install_without_user_action"), PreferenceValueType.BOOLEAN)
         val LAB_RESPECT_PLATFORM_INSTALL_POLICY =
             register(booleanPreferencesKey("lab_respect_platform_install_policy"), PreferenceValueType.BOOLEAN)
-        val LAB_SHIZUKU_NON_ADB_INSTALL =
-            register(booleanPreferencesKey("lab_shizuku_non_adb_install"), PreferenceValueType.BOOLEAN)
         val LAB_ENABLE_ABI_OVERRIDE =
             register(booleanPreferencesKey("lab_enable_abi_override"), PreferenceValueType.BOOLEAN)
         val LAB_TRY_DIFFERENT_ARCHITECTURE =

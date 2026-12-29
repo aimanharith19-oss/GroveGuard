@@ -23,8 +23,6 @@
     <string name="home_stat_authorizers">Privilégios Disponíveis</string>
     <string name="home_stat_profiles">Perfis</string>
     <string name="home_label_lsp_link">A procurar um módulo?</string>
-    <string name="shizuku_not_authorized">Por favor, conceda permissão para aceder o Sui ou o Shizuku</string>
-    <string name="shizuku_not_available">Por favor, ative o Sui ou o Shizuku</string>
     <string name="dhizuku_not_authorized">Por favor, conceda permissão para aceder o Dhizuku</string>
     <string name="dhizuku_not_available">Por favor, ative o Dhizuku</string>
     <string name="config">Perfis</string>
@@ -203,7 +201,6 @@
     <string name="config_authorizer_none_system_app_tips">Ao ser executado como instalador de pacotes do sistema, a maioria das opções não é necessária.</string>
     <string name="config_authorizer_none_tips">Quando não se utilizam privilégios, a maioria das opções fica desativada.</string>
     <string name="config_authorizer_root">Root</string>
-    <string name="config_authorizer_shizuku">Shizuku</string>
     <string name="config_authorizer_dhizuku">Dhizuku</string>
     <string name="config_authorizer_customize">Customizado</string>
     <string name="config_always_use_root_in_system">Usar root para executar operações privilegiadas</string>
@@ -552,7 +549,6 @@
     <string name="exception_uninstall_failed_device_policy">Desinstalação bloqueada pela política do dispositivo</string>
     <string name="exception_uninstall_failed_owner_blocked">Desinstalação bloqueada pelo proprietário</string>
     <string name="exception_package_manager_name_not_found">Nome do pacote não encontrado</string>
-    <string name="exception_shizuku_not_work">Por gentileza ative o Sui ou Shizuku e conceda permissão</string>
     <string name="exception_dhizuku_not_work">Por gentileza ative Dhizuku e dê permissão</string>
     <string name="exception_dhizuku_dead_service">O serviço remoto Dhizuku parou</string>
     <string name="exception_root_not_work">Não foi possível aceder Root</string>
@@ -683,8 +679,6 @@
     <string name="smart_suggestions">Sugestões</string>
     <string name="suggestion_uninstall_and_retry">Desinstale o antigo e tente novamente</string>
     <string name="suggestion_uninstall_and_retry_desc">Isto desinstalará a versão atual da app e tentará instalar a nova versão</string>
-    <string name="suggestion_uninstall_and_retry_keep_data">Desinstalar o antigo, manter os dados e tentar novamente</string>
-    <string name="suggestion_uninstall_and_retry_keep_data_desc">Isto desinstalará a versão atual da app, a manter os seus dados e tentará instalar a nova versão</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_action">Confirme a ação</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_keep_data_message">Isto irá desinstalar a versão atual da app mas vai manter os seus dados e depois tentar uma nova instalação. NÃO USE em apps de sistema!</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_no_data_message">Isto irá desinstalar a versão atual da app e fará nova tentativa de instalação. NÃO USE em apps de sistema!</string>
@@ -694,8 +688,6 @@
     <string name="suggestion_allow_test_app_desc">Permitir Temporariamente o Teste e repetir</string>
     <string name="suggestion_mi_isolation">Tente um instalador válido</string>
     <string name="suggestion_mi_isolation_desc">Adicionar temporariamente um instalador válido e repetir</string>
-    <string name="suggestion_shizuku_isolation">Tentar a usars o Shizuku</string>
-    <string name="suggestion_shizuku_isolation_desc">Tente novamente usando o Shizuku e um instalador válido</string>
     <string name="suggestion_user_restricted">Permitir instalações via USB</string>
     <string name="suggestion_user_restricted_desc">Vá para as Opções do programador para permitir a instalação via USB</string>
     <string name="suggestion_bypass_low_target_sdk">Permitir contornar restrições</string>
@@ -728,8 +720,6 @@
     <string name="lab_show_install_initiator_desc">Mostrar qual app iniciou a instalação</string>
     <string name="lab_install_without_user_action">Instalar sem intervenção do utilizador</string>
     <string name="lab_install_without_user_action_desc">Tentar atualizar apps sem a confirmação do utilizador. Ativar esta opção pode impedir completamente a instalação em sistemas nos quais os fabricantes (OEMs) tenham corrompido as APIs do PackageInstaller</string>
-    <string name="lab_mi_island_countdown">Duração do bloqueio XMSF (Apenas Shizuku)</string>
-    <string name="lab_mi_island_countdown_desc">Define por quanto tempo o acesso à rede do XMSF fica bloqueado pelo Shizuku; não funcionará se o Shizuku estiver ativado com privilégios de root. Altere apenas se compreender as consequências!</string>
     <string name="lab_tap_icon_to_share">Toque no ícone para partilhar o APK</string>
     <string name="lab_tap_icon_to_share_desc">Toque no ícone na página de preparação para partilhar os pacotes de instalação</string>
     <string name="notification_settings">Configurações de Notificação</string>
@@ -739,8 +729,6 @@
     <string name="notification_style_live_activity">Atividade ao Vivo</string>
     <string name="notification_style_mi_island">Xiaomi HyperIsland</string>
     <string name="notification_style_unsupported_desc">Suporta apenas estilo de notificação padrão</string>
-    <string name="lab_mi_island_bypass_restriction">Ignorar restrição da HyperIsland (somente Shizuku)</string>
-    <string name="lab_mi_island_bypass_restriction_desc">Ignorar restrição de verificação para HyperIsland</string>
     <string name="lab_mi_island_outer_glow">Brilho Externo</string>
     <string name="lab_mi_island_outer_glow_desc">Adicione um efeito de brilho estilo apps de sistema à borda da HyperIsland</string>
     <string name="dialog_settings">Configurações de caixa de diálogo</string>

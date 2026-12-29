@@ -61,8 +61,6 @@ class DefaultPrivilegedService private constructor(private val runtime: Privileg
 
         fun userService() = DefaultPrivilegedService(PrivilegedRuntime.UserService)
 
-        fun shizukuHook() = DefaultPrivilegedService(PrivilegedRuntime.ShizukuHooked)
-
         fun binderWrapped(name: String, useAppCallerPackage: Boolean, binderWrapper: (IBinder) -> IBinder) = DefaultPrivilegedService(PrivilegedRuntime.BinderWrapped(name, useAppCallerPackage, binderWrapper))
     }
 

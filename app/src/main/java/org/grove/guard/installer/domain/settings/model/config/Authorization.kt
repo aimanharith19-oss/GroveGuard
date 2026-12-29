@@ -12,12 +12,12 @@ enum class Authorizer(val value: String, @field:StringRes val displayNameRes: In
     Global("global", R.string.config_authorizer_global),
     None("none", R.string.config_authorizer_none),
     Root("root", R.string.config_authorizer_root),
-    Shizuku("shizuku", R.string.config_authorizer_shizuku),
     Dhizuku("dhizuku", R.string.config_authorizer_dhizuku),
     Customize("customize", R.string.config_authorizer_customize),
     ;
 
     companion object {
-        fun fromValueOrDefault(value: String) = entries.find { it.value == value } ?: Global
+        /** "shizuku" was saved by older versions: Android's own install screen takes over. */
+        fun fromValueOrDefault(value: String) = if (value == "shizuku") None else entries.find { it.value == value } ?: Global
     }
 }

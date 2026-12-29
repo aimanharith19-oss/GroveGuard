@@ -74,7 +74,6 @@
     <string name="config_authorizer_global_desc">Global (%1$s)</string>
     <string name="config_authorizer_none">Aucun</string>
     <string name="config_authorizer_root">Root</string>
-    <string name="config_authorizer_shizuku">Shizuku</string>
     <string name="config_authorizer_dhizuku">Dhizuku</string>
     <string name="config_authorizer_customize">Personnalisé</string>
     <string name="config_install_mode">Mode d\'installation</string>
@@ -240,7 +239,6 @@
     <string name="exception_install_failed_duplicate_permission">Le package tente de redéclarer une autorisation déjà déclarée par une autre appli !</string>
     <string name="exception_install_failed_user_restricted">Le système bloque l\'installation via USB, veuillez l\'activer</string>
     <string name="exception_uninstall_failed_hyperos_system_app">HyperOS ne permet pas la désinstallation de cette appli!</string>
-    <string name="exception_shizuku_not_work">Merci d\'activer Sui ou Shizuku et de donner l\'autorisation</string>
     <string name="exception_dhizuku_not_work">Merci d\'activer Dhizuku et de donner l\'autorisation</string>
     <string name="exception_root_not_work">Échec de l\'accès au root</string>
     <string name="exception_app_process_not_work">Impossible de se connecter à l\'autorisateur</string>
@@ -375,7 +373,6 @@
     <string name="split_dpi_nodpi">Pas de mise à l\'échelle</string>
     <string name="split_dpi_anydpi">Toute densité</string>
     <string name="suggestion_uninstall_and_retry">Désinstaller la version installée et réessayer</string>
-    <string name="suggestion_uninstall_and_retry_keep_data">Désinstaller la version installée, conserver les données et réessayer</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_action">Confirmer cette action</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_keep_data_message">Cela désinstallera la version actuelle de l\'appli tout en conservant ses données, puis tentera d\'installer la nouvelle. Ne pas utiliser sur une application système !</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_no_data_message">Cela désinstallera la version actuelle de l\'appli, puis tentera d\'installer la nouvelle. Ne pas utiliser sur une application système !</string>
@@ -442,7 +439,6 @@
     <string name="installer_mixed_module_zip_description">Ce fichier contient un module et des applications. Choisissez le mode d\'installation</string>
     <string name="smart_suggestions">Suggestions</string>
     <string name="suggestion_uninstall_and_retry_desc">Cela désinstallera la version actuelle de l\'appli et tentera d\'installer la nouvelle</string>
-    <string name="suggestion_uninstall_and_retry_keep_data_desc">Cette opération désinstallera la version actuelle de l\'appli tout en conservant ses données, puis tentera d\'installer la nouvelle</string>
     <string name="suggestion_allow_downgrade_desc">Autoriser temporairement la rétrogradation et réessayer</string>
     <string name="suggestion_allow_test_app_desc">Autoriser temporairement les versions de test et réessayer</string>
     <string name="suggestion_mi_isolation_desc">Ajoutez temporairement un installateur valide et réessayer</string>

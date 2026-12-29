@@ -105,7 +105,6 @@ fun MiuixDataAuthorizerWidget(state: EditViewState, dispatch: (EditViewAction) -
             addAll(
                 listOf(
                     Authorizer.Root,
-                    Authorizer.Shizuku,
                     Authorizer.Dhizuku,
                     Authorizer.Customize,
                 ),

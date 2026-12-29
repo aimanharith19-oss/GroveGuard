@@ -136,7 +136,6 @@
     <string name="config_authorizer_none">Nincs</string>
     <string name="config_authorizer_none_tips">Rendszertelepítő használata esetén az itt található beállítások többsége érvénytelen.</string>
     <string name="config_authorizer_root">Gyökér</string>
-    <string name="config_authorizer_shizuku">Shizuku</string>
     <string name="config_authorizer_dhizuku">Dhizuku</string>
     <string name="config_authorizer_customize">Egyéni</string>
     <string name="config_install_mode">Telepítési mód</string>
@@ -429,7 +428,6 @@
     <string name="exception_uninstall_failed_internal_error">Csomagkezelő belső hiba</string>
     <string name="exception_uninstall_failed_aborted">A felhasználó megszakította az eltávolítást</string>
     <string name="exception_package_manager_name_not_found">A csomag neve nem található</string>
-    <string name="exception_shizuku_not_work">Kérjük, aktiváld a Sui-t vagy a Shizuku-t, és adj engedélyt</string>
     <string name="exception_dhizuku_not_work">Kérjük, aktiváld a Dhizukut, és adj engedélyt</string>
     <string name="exception_dhizuku_dead_service">A Dhizuku távoli szolgáltatása leállt</string>
     <string name="exception_root_not_work">Nem sikerült hozzáférni a root-hoz</string>
@@ -550,8 +548,6 @@
     <string name="smart_suggestions">Javaslatok</string>
     <string name="suggestion_uninstall_and_retry">Régi eltávolítása és újrapróbálás</string>
     <string name="suggestion_uninstall_and_retry_desc">Ez eltávolítja az alkalmazás jelenlegi verzióját, és megpróbálja telepíteni az újat</string>
-    <string name="suggestion_uninstall_and_retry_keep_data">Régi eltávolítása, adatok megtartása és újrapróbálás</string>
-    <string name="suggestion_uninstall_and_retry_keep_data_desc">Ez eltávolítja az alkalmazás jelenlegi verzióját az adatok megőrzése mellett, majd megpróbálja telepíteni az újat</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_action">Művelet megerősítése</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_keep_data_message">Ez eltávolítja az alkalmazás jelenlegi verzióját az adatok megőrzése mellett, majd megpróbálja telepíteni az újat. NE használd rendszeralkalmazáson!</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_no_data_message">Ez eltávolítja az alkalmazás jelenlegi verzióját, és megpróbálja telepíteni az újat. NE használd rendszeralkalmazáson!</string>
@@ -561,8 +557,6 @@
     <string name="suggestion_allow_test_app_desc">Ideiglenesen engedélyezze a tesztelést és próbálja újra</string>
     <string name="suggestion_mi_isolation">Érvényes telepítő kipróbálása</string>
     <string name="suggestion_mi_isolation_desc">Ideiglenesen adjon hozzá érvényes telepítőt, és próbálja újra</string>
-    <string name="suggestion_shizuku_isolation">Próba Shizuku-val</string>
-    <string name="suggestion_shizuku_isolation_desc">Próbáld újra a shizuku és az érvényes telepítő használatával</string>
     <string name="suggestion_user_restricted">USB-telepítés engedélyezése</string>
     <string name="suggestion_user_restricted_desc">Az USB-telepítés engedélyezéséhez lépj a fejlesztői beállításokhoz</string>
     <string name="suggestion_bypass_low_target_sdk">Korlátozások megkerülésének engedélyezése</string>

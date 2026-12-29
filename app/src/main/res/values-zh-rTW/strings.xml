@@ -114,7 +114,6 @@
     <string name="config_authorizer_none">無</string>
     <string name="config_authorizer_none_tips">不使用特權時，此處的大多數選項將無效。</string>
     <string name="config_authorizer_root">Root 超級使用者</string>
-    <string name="config_authorizer_shizuku">Shizuku</string>
     <string name="config_authorizer_dhizuku">Dhizuku</string>
     <string name="config_authorizer_customize">自訂</string>
     <string name="config_install_mode">安裝方式</string>
@@ -338,7 +337,6 @@
     <string name="exception_install_failed_duplicate_permission">該套件正嘗試重新宣告其他安裝套件已宣告的權限！</string>
     <string name="exception_install_failed_user_restricted">系統限制 USB 安裝，請啟用它</string>
     <string name="exception_uninstall_failed_hyperos_system_app">HyperOS 不允許在此處解除安裝該應用程式</string>
-    <string name="exception_shizuku_not_work">請啟用 Sui 或 Shizuku，並授予權限</string>
     <string name="exception_dhizuku_not_work">請啟用 Dhizuku，並授予權限</string>
     <string name="exception_dhizuku_dead_service">Dhizuku遠端服務已經死亡</string>
     <string name="exception_root_not_work">無法存取 Root</string>
@@ -444,8 +442,6 @@
     <string name="smart_suggestions">建議</string>
     <string name="suggestion_uninstall_and_retry">解除安裝後重新安裝</string>
     <string name="suggestion_uninstall_and_retry_desc">解除安裝目前應用程式，不保留資料，並安裝新應用程式</string>
-    <string name="suggestion_uninstall_and_retry_keep_data">保留資料解除安裝後重試</string>
-    <string name="suggestion_uninstall_and_retry_keep_data_desc">解除安裝目前應用程式，保留資料，並嘗試安裝新應用程式（不一定能安裝成功）</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_action">確認操作</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_keep_data_message">將保留資料解除安裝應用程式，然後嘗試安裝。請勿用於系統應用程式！</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_no_data_message">將會解除安裝您的應用程式然後安裝新版，所有資料都會遺失。請勿用於系統應用程式！</string>
@@ -517,8 +513,6 @@
     <string name="theme_settings_live_activity_dynamic_color_follow_icon">多彩實時活動進度</string>
     <string name="theme_settings_live_activity_dynamic_color_follow_icon_desc">實時活動進度的配色根據待安裝軟體包的圖示自動取色</string>
     <string name="installer_install_complete">安裝完成</string>
-    <string name="suggestion_shizuku_isolation">使用 shizuku 重試</string>
-    <string name="suggestion_shizuku_isolation_desc">暫時以 shizuku 和有效安裝者重試</string>
     <string name="updating">更新中…</string>
     <string name="update_available">有可用更新：%1$s</string>
     <string name="get_update_directly">直接更新</string>
@@ -675,10 +669,6 @@
     <string name="installer_xposed_target_api">目標 API：</string>
     <string name="lab_install_without_user_action">無需使用者操作即可安裝</string>
     <string name="lab_install_without_user_action_desc">嘗試在無需使用者確認的情況下更新應用程式。此功能僅在授權器設為「無」時有效</string>
-    <string name="lab_mi_island_bypass_restriction">繞過小米超級島限制（僅 Shizuku）</string>
-    <string name="lab_mi_island_bypass_restriction_desc">繞過小米超級島的驗證限制</string>
-    <string name="lab_mi_island_countdown">XMSF 斷網時長</string>
-    <string name="lab_mi_island_countdown_desc">設定 XMSF 斷網時長。僅適用於 Shizuku。請只在了解後果時修改！</string>
     <string name="lab_mi_island_outer_glow">外發光</string>
     <string name="lab_mi_island_outer_glow_desc">為超級島邊緣加入類似系統應用程式的外發光效果</string>
     <string name="lab_show_apk_path">顯示檔案路徑</string>
@@ -767,7 +757,6 @@
     <string name="history_installer_package">安裝程式套件</string>
     <string name="uninstall_archive">解除安裝存檔</string>
     <string name="working_status_default_installer_desc">此應用目前為系統的預設套件安裝程式</string>
-    <string name="shizuku_not_available">請啟用 Sui 或 Shizuku</string>
     <string name="config_allow_sig_mismatch_desc">封鎖相比已安裝版本簽名不同的應用程式安裝</string>
     <string name="home_label_lsp_link">在尋找模組嗎？</string>
     <string name="history_unknown">未知</string>
@@ -811,7 +800,6 @@
     <string name="history_authorizer">授權者</string>
     <string name="unarchive_action_app_settings">應用程式設定</string>
     <string name="history_method">措施</string>
-    <string name="shizuku_not_authorized">請授予存取 Sui 或 Shizuku 的權限</string>
     <string name="config_smart_authorizer_must_choose_one">必須選擇一個！</string>
     <string name="unarchive_error_installer_disabled_message">啓用 %1$s 以還原此存檔應用程式</string>
     <string name="installer_waiting_unknown_source_desc">授予 %1$s 「安裝未知應用程式」的權限</string>

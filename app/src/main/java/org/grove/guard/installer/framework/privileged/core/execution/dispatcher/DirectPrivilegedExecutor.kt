@@ -12,7 +12,6 @@ import org.grove.guard.installer.framework.privileged.core.execution.runtime.Pri
 import org.grove.guard.installer.framework.privileged.core.infrastructure.process.AppProcessTerminal
 import org.grove.guard.installer.framework.privileged.core.infrastructure.process.ShellCommand
 import org.grove.guard.installer.framework.privileged.core.infrastructure.recycler.ProcessHookRecycler
-import org.grove.guard.installer.framework.privileged.core.infrastructure.recycler.ShizukuHookRecycler
 import kotlinx.coroutines.runBlocking
 import org.koin.core.context.GlobalContext
 import org.koin.core.parameter.parametersOf
@@ -54,12 +53,6 @@ fun useDirectPrivileged(
                         it.entity.binderWrapper(binder)
                     },
                 )
-            }
-        }
-
-        Authorizer.Shizuku -> {
-            koin.get<ShizukuHookRecycler>().make().use {
-                action(DefaultPrivilegedService.shizukuHook())
             }
         }
 

@@ -1,10 +1,10 @@
 # Groveguard
 
-Malware scanner, web protection and firewall for Android — part of the Grove family with
+Malware scanner, web protection and DNS filter for Android — part of the Grove family with
 Canopy Launcher and Grove Vault.
 
 Groveguard is a rewrite of **Hypatia** 3.18 (Divested Computing Group / MaintainTeam), whose
-development has stopped, with ShizuWall's firewall features built in. Licence: **AGPL-3.0-or-later**
+development has stopped. Licence: **AGPL-3.0-or-later**
 (same as Hypatia). Package: `org.grove.guard` (installs alongside Hypatia; uninstall Hypatia yourself).
 
 ## What it does
@@ -29,19 +29,17 @@ development has stopped, with ShizuWall's firewall features built in. Licence: *
 - **Check with Groveguard** in the text-selection menu.
 - Sub-domains are matched against listed parent domains; you can allow sites.
 
-**Firewall tab** (no VPN; needs Shizuku or root — like ShizuWall)
-- On/off, *block the apps I pick* or *allow only the apps I pick*, search, system apps.
-- Profiles (save, switch, update, delete), new-app blocking, re-apply after restart
-  (Android clears the rules on reboot; Groveguard re-applies them when Shizuku/root is back).
-- Quick Settings tile: **Firewall**.
-- ShizuWall-compatible automation (`shizuwall.CONTROL`, `shizuwall.PROFILE`, `shizuwall.APP_INSTALLED`),
-  plus `org.grove.guard.REALTIME`, `.SCAN`, `.UPDATE`. Settings → Automation commands lists them.
+**Automation**: `org.grove.guard.REALTIME`, `.SCAN`, `.UPDATE`. Settings → Access lists them.
 
 **Canopy Launcher** reads status from `content://org.grove.guard.status/status` (one row: realtime,
 web, db_loaded, signatures, db_updated, scanning, scan_progress, threats, last_threat, firewall,
 firewall_wanted, firewall_mode, blocked, profile, backend, summary) and `/events` (latest 20 Activity
 lines; visited-site names are withheld), and controls Groveguard with the broadcasts above sent to
 `org.grove.guard/.fw.AutomationReceiver`.
+
+## What's new in 4.3
+- **Shizuku removed**, with everything that needed it: Firewall, Lockdown, Background limits, app actions
+  (disable, force stop, clear data), app-data folder scanning and the Shizuku option in the installer.
 
 ## What's new in 1.11
 - **Grove Browser support**: Grove Browser (with Groveguard built in) links to this app by itself — no pairing code to type. Only the real Grove Browser (Grove signing certificate) can get the code. Its pages, blocked requests and history show up in the web and history tabs as "Grove Browser", and it follows the web tab's settings (lists, 18+, your rules, paused sites).
@@ -118,22 +116,7 @@ Web protection is now a **browser extension** (`extension/`): it downloads the s
 - **Web protection covers Grove Launcher's built-in browser.**
 
 ## What's new in 1.1
-- **Shizuku everywhere**: Settings → Shizuku shows the connection; *Set up with Shizuku* grants file access,
-  alerts and battery exemption in one tap; Web protection switches on/off through Shizuku (no accessibility
-  settings screen); *Scan now* can include **App data folders** (Android/data and obb, hidden from apps
-  since Android 11) read through Shizuku.
 - **Bigger buttons**: *Scan now* and *Update database* are full-width, with icons.
-- **Firewall per network**: tap the "All networks" chip on a blocked app to block **mobile data only**
-  (Android's metered firewall chain, Android 13+) or **Wi-Fi only** (switched automatically when you move
-  between Wi-Fi and mobile data). Runs a small helper inside the Groveguard APK as the Shizuku/root user
-  (`app_process … org.grove.guard.fw.Helper`).
-- **Background tab**: restrict apps from running in the background (`RUN_ANY_IN_BACKGROUND` /
-  `RUN_IN_BACKGROUND` app-ops + restricted standby bucket), force-stop restricted apps, clear cached
-  background processes.
-- **Apps tab**: disable/enable, uninstall, remove system apps for your user (restorable from *Removed*),
-  restore, force stop, clear data. The home screen, keyboard, system UI, Settings, Shizuku and other
-  essentials are protected.
-- Tabs: Protect · Firewall · Background · Apps · Activity; Settings is the gear at the top right.
 
 ## Bugs fixed from Hypatia 3.18
 - Link scanner never worked in Firefox/most browsers: on-screen text was cast to `String`, which fails
@@ -163,5 +146,4 @@ implementation (`scan/Bloom.java`).
 
 ## Credits
 Hypatia — Divested Computing Group, MaintainTeam (AGPL-3.0). HypatiaDatabases — MaintainTeam.
-ShizuWall — Ahmet Can Arslan (GPL-3.0; features modelled, no code copied). Shizuku-API — RikkaW (MIT;
-protocol only). Bouncy Castle (MIT).
+Bouncy Castle (MIT).

@@ -29,7 +29,6 @@ enum class StringSetting {
 enum class IntSetting {
     ThemeSeedColor,
     ThemeWallpaperSeedColor,
-    ShowMiIslandBlockingInterval,
     NotificationSuccessAutoClearSeconds,
     CloseSessionCountdown,
     UninstallFlags,
@@ -50,7 +49,6 @@ enum class BooleanSetting {
     LiveActivityDynColorFollowPkgIcon,
     ShowLiveActivity,
     ShowMiIsland,
-    ShowMiIslandBypassRestriction,
     ShowMiIslandOuterGlow,
     AlwaysUseRootInSystem,
     UninstallerRequireBiometricAuth,
@@ -89,7 +87,6 @@ enum class BooleanSetting {
     LabShowInstallInitiator,
     LabInstallWithoutUserAction,
     LabRespectPlatformInstallPolicy,
-    LabShizukuNonAdbInstall,
     LabEnableAbiOverride,
     LabTryDifferentArchitecture,
     DetectXposedModule,

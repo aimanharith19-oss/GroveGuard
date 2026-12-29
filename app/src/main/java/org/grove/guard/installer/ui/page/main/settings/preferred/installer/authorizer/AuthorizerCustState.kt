@@ -5,7 +5,7 @@ package org.grove.guard.installer.ui.page.main.settings.preferred.installer.auth
 import org.grove.guard.installer.domain.settings.model.config.Authorizer
 
 data class AuthorizerCustState(
-    val authorizer: Authorizer = Authorizer.Shizuku,
+    val authorizer: Authorizer = Authorizer.None,
     val alwaysUseRootInSystem: Boolean = false,
     val closeSessionCountDown: Int = 5,
     val allowInstallWithoutUserAction: Boolean = false,

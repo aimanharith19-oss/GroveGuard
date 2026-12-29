@@ -18,7 +18,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.grove.guard.installer.R
 import org.grove.guard.installer.core.device.model.Manufacturer
 import org.grove.guard.installer.core.env.DeviceConfig
-import org.grove.guard.installer.domain.device.model.ShizukuMode
 import org.grove.guard.installer.domain.device.provider.DeviceCapabilityProvider
 import org.grove.guard.installer.domain.engine.model.error.InstallErrorType
 import org.grove.guard.installer.domain.engine.model.install.InstallOption
@@ -52,17 +51,12 @@ fun rememberErrorSuggestions(
     val config = uiState.config
     val capabilityProvider = koinInject<DeviceCapabilityProvider>()
     val hasMiPackageInstaller = capabilityProvider.hasMiPackageInstaller
-    val shizukuMode by capabilityProvider.shizukuModeFlow.collectAsStateWithLifecycle()
-    val shizukuIcon = ImageVector.vectorResource(R.drawable.ic_shizuku)
 
-    return remember(error, config, shizukuMode) {
+    return remember(error, config) {
         buildList {
             // Calculate this first so we can use it to suppress unnecessary uninstall suggestions
-            val isRootShizuku = config.authorizer == Authorizer.Shizuku && shizukuMode == ShizukuMode.ROOT
             val canAllowDowngrade = config.authorizer == Authorizer.Root ||
-                (config.authorizer == Authorizer.None && capabilityProvider.isSystemApp) ||
-                isRootShizuku ||
-                (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE && config.authorizer == Authorizer.Shizuku)
+                (config.authorizer == Authorizer.None && capabilityProvider.isSystemApp)
 
             if (error.hasErrorType(InstallErrorType.TEST_ONLY)) {
                 add(
@@ -128,30 +122,6 @@ fun rememberErrorSuggestions(
                 }
             }
 
-            val isAndroid14to15Downgrade = Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA &&
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-                !(
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
-                        (
-                            DeviceConfig.currentManufacturer == Manufacturer.SAMSUNG ||
-                                DeviceConfig.currentManufacturer == Manufacturer.REALME
-                            )
-                    )
-
-            // Only show keep-data uninstall if we CANNOT allow direct downgrade
-            if (!canAllowDowngrade && isAndroid14to15Downgrade && config.authorizer == Authorizer.Shizuku) {
-                if (error.hasErrorType(InstallErrorType.VERSION_DOWNGRADE)) {
-                    add(
-                        ErrorSuggestion(
-                            labelRes = R.string.suggestion_uninstall_and_retry_keep_data,
-                            descriptionRes = R.string.suggestion_uninstall_and_retry_keep_data_desc,
-                            icon = AppIcons.Delete,
-                            onClick = { onShowUninstallConfirm(true, null) },
-                        ),
-                    )
-                }
-            }
-
             // The actual "Allow Downgrade" option
             if (canAllowDowngrade && error.hasErrorType(InstallErrorType.VERSION_DOWNGRADE)) {
                 add(
@@ -181,25 +151,6 @@ fun rememberErrorSuggestions(
                                         installerMode = InstallerMode.Custom,
                                         installer = SYSTEM_INSTALLER_PACKAGE_NAME,
                                         callingFromUid = null,
-                                    )
-                                }
-                                viewModel.dispatch(InstallerViewAction.Install(false))
-                            },
-                        ),
-                    )
-                } else {
-                    add(
-                        ErrorSuggestion(
-                            labelRes = R.string.suggestion_shizuku_isolation,
-                            descriptionRes = R.string.suggestion_shizuku_isolation_desc,
-                            icon = shizukuIcon,
-                            onClick = {
-                                // Update immutable config through ViewModel
-                                viewModel.updateConfig {
-                                    it.copy(
-                                        installerMode = InstallerMode.Custom,
-                                        installer = SYSTEM_INSTALLER_PACKAGE_NAME,
-                                        authorizer = Authorizer.Shizuku,
                                     )
                                 }
                                 viewModel.dispatch(InstallerViewAction.Install(false))

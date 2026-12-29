@@ -3,15 +3,12 @@
 package org.grove.guard.installer.data.engine.repository
 
 import org.grove.guard.installer.data.engine.executor.moduleinstaller.LocalModuleInstallerRepoImpl
-import org.grove.guard.installer.data.engine.executor.moduleinstaller.ShizukuModuleInstallerRepoImpl
 import org.grove.guard.installer.data.engine.parser.ModuleSourceMaterializer
 import org.grove.guard.installer.domain.device.provider.DeviceCapabilityProvider
 import org.grove.guard.installer.domain.engine.exception.ModuleInstallException
 import org.grove.guard.installer.domain.engine.model.error.ModuleInstallErrorType
 import org.grove.guard.installer.domain.engine.model.packageinfo.AppEntity
 import org.grove.guard.installer.domain.engine.repository.ModuleInstallerRepository
-import org.grove.guard.installer.domain.privileged.exception.PrivilegedException
-import org.grove.guard.installer.domain.privileged.model.PrivilegedErrorType
 import org.grove.guard.installer.domain.settings.model.config.Authorizer
 import org.grove.guard.installer.domain.settings.model.config.ConfigModel
 import org.grove.guard.installer.domain.settings.model.preferences.RootMode
@@ -38,9 +35,6 @@ class ModuleInstallerRepositoryImpl internal constructor(
             Authorizer.Root,
             Authorizer.Customize,
             -> LocalModuleInstallerRepoImpl()
-
-            // Shizuku MUST use the Remote implementation
-            Authorizer.Shizuku -> ShizukuModuleInstallerRepoImpl(deviceCapabilityProvider)
 
             Authorizer.None -> {
                 if (deviceCapabilityProvider.isSystemApp && useRoot) {
@@ -74,16 +68,6 @@ class ModuleInstallerRepositoryImpl internal constructor(
                     temporaryModuleFile = File(installData.path)
                 }
                 emitAll(repo.doInstallWork(config, module.copy(data = installData), useRoot, rootMode))
-            } catch (e: IllegalStateException) {
-                if (repo is ShizukuModuleInstallerRepoImpl && e.message?.contains("binder") == true) {
-                    throw PrivilegedException(
-                        errorType = PrivilegedErrorType.SHIZUKU_NOT_WORK,
-                        message = "Shizuku service connection lost.",
-                        cause = e,
-                    )
-                } else {
-                    throw e
-                }
             } finally {
                 temporaryModuleFile?.let { file ->
                     if (!file.delete() && file.exists()) {

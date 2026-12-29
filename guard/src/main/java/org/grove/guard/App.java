@@ -1,5 +1,5 @@
 /*
- * Bastion — malware scanner, link guard and firewall for Android.
+ * Bastion — malware scanner, link guard and network filter for Android.
  * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -12,19 +12,19 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
-import org.grove.guard.fw.Firewall;
+import org.grove.guard.fw.Locked;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class App extends Application {
     public static final Handler MAIN = new Handler(Looper.getMainLooper());
-    /** General background work (database, firewall commands, UI loading). Grows as needed: a long download never makes other work wait. */
+    /** General background work (database, UI loading). Grows as needed: a long download never makes other work wait. */
     public static final ExecutorService IO = Executors.newCachedThreadPool();
 
     public static final String CH_ALERTS = "alerts";       // malware and dangerous-site alerts
     public static final String CH_BACKGROUND = "background"; // the realtime scanner's required (silent) notification
-    public static final String CH_FIREWALL = "firewall";   // firewall needs attention (after reboot, etc.)
+    public static final String CH_FIREWALL = "firewall";   // the DNS filter needs attention
 
     private static App app;
 
@@ -33,7 +33,7 @@ public class App extends Application {
     @Override public void onCreate() {
         super.onCreate();
         app = this;
-        try { org.grove.guard.fw.Shizuku.initRikka(this); } catch (Throwable ignored) { org.grove.guard.Io.fail(ignored); }
+        Locked.cleanUp(this);
         NotificationManager nm = getSystemService(NotificationManager.class);
         NotificationChannel alerts = new NotificationChannel(CH_ALERTS, "Threat alerts", NotificationManager.IMPORTANCE_HIGH);
         alerts.setDescription("Malware found in a file, or a dangerous website opened");
@@ -43,12 +43,12 @@ public class App extends Application {
                 + "Turn this category off to hide it; scanning keeps running.");
         bg.setShowBadge(false);
         nm.createNotificationChannel(bg);
-        NotificationChannel fw = new NotificationChannel(CH_FIREWALL, "Firewall", NotificationManager.IMPORTANCE_DEFAULT);
-        fw.setDescription("When the firewall needs to be turned back on, or another app changed it");
+        NotificationChannel fw = new NotificationChannel(CH_FIREWALL, "Network filter", NotificationManager.IMPORTANCE_DEFAULT);
+        fw.setDescription("When the DNS filter needs you, or stopped");
         nm.createNotificationChannel(fw);
         // Hypatia's old channel ids are not used any more
         try { nm.deleteNotificationChannel("DETECTION"); nm.deleteNotificationChannel("FOREGROUND"); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
-        Firewall.onAppStart(this);
+        IO.execute(new Runnable() { @Override public void run() { try { Locked.checkChangedPackages(App.this); } catch (Exception e) { Io.fail(e); } } });
         org.grove.guard.fw.Dns.ensure(this);
         org.grove.guard.fw.PrivateDns.watch(this);
         org.grove.guard.web.ExtSync.start(this);

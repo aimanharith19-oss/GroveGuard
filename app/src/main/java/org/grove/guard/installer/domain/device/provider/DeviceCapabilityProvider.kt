@@ -2,7 +2,6 @@
 // Copyright (C) 2025-2026 InstallerX Revived contributors
 package org.grove.guard.installer.domain.device.provider
 
-import org.grove.guard.installer.domain.device.model.ShizukuMode
 import org.grove.guard.installer.domain.settings.model.preferences.RootMode
 import kotlinx.coroutines.flow.StateFlow
 
@@ -20,17 +19,6 @@ interface DeviceCapabilityProvider {
     val deviceName: String
 
     var isLSPosedActive: Boolean
-
-    /**
-     * Flow emitting the current Shizuku running mode.
-     * Can change dynamically during runtime.
-     */
-    val shizukuModeFlow: StateFlow<ShizukuMode>
-
-    /**
-     * Flow emitting whether Shizuku has been granted permission.
-     */
-    val shizukuAuthorizedFlow: StateFlow<Boolean>
 
     /**
      * Flow emitting whether Dhizuku is installed, active, and binder is received.
@@ -54,7 +42,7 @@ interface DeviceCapabilityProvider {
     val defaultInstallerFlow: StateFlow<String>
 
     /**
-     * Refreshes both Shizuku, Dhizuku, and Root detection states.
+     * Refreshes Dhizuku and Root detection states.
      * This should be called early in the app lifecycle (e.g., Application.onCreate).
      */
     fun refreshPrivilegeStatus()

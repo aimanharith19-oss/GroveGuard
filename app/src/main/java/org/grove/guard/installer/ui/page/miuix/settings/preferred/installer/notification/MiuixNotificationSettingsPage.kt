@@ -156,38 +156,7 @@ fun MiuixNotificationSettingsPage(useBlur: Boolean, viewModel: NotificationSetti
                                 viewModel.dispatch(NotificationSettingsAction.ChangeStyle(selectedStyle))
                             },
                         )
-                        // 2. Mi Island bypass restriction (animated visibility)
-                        AnimatedVisibility(
-                            visible = activeStyle == NotificationStyle.MI_ISLAND,
-                            enter = fadeIn() + expandVertically(),
-                            exit = fadeOut() + shrinkVertically(),
-                        ) {
-                            MiuixSwitchWidget(
-                                title = stringResource(id = R.string.lab_mi_island_bypass_restriction),
-                                description = stringResource(id = R.string.lab_mi_island_bypass_restriction_desc),
-                                checked = uiState.miIslandBypassRestriction,
-                                onCheckedChange = {
-                                    viewModel.dispatch(NotificationSettingsAction.ChangeMiIslandBypassRestriction(it))
-                                },
-                            )
-                        }
-                        // 3. Mi Island network blocking duration (animated visibility)
-                        AnimatedVisibility(
-                            visible = activeStyle == NotificationStyle.MI_ISLAND && uiState.miIslandBypassRestriction,
-                            enter = fadeIn() + expandVertically(),
-                            exit = fadeOut() + shrinkVertically(),
-                        ) {
-                            MiuixIntNumberPickerWidget(
-                                title = stringResource(R.string.lab_mi_island_countdown),
-                                description = stringResource(R.string.lab_mi_island_countdown_desc),
-                                value = uiState.miIslandBlockingInterval,
-                                startInt = 50,
-                                endInt = 350,
-                            ) {
-                                viewModel.dispatch(NotificationSettingsAction.ChangeMiIslandBlockingInterval(it))
-                            }
-                        }
-                        // 4. Mi Island outer glow (animated visibility)
+                        // 2. Mi Island outer glow (animated visibility)
                         AnimatedVisibility(
                             visible = activeStyle == NotificationStyle.MI_ISLAND,
                             enter = fadeIn() + expandVertically(),

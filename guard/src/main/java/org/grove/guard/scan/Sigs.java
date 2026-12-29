@@ -1,5 +1,5 @@
 /*
- * Bastion — malware scanner, link guard and firewall for Android.
+ * Bastion — malware scanner, link guard and network filter for Android.
  * Copyright (C) 2026 Bastion contributors.
  * Database layout and sources from Hypatia (Copyright (C) 2017-2018 Divested Computing Group,
  * Copyleft 2025 MaintainTeam), rewritten.

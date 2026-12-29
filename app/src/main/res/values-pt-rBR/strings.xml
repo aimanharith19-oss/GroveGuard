@@ -71,7 +71,6 @@
     <string name="config_authorizer_global_desc">Global (%1$s)</string>
     <string name="config_authorizer_none">Sem Privilégios</string>
     <string name="config_authorizer_root">Root</string>
-    <string name="config_authorizer_shizuku">Shizuku</string>
     <string name="config_authorizer_dhizuku">Dhizuku</string>
     <string name="config_authorizer_customize">Customizado</string>
     <string name="config_install_mode">Modo de instalação</string>
@@ -266,7 +265,6 @@
     <string name="exception_install_failed_duplicate_permission">O pacote está tentando redeclarar a permissão já declarada por outro aplicativo!</string>
     <string name="exception_install_failed_user_restricted">Há uma restrição do sistema para a instalação via USB, por gentileza desative-a</string>
     <string name="exception_uninstall_failed_hyperos_system_app">O HyperOs não permite desinstalar este app!</string>
-    <string name="exception_shizuku_not_work">Por gentileza ative o Sui ou Shizuku e conceda permissão</string>
     <string name="exception_dhizuku_not_work">Por gentileza ative Dhizuku e dê permissão</string>
     <string name="exception_root_not_work">Não foi possível o acesso Root</string>
     <string name="exception_app_process_not_work">Não foi possível conectar-se ao autorizador</string>
@@ -349,7 +347,6 @@
     <string name="split_dpi_nodpi">Sem escala</string>
     <string name="split_dpi_anydpi">Qualquer densidade</string>
     <string name="suggestion_uninstall_and_retry">Desinstale o antigo e tente novamente</string>
-    <string name="suggestion_uninstall_and_retry_keep_data">Desinstalar o antigo, manter os dados e tentar novamente</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_action">Confirme a ação</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_keep_data_message">Isto irá desinstalar a versão atual do app mas vai manter seus dados, e então tentar uma nova instalação. NÃO USE em apps de sistema!</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_no_data_message">Isto irá desinstalar a versão atual do app e fará nova tentativa de instalação. NÃO USE em apps de sistema!</string>
@@ -441,7 +438,6 @@
     <string name="auto_background_install">Iniciar Instalação em Segundo Plano</string>
     <string name="auto_background_install_desc">Iniciar a instalação em segundo plano ao pressionar o botão “Instalar”</string>
     <string name="suggestion_uninstall_and_retry_desc">Isso desinstalará a versão atual do app e tentará instalar a nova versão</string>
-    <string name="suggestion_uninstall_and_retry_keep_data_desc">Isso desinstalará a versão atual do app, mantendo seus dados, e tentará instalar a nova versão</string>
     <string name="suggestion_allow_downgrade_desc">Permitir Temporariamente o Downgrade e repetir</string>
     <string name="suggestion_allow_test_app_desc">Permitir Temporariamente o Teste e repetir</string>
     <string name="suggestion_mi_isolation_desc">Adicionar temporariamente um instalador válido e repetir</string>
@@ -497,8 +493,6 @@
     <string name="installer_settings_auto_clear_success_notification">Limpar notificação automaticamente</string>
     <string name="installer_settings_auto_clear_success_notification_desc">Limpar automaticamente a notificação após uma instalação bem-sucedida</string>
     <string name="installer_settings_auto_clear_time_never">Nunca</string>
-    <string name="suggestion_shizuku_isolation">Tentar usando o Shizuku</string>
-    <string name="suggestion_shizuku_isolation_desc">Tente novamente usando o Shizuku e um instalador válido</string>
     <string name="theme_settings_miuix_custom_colors">Cores Personalizadas</string>
     <string name="theme_settings_miuix_custom_colors_desc">Personalize as cores do tema no estilo Miuix</string>
     <string name="theme_settings_live_activity_dynamic_color_follow_icon">Colorir Progresso da Atividade ao Vivo</string>
@@ -637,8 +631,6 @@
     <string name="batch_install_result_message">Instalação em lote: %1$d de %2$d concluídos com sucesso</string>
     <string name="config_always_use_root_in_system">Usar root para executar operações privilegiadas</string>
     <string name="config_always_use_root_in_system_desc">Ao funcionar como instalador de pacotes do sistema, usar sempre o usuário root para algumas operações que exigem privilégios, como atualizar módulos e excluir arquivos</string>
-    <string name="lab_mi_island_countdown">Duração do bloqueio XMSF (Apenas Shizuku)</string>
-    <string name="lab_mi_island_countdown_desc">Define por quanto tempo o acesso à rede do XMSF fica bloqueado pelo Shizuku; não funcionará se o Shizuku estiver ativado com privilégios de root. Altere apenas se compreender as consequências!</string>
     <string name="exception_uninstall_failed_device_policy">Desinstalação bloqueada pela política do dispositivo</string>
     <string name="exception_uninstall_failed_owner_blocked">Desinstalação bloqueada pelo proprietário</string>
     <string name="config_installer_mode_self">Padrão</string>
@@ -675,8 +667,6 @@
     <string name="notification_style_live_activity">Atividade ao Vivo</string>
     <string name="notification_style_mi_island">Xiaomi HyperIsland</string>
     <string name="notification_style_unsupported_desc">Suporta apenas estilo de notificação padrão</string>
-    <string name="lab_mi_island_bypass_restriction">Ignorar restrição da HyperIsland (somente Shizuku)</string>
-    <string name="lab_mi_island_bypass_restriction_desc">Ignorar restrição de verificação para HyperIsland</string>
     <string name="lab_mi_island_outer_glow">Brilho Externo</string>
     <string name="lab_mi_island_outer_glow_desc">Adicione um efeito de brilho estilo aplicativo de sistema à borda da HyperIsland</string>
     <string name="dialog_settings">Configurações de caixa de diálogo</string>
@@ -719,8 +709,6 @@
     <string name="home_stat_authorizers">Privilégios Disponíveis</string>
     <string name="home_stat_profiles">Perfis</string>
     <string name="home_label_lsp_link">Procurando um módulo?</string>
-    <string name="shizuku_not_authorized">Por favor, conceda permissão para acessar o Sui ou o Shizuku</string>
-    <string name="shizuku_not_available">Por favor, ative o Sui ou o Shizuku</string>
     <string name="dhizuku_not_authorized">Por favor, conceda permissão para acessar o Dhizuku</string>
     <string name="dhizuku_not_available">Por favor, ative o Dhizuku</string>
     <string name="default_installer">Instalador Padrão</string>
@@ -991,12 +979,8 @@
     <string name="lab_try_different_architecture_desc">Tentar também instalar bibliotecas nativas de outras famílias de arquitetura</string>
     <string name="theme_settings_use_amoled">Fundo AMOLED</string>
     <string name="theme_settings_use_amoled_desc">Use um fundo preto puro nas telas de configurações no modo escuro</string>
-    <string name="lab_shizuku_non_adb_install">Backend de instalação do Shizuku sem ADB</string>
-    <string name="lab_shizuku_non_adb_install_desc">Tente contornar as restrições da ROM em instalações via ADB. Requer o Shizuku; apenas para o usuário atual.</string>
-    <string name="exception_install_non_adb_unsupported_user">Este backend experimental oferece suporte apenas ao usuário atual. Desative os usuários-alvo personalizados e a instalação para todos os usuários, ou desative a instalação do Shizuku sem ADB.</string>
     <string name="network_load_app_icon">Carregar ícone do app</string>
     <string name="network_load_app_icon_desc">Pode tornar a análise de redes rápidas mais lenta.</string>
-    <string name="lab_shizuku_non_adb_install_confirmation">Quando ativado, o pacote de instalação é sempre %1$s. Isso pode contornar as restrições de instalação com shell em algumas ROMs personalizadas.</string>
     <string name="network_app_name_source">Fonte do nome do app</string>
     <string name="network_app_name_server">Nome do arquivo no servidor</string>
     <string name="network_app_name_resources">Recursos do APK</string>

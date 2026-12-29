@@ -146,7 +146,6 @@ object AppIcons {
     // --- Authorizer icons set ---
     val None = Icons.TwoTone.DoNotDisturbOn
     val Root = Icons.TwoTone.Tag
-    val Shizuku = null // Shizuku icon
     val Dhizuku = null // Dhizuku icon
     val Customize = Icons.TwoTone.Settings
     // --- Authorizer icons end ---

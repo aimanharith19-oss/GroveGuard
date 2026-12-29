@@ -63,7 +63,6 @@ class NotificationHelper(
 
         val supportsPrivileged = session.config.authorizer in listOf(
             Authorizer.Root,
-            Authorizer.Shizuku,
             Authorizer.Customize,
         )
 

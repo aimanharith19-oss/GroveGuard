@@ -49,24 +49,6 @@ class AppOpsProviderImpl(private val capabilityProvider: DeviceCapabilityProvide
         }
     }
 
-    override suspend fun setPackageNetworkingEnabled(authorizer: Authorizer, uid: Int, enabled: Boolean) {
-        if (authorizer != Authorizer.Shizuku) throw IllegalStateException("Unsupported authorizer: $authorizer")
-        withContext(Dispatchers.IO) {
-            useDirectPrivileged(
-                isSystemApp = capabilityProvider.isSystemApp,
-                authorizer = authorizer,
-            ) { privileged ->
-                try {
-                    privileged.setPackageNetworkingEnabled(uid, enabled)
-                    Timber.i("Network ${if (enabled) "RESTORED" else "BLOCKED"} for UID: $uid")
-                } catch (e: Exception) {
-                    Timber.e(e, "Failed to set package networking via dedicated IPC method")
-                    throw e
-                }
-            }
-        }
-    }
-
     override suspend fun prepareUnknownSourceAppOp(
         authorizer: Authorizer,
         customizeAuthorizer: String,

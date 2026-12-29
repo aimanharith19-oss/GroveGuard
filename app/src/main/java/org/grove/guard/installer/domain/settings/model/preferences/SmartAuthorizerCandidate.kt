@@ -9,7 +9,6 @@ data class SmartAuthorizerCandidate(val authorizer: Authorizer, val enabled: Boo
 object SmartAuthorizerPreferences {
     private val supportedAuthorizers = listOf(
         Authorizer.Root,
-        Authorizer.Shizuku,
         Authorizer.Dhizuku,
         Authorizer.None,
     )
@@ -23,6 +22,7 @@ object SmartAuthorizerPreferences {
 
         val parsed = value
             .split(',')
+            .filterNot { it.startsWith("shizuku") } // saved by older versions
             .mapNotNull { token ->
                 val parts = token.split(':', limit = 2)
                 val authorizer = Authorizer.fromValueOrDefault(parts.firstOrNull().orEmpty())

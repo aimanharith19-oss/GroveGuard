@@ -30,7 +30,6 @@
     <string name="config_authorizer_global_desc">Глобальный (%1$s)</string>
     <string name="config_authorizer_none">Без привилегий</string>
     <string name="config_authorizer_root">Root</string>
-    <string name="config_authorizer_shizuku">Shizuku</string>
     <string name="config_auto_delete">Автоудаление</string>
     <string name="config_auto_delete_desc">Автоматически удалять apk после его установки</string>
     <string name="config_bypass_low_target_sdk">Обход ограничений SDK</string>
@@ -129,7 +128,6 @@
     <string name="exception_install_failed_verification_timeout">Проверка пакета заняла слишком много времени</string>
     <string name="exception_install_failed_version_downgrade">Не удалось понизить версию, пожалуйста, удалите приложение и повторите попытку</string>
     <string name="exception_root_not_work">Не удалось получить доступ к root</string>
-    <string name="exception_shizuku_not_work">Пожалуйста, активируйте Sui или Shizuku и дайте разрешение</string>
     <string name="extended_menu">Расширенное меню</string>
     <string name="external">Внешнее хранилище</string>
     <string name="external_desc">Принудительно установить пакет на внешнее хранилище</string>
@@ -300,7 +298,6 @@
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_keep_data_message">Это удалит текущую версию с сохранением данных и установит новую. Не используйте для системных приложений!</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_no_data_message">Это удалит текущую версию без сохранения данных и установит новую. Не используйте для системных приложений!</string>
     <string name="suggestion_uninstall_and_retry">Удалить старую и повторить</string>
-    <string name="suggestion_uninstall_and_retry_keep_data">Удалить старую версию, сохранив данные и повторить</string>
     <string name="suggestion_user_restricted">Включите установку через USB</string>
     <string name="theme_settings">Настройки темы</string>
     <string name="theme_settings_desc">Изменить тему приложения</string>
@@ -489,12 +486,9 @@
     <string name="split_name_feature_group_title">Функции</string>
     <string name="smart_suggestions">Подсказки</string>
     <string name="suggestion_uninstall_and_retry_desc">Это удалит текущую версию без сохранения данных и установит новую</string>
-    <string name="suggestion_uninstall_and_retry_keep_data_desc">Это удалит текущую версию с сохранением данных и установит новую</string>
     <string name="suggestion_allow_downgrade_desc">Временно разрешить понижение версии и повторить</string>
     <string name="suggestion_allow_test_app_desc">Временно разрешить тест и повторить</string>
     <string name="suggestion_mi_isolation_desc">Временно используйте действующий установщик и повторите</string>
-    <string name="suggestion_shizuku_isolation">Попробуйте использовать Shizuku</string>
-    <string name="suggestion_shizuku_isolation_desc">Попробуйте с Shizuku и верным установщиком</string>
     <string name="suggestion_user_restricted_desc">Перейдите в настройки разработчика, чтобы включить установку через USB</string>
     <string name="suggestion_bypass_low_target_sdk_desc">Временно разрешите обход ограничений и повторите</string>
     <string name="suggestion_bypass_blacklist_set_by_user">Установить однократно</string>
@@ -635,8 +629,6 @@
     <string name="config_status_inactive">Неактивный</string>
     <string name="config_always_use_root_in_system">Используйте root для привилегированных операций</string>
     <string name="config_always_use_root_in_system_desc">При работе в качестве системного установщика всегда используйте root для привилегированных операций, таких как прошивка модулей и удаление файлов</string>
-    <string name="lab_mi_island_countdown">Период блокирования XMSF</string>
-    <string name="lab_mi_island_countdown_desc">Период отключения XMSF от сети. Применяется только с Shizuku. Изменяйте только в том случае, если вы понимаете последствия！</string>
     <string name="app_version_info_format">%1$s %2$s (%3$s)</string>
     <string name="version_with_prefix_format">%1$s %2$s</string>
     <string name="exception_uninstall_failed_device_policy">Удаление заблокировано политикой устройства</string>
@@ -657,8 +649,6 @@
     <string name="notification_style_live_activity">Live Activity</string>
     <string name="notification_style_mi_island">Hyper Island</string>
     <string name="notification_style_unsupported_desc">Поддерживается только стандартный стиль уведомлений</string>
-    <string name="lab_mi_island_bypass_restriction">Обход ограничений Hyper Island (только для Shizuku)</string>
-    <string name="lab_mi_island_bypass_restriction_desc">Обход ограничения проверки для Hyper Island</string>
     <string name="lab_mi_island_outer_glow">Внешнее свечение</string>
     <string name="lab_mi_island_outer_glow_desc">Добавить эффект свечения по краям в стиле системных уведомлений</string>
     <string name="theme_settings_predictive_back_exit_direction">Направление выхода</string>
@@ -719,8 +709,6 @@
     <string name="home_stat_authorizers">Доступные привилегии</string>
     <string name="home_stat_profiles">Профили</string>
     <string name="home_label_lsp_link">Ищете модуль?</string>
-    <string name="shizuku_not_authorized">Пожалуйста, предоставьте разрешение на доступ к Sui или Shizuku</string>
-    <string name="shizuku_not_available">Пожалуйста, активируйте Sui или Shizuku</string>
     <string name="dhizuku_not_authorized">Пожалуйста, предоставьте разрешение на доступ к Dhizuku</string>
     <string name="dhizuku_not_available">Пожалуйста, активируйте Dhizuku</string>
     <string name="default_installer">Установщик по умолчанию</string>
@@ -991,12 +979,8 @@
     <string name="installer_prepare_aosp_signature">В этом пакете используется AOSP подпись.\n\nКлючи: %1$s</string>
     <string name="theme_settings_use_amoled">AMOLED Фон</string>
     <string name="theme_settings_use_amoled_desc">Используйте черный фон для экранов настроек в темном режиме</string>
-    <string name="lab_shizuku_non_adb_install">Бекенд установки Shizuku без ADB</string>
-    <string name="lab_shizuku_non_adb_install_desc">Попробуйте обойти ограничения ROM при установке через ADB. Требуется Shizuku; доступно только для текущего пользователя.</string>
-    <string name="exception_install_non_adb_unsupported_user">Этот экспериментальный сервер поддерживает только текущего пользователя. Отключите настраиваемые целевые профили и настройки для всех пользователей или отключите установку Shizuku без ADB.</string>
     <string name="network_load_app_icon">Загрузить иконку приложения</string>
     <string name="network_load_app_icon_desc">Может замедлить быстрый анализ сети.</string>
-    <string name="lab_shizuku_non_adb_install_confirmation">Если эта опция включена, установочный пакет всегда %1$s. Это может позволить обойти ограничения на установку оболочки в некоторых кастомных прошивках.</string>
     <string name="network_app_name_source">Имя источника приложения</string>
     <string name="network_app_name_server">Имя файла сервера</string>
     <string name="network_app_name_resources">APK ресурсы</string>

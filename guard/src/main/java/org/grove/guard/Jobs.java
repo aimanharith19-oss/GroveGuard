@@ -1,5 +1,5 @@
 /*
- * Bastion — malware scanner, link guard and firewall for Android.
+ * Bastion — malware scanner, link guard and network filter for Android.
  * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -12,12 +12,12 @@ import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
 
-import org.grove.guard.fw.Firewall;
+import org.grove.guard.fw.Locked;
 import org.grove.guard.scan.Sigs;
 
 /**
  * Background jobs: the daily database update (Hypatia only updated when you pressed the button) and a check for
- * apps installed while nothing was running, for the firewall's new-app rule.
+ * apps installed while nothing was running, for the risky-app check.
  */
 public class Jobs extends JobService {
     private static final int UPDATE = 1, PACKAGES = 2;
@@ -33,7 +33,7 @@ public class Jobs extends JobService {
                     .setPersisted(true)
                     .build());
         } else js.cancel(UPDATE);
-        // always on: catches newly installed Reddit apps even when the firewall and realtime scanning are off
+        // always on: catches newly installed apps even when realtime scanning is off
         js.schedule(new JobInfo.Builder(PACKAGES, cn).setPeriodic(15 * 60 * 1000L).setPersisted(true).build());
     }
 
@@ -41,8 +41,7 @@ public class Jobs extends JobService {
         if (p.getJobId() == PACKAGES) {
             App.IO.execute(new Runnable() {
                 @Override public void run() {
-                    try { Firewall.checkChangedPackages(getApplicationContext()); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
-                    try { Firewall.ensureLocked(getApplicationContext()); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
+                    try { Locked.checkChangedPackages(getApplicationContext()); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
                     try { org.grove.guard.fw.Dns.ensure(getApplicationContext()); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); } // DNS filter watchdog
                     jobFinished(p, false);
                 }

@@ -3,7 +3,7 @@ package org.grove.guard.installer.ui.page.main.settings.preferred
 import org.grove.guard.installer.domain.settings.model.config.Authorizer
 
 data class PreferredViewState(
-    val authorizer: Authorizer = Authorizer.Shizuku,
+    val authorizer: Authorizer = Authorizer.None,
     val customizeAuthorizer: String = "",
     val adbVerifyEnabled: Boolean = true,
     val isIgnoringBatteryOptimizations: Boolean = false,

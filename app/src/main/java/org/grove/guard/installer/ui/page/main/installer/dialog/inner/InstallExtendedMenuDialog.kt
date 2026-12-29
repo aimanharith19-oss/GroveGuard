@@ -125,8 +125,8 @@ fun installExtendedMenuDialog(viewModel: InstallerViewModel): DialogParams {
                 )
             }
 
-            // Installer Mode selection (Always shown for Root/Shizuku)
-            if (authorizer == Authorizer.Root || authorizer == Authorizer.Shizuku) {
+            // Installer Mode selection (Always shown for Root)
+            if (authorizer == Authorizer.Root) {
                 add(
                     ExtendedMenuEntity(
                         action = InstallExtendedMenuAction.CustomizeInstallerMode,
@@ -141,7 +141,7 @@ fun installExtendedMenuDialog(viewModel: InstallerViewModel): DialogParams {
             }
 
             // User selection
-            if ((authorizer == Authorizer.Root || authorizer == Authorizer.Shizuku) && customizeUserEnabled) {
+            if (authorizer == Authorizer.Root && customizeUserEnabled) {
                 add(
                     ExtendedMenuEntity(
                         action = InstallExtendedMenuAction.CustomizeUser,
@@ -156,7 +156,7 @@ fun installExtendedMenuDialog(viewModel: InstallerViewModel): DialogParams {
             }
 
             // Dynamic installation options
-            if (authorizer == Authorizer.Root || authorizer == Authorizer.Shizuku) {
+            if (authorizer == Authorizer.Root) {
                 installOptions.forEach { option ->
                     add(
                         ExtendedMenuEntity(

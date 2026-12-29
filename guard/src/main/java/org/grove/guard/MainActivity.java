@@ -1,5 +1,5 @@
 /*
- * Bastion — malware scanner, link guard and firewall for Android.
+ * Bastion — malware scanner, link guard and network filter for Android.
  * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -24,27 +24,24 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import org.grove.guard.fw.Firewall;
-import org.grove.guard.fw.Shizuku;
 import org.grove.guard.scan.Detect;
 import org.grove.guard.scan.Scanner;
 import org.grove.guard.scan.Sigs;
 import org.grove.guard.scan.Watcher;
-import org.grove.guard.ui.FirewallPage;
 import org.grove.guard.ui.SettingsPage;
 import org.grove.guard.ui.Ui;
 
 import java.text.NumberFormat;
 import java.util.List;
 
-/** The app: Protect, Firewall, Activity and Settings tabs. */
-public class MainActivity extends Activity implements Sigs.Listener, Scanner.Listener, Events.Listener, Firewall.Listener, Shizuku.Listener,
+/** The app: Home, Network, Apps and Activity tabs, and the pages under them. */
+public class MainActivity extends Activity implements Sigs.Listener, Scanner.Listener, Events.Listener,
         org.grove.guard.web.WebFilter.Listener {
     private static final String[] TABS = {"Home", "Network", "Apps", "Activity"};
     private static final int[] TAB_ICONS = {R.drawable.ic_shield, R.drawable.ic_globe, R.drawable.ic_apps, R.drawable.ic_history};
-    public static final int TAB_SETTINGS = 7, TAB_WEB = 8, TAB_CHECKUP = 9, TAB_LOCKDOWN = 10, TAB_RISK = 11, TAB_DNS = 12;
-    public static final int TAB_PDNS = 13, TAB_NEXTDNS = 14, TAB_INSTALLER = 15, TAB_DNSLISTS = 16, TAB_TUNNEL = 17, TAB_FIREWALL = 18, TAB_SCANNING = 19, TAB_BATTERY = 20, TAB_WG = 21, TAB_RULES = 22, TAB_STATS = 23, TAB_PROBLEMS = 24;
-    private int subParent = 0, appsSub = 0; // where a sub-page goes back to; Apps tab: 0 installed, 1 background
+    public static final int TAB_SETTINGS = 7, TAB_WEB = 8, TAB_CHECKUP = 9, TAB_RISK = 11, TAB_DNS = 12;
+    public static final int TAB_PDNS = 13, TAB_NEXTDNS = 14, TAB_INSTALLER = 15, TAB_DNSLISTS = 16, TAB_TUNNEL = 17, TAB_SCANNING = 19, TAB_BATTERY = 20, TAB_WG = 21, TAB_RULES = 22, TAB_STATS = 23, TAB_PROBLEMS = 24;
+    private int subParent = 0; // where a sub-page goes back to
     private String riskPkg;
     private org.grove.guard.ui.WebPage webPage;
 
@@ -55,8 +52,6 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     private int mainTab;          // the tab a sub-page belongs to
     private int shownTab = -1;
     private int tab; // UI thread only
-    private FirewallPage firewallPage;
-    private org.grove.guard.ui.BackgroundPage backgroundPage;
     private org.grove.guard.ui.AppsPage appsPage;
     private int lastTab;
     private SettingsPage settingsPage;
@@ -90,7 +85,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         setContentView(root);
         tab = b != null ? b.getInt("tab", 0) : getIntent().getIntExtra("tab", 0);
         if (tab >= 4 && tab <= 6) tab = 0; // tabs from older versions (Background, Web, History) moved
-        if (tab == 1 && b == null && getIntent().hasExtra("tab")) { subParent = 1; tab = TAB_FIREWALL; } // "tab 1" used to be the firewall
+        if (tab == 10 || tab == 18) tab = 0; // Lockdown and Firewall are gone
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 && !Prefs.on(this, "asked_notif", false)) {
             Prefs.set(this, "asked_notif", true);
@@ -112,8 +107,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     @Override protected void onResume() {
         super.onResume();
         markStale(); // things may have changed while away: pages refresh as you reach them
-        org.grove.guard.fw.Firewall.ensureLocked(this); // Reddit apps: always blocked
-        Sigs.addListener(this); Scanner.addListener(this); Events.addListener(this); Firewall.addListener(this); Shizuku.addListener(this); org.grove.guard.web.WebFilter.addListener(this);
+        Sigs.addListener(this); Scanner.addListener(this); Events.addListener(this); org.grove.guard.web.WebFilter.addListener(this);
         App.IO.execute(new Runnable() { @Override public void run() { Detect.prune(getApplicationContext()); } });
         Sigs.ensureLoaded(this);
         RealtimeService.sync(this);
@@ -192,7 +186,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     }
 
     @Override protected void onPause() {
-        Sigs.removeListener(this); Scanner.removeListener(this); Events.removeListener(this); Firewall.removeListener(this); Shizuku.removeListener(this); org.grove.guard.web.WebFilter.removeListener(this);
+        Sigs.removeListener(this); Scanner.removeListener(this); Events.removeListener(this); org.grove.guard.web.WebFilter.removeListener(this);
         super.onPause();
     }
 
@@ -215,14 +209,6 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
 
     @Override public void onWebChanged() { if (tab == TAB_WEB) refreshSoon(); }
 
-    @Override public void onFirewallChanged() { if (tab == TAB_FIREWALL && firewallPage != null) firewallPage.refreshHeader(); else if (tab == 1) refreshSoon(); }
-
-    @Override public void onShizukuChanged() {
-        if (tab == TAB_FIREWALL && firewallPage != null) firewallPage.refreshHeader();
-        else if (tab == 2 && backgroundPage != null) backgroundPage.reload();
-        else if (tab == 3 && appsPage != null) appsPage.refreshHeader();
-        else if (tab == 0 || tab == TAB_SETTINGS) refreshSoon();
-    }
 
     public void openTab(int t) {
         if (content.getVisibility() != View.VISIBLE) return; // the tabs are hidden behind the app lock
@@ -453,39 +439,12 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
 
     void show() {
         buildNav();
-        if (tab == TAB_FIREWALL) {
-            if (firewallPage == null) firewallPage = new FirewallPage(this);
-            if (firewallPage.view().getParent() != content) { swap(firewallPage.view()); }
-            enter(firewallPage.view(), null);
-            firewallPage.refreshHeader();
-            return;
-        }
         if (tab == 2) {
             final boolean navA = navigating; navigating = false;
-            // Apps: installed apps and what runs in the background, one tab with a switch at the top
-            LinearLayout box = Ui.col(this);
-            LinearLayout chips = Ui.row(this);
-            chips.setPadding(Ui.dp(this, Ui.GUTTER), 0, Ui.dp(this, Ui.GUTTER), Ui.dp(this, 6));
-            String[] names = {"Installed apps", "Background"};
-            for (int i = 0; i < 2; i++) {
-                final int idx = i;
-                chips.addView(Ui.chip(this, names[i], appsSub == i, new View.OnClickListener() { @Override public void onClick(View v) { appsSub = idx; show(); } }));
-            }
-            box.addView(chips);
-            View page;
-            if (appsSub == 1) {
-                if (backgroundPage == null) backgroundPage = new org.grove.guard.ui.BackgroundPage(this);
-                else if (backgroundPage.view().getParent() == null && !navA) backgroundPage.reload();
-                page = backgroundPage.view();
-            } else {
-                if (appsPage == null) appsPage = new org.grove.guard.ui.AppsPage(this);
-                else if (appsPage.view().getParent() == null && !navA) appsPage.reload();
-                page = appsPage.view();
-            }
-            if (page.getParent() != null) ((ViewGroup) page.getParent()).removeView(page);
-            box.addView(page, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-            swap(box);
-            enter(box, null);
+            if (appsPage == null) appsPage = new org.grove.guard.ui.AppsPage(this);
+            else if (appsPage.view().getParent() == null && !navA) appsPage.reload();
+            swap(appsPage.view());
+            enter(appsPage.view(), null);
             return;
         }
         boolean nav = navigating; navigating = false;
@@ -530,7 +489,6 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         else if (tab == 3) { if (activityPage == null) activityPage = new org.grove.guard.ui.ActivityPage(this); activityPage.build(col); }
         else if (tab == TAB_WEB) { if (webPage == null) webPage = new org.grove.guard.ui.WebPage(this); webPage.build(col); }
         else if (tab == TAB_CHECKUP) buildCheckup(col);
-        else if (tab == TAB_LOCKDOWN) buildLockdown(col);
         else if (tab == TAB_RISK) buildRisk(col);
         else if (tab == TAB_DNS) buildDns(col);
         else if (tab == TAB_PDNS) { if (pdnsPage == null) pdnsPage = new org.grove.guard.ui.PdnsPage(this); pdnsPage.build(col); }
@@ -593,7 +551,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         if (req == 51 || req == 52) show();
     }
 
-    /** Opens a sub-page (checkup, Lockdown, web protection, a risky app); Back returns to where it was opened from. */
+    /** Opens a sub-page (checkup, web protection, a risky app); Back returns to where it was opened from. */
     public void openSub(int t) { if (tab != t) { push(); subParent = tab > TAB_SETTINGS ? subParent : tab; tab = t; show(); } }
 
     void openRisk(String pkg) { riskPkg = pkg; openSub(TAB_RISK); }
@@ -656,15 +614,12 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
     private void homeSwitches(LinearLayout col) {
         final boolean dnsOn = org.grove.guard.fw.Dns.mode(this) == org.grove.guard.fw.Dns.FILTER, rt = Prefs.on(this, Prefs.REALTIME, false);
         final boolean warp = org.grove.guard.fw.warp.Warp.on(this);
-        int fwn = org.grove.guard.fw.Firewall.blockedCount(this), ld = org.grove.guard.fw.Lockdown.count(this);
         col.addView(Ui.section(this, "Protection"));
         LinearLayout c = Ui.card(this);
         c.addView(Ui.item(this, R.drawable.ic_shield_check, "DNS filter", null, dnsOn, new View.OnClickListener() {
             @Override public void onClick(View v) { setDnsMode(dnsOn ? org.grove.guard.fw.Dns.OFF : org.grove.guard.fw.Dns.FILTER); } }));
         c.addView(Ui.item(this, R.drawable.ic_search, "Realtime scanning", null, rt, new View.OnClickListener() { @Override public void onClick(View v) { toggleRealtime(); } }));
         c.addView(Ui.item(this, R.drawable.ic_globe, "WARP", null, warp, new View.OnClickListener() { @Override public void onClick(View v) { toggleWarp(warp, dnsOn); } }));
-        c.addView(navItem(R.drawable.ic_wall, "Firewall", fwn == 0 ? "No apps cut off" : fwn + (fwn == 1 ? " app" : " apps") + " cut off from the internet", TAB_FIREWALL));
-        c.addView(navItem(R.drawable.ic_lock, "Lockdown", ld == 0 ? "Off" : ld + (ld == 1 ? " door" : " doors") + " closed", TAB_LOCKDOWN));
         col.addView(c);
     }
 
@@ -971,13 +926,12 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         col.addView(hc);
         col.addView(Ui.section(this, "Rules and lists"));
         LinearLayout l = Ui.card(this);
-        int nl = org.grove.guard.fw.DnsLists.added(this).size(), nb = org.grove.guard.fw.Dns.bypass(this).size(), ns = org.grove.guard.fw.Tunnel.sites(this).size(), fwn = org.grove.guard.fw.Firewall.blockedCount(this);
+        int nl = org.grove.guard.fw.DnsLists.added(this).size(), nb = org.grove.guard.fw.Dns.bypass(this).size(), ns = org.grove.guard.fw.Tunnel.sites(this).size();
         l.addView(navItem(R.drawable.ic_settings, "DNS settings", "Mode, always on, stop apps skipping the filter", TAB_DNS));
         l.addView(navItem(R.drawable.ic_globe, "Provider & Private DNS", org.grove.guard.fw.Dns.providerName(this) + " · Wi-Fi rules, NextDNS, quick tile", TAB_PDNS));
         int nr = org.grove.guard.web.WebFilter.myBlock(this).size() + org.grove.guard.web.WebFilter.myAllow(this).size();
         l.addView(navItem(R.drawable.ic_check, "Allow & block sites", nr == 0 ? "Type any site to always allow or block it" : nr + (nr == 1 ? " rule" : " rules") + " of your own", TAB_RULES));
         l.addView(navItem(R.drawable.ic_shield, "Block lists", nl == 0 ? "None added yet — pick what the filter blocks" : nl + " added", TAB_DNSLISTS));
-        l.addView(navItem(R.drawable.ic_wall, "Firewall", fwn + (fwn == 1 ? " app" : " apps") + " cut off from the internet", TAB_FIREWALL));
         l.addView(navItem(R.drawable.ic_apps, "Tunneling", nb + (nb == 1 ? " app" : " apps") + ", " + ns + (ns == 1 ? " website" : " websites") + (org.grove.guard.fw.Tunnel.local(this) ? " and your home network" : "") + " skip the VPN", TAB_TUNNEL));
         l.addView(navItem(R.drawable.ic_link, "Browser protection", "Extension for Grove Browser, Firefox, Vivaldi", TAB_WEB));
         col.addView(l);
@@ -1149,13 +1103,13 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
 
     static final int REQ_ADMIN = 63;
 
-    /** Uninstall protection (device admin): on asks Android (or uses Shizuku); off is immediate. */
+    /** Uninstall protection (device admin): on asks Android; off is immediate. */
     public void toggleAdmin() {
         if (Admin.on(this)) {
             Ui.confirm(this, "Turn off uninstall protection?", "Bastion can then be uninstalled like any app.", "Turn off", new Runnable() {
                 @Override public void run() { Admin.turnOff(MainActivity.this); getWindow().getDecorView().postDelayed(new Runnable() { @Override public void run() { show(); } }, 400); }
             });
-        } else Admin.turnOn(this, REQ_ADMIN, new Runnable() { @Override public void run() { Ui.toast(MainActivity.this, "Uninstall protection on"); show(); } });
+        } else Admin.turnOn(this, REQ_ADMIN);
     }
 
     private android.widget.EditText findSearch(View v) {
@@ -1175,7 +1129,6 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 {"Blocking stats", "Home", "stats statistics graph chart most blocked site app total today week", TAB_STATS},
                 {"Allow & block sites", "Network", "allow block site website domain manual whitelist blacklist my rules", TAB_RULES},
                 {"Block lists", "Network", "hagezi oisd adguard stevenblack lists ads malware gambling social", TAB_DNSLISTS},
-                {"Firewall", "Network", "internet block app cut off reddit manga", TAB_FIREWALL},
                 {"Tunneling", "Network", "bypass skip vpn apps websites router home network android auto exclude split tunnel", TAB_TUNNEL},
                 {"Wi-Fi rules", "Network › Provider & Private DNS", "wifi ssid home network rule", TAB_PDNS},
                 {"NextDNS account", "Network › Provider & Private DNS", "nextdns api key profile stats", TAB_NEXTDNS},
@@ -1183,11 +1136,10 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 {"Always on", "Network › DNS settings", "always-on vpn restart boot", TAB_DNS},
                 {"Browser protection", "Network", "extension firefox vivaldi chrome grove browser ad blocker web", TAB_WEB},
                 {"Realtime scanning", "Scanning", "realtime background new files apps", TAB_SCANNING},
-                {"What Scan now checks", "Scanning", "sd card usb storage system apps app data", TAB_SCANNING},
+                {"What Scan now checks", "Scanning", "sd card usb storage system apps", TAB_SCANNING},
                 {"Check a link", "Scanning", "url site safe", "link"},
                 {"Install an app", "Installer", "apk apks xapk install file", "pick"},
-                {"Installer settings", "Installer", "shizuku root dhizuku downgrade grant permissions all users uninstall default installer", "installer"},
-                {"Lockdown", "Safety", "sms accessibility overlay installs chats", TAB_LOCKDOWN},
+                {"Installer settings", "Installer", "root dhizuku downgrade grant permissions all users uninstall default installer", "installer"},
                 {"Pairing code (browser extension)", "Network › Browser protection", "pairing code pair link extension firefox chromium vivaldi browser code", TAB_WEB},
                 {"WireGuard profiles", "Network › Cloudflare WARP", "wireguard wg conf profile vpn mullvad proton tunnel import", TAB_WG},
                 {"Cloudflare WARP", "Network", "warp warp+ vpn cloudflare 1.1.1.1 key license wireguard", 1},
@@ -1242,76 +1194,34 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             col.addView(ic);
         }
         LinearLayout bc = Ui.card(this);
-        bc.addView(stacked(Ui.bigButton(this, "Open Lockdown", 0, new View.OnClickListener() { @Override public void onClick(View v) { openSub(TAB_LOCKDOWN); } }), 12));
         bc.addView(stacked(Ui.bigButton(this, "Check again", 1, new View.OnClickListener() { @Override public void onClick(View v) { refreshCheckup(); Ui.toast(MainActivity.this, "Checking…"); } }), 8));
         col.addView(bc);
     }
 
     /** Home: battery in one line, everything about it one tap away. */
     private View batteryRow() {
-        int uid = android.os.Process.myUid();
-        org.grove.guard.fw.Battery.Report br = org.grove.guard.fw.Battery.last();
-        org.grove.guard.fw.Battery.App me = br == null ? null : br.find(uid);
-        float cpu = android.os.Process.getElapsedCpuTime() * 100f / Math.max(1, android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime());
-        return navItem(R.drawable.ic_battery, "Battery", me != null ? "Bastion used " + Math.round(me.pct) + "% since charging"
-                : String.format(java.util.Locale.getDefault(), "Bastion uses %.1f%% of one CPU core", cpu), TAB_BATTERY);
+        return navItem(R.drawable.ic_battery, "Battery", String.format(java.util.Locale.getDefault(), "Bastion uses %.1f%% of one CPU core", cpuShare()), TAB_BATTERY);
     }
 
-    /** Battery: which apps used the most since the last charge (bars), and how much of Bastion's share is traffic it carries. */
+    /** Bastion's processor use since it started, in percent of one core. */
+    private static float cpuShare() {
+        return android.os.Process.getElapsedCpuTime() * 100f / Math.max(1, android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime());
+    }
+
+    /** Battery: what Bastion itself uses; the rest of the phone is on Android's own page. */
     private void buildBattery(LinearLayout col) {
-        col.addView(pageHeader(this, "Battery", "Since the last full charge"));
-        org.grove.guard.fw.Battery.Report r = org.grove.guard.fw.Battery.last();
-        if (r == null || System.currentTimeMillis() - r.time > 120_000) {
-            App.IO.execute(new Runnable() { @Override public void run() {
-                org.grove.guard.fw.Battery.read(getApplicationContext());
-                runOnUiThread(new Runnable() { @Override public void run() { if (tab == TAB_BATTERY) show(); } });
-            } });
-            if (r == null) { col.addView(Ui.note(this, "Reading battery use…")); return; }
-        }
-        int uid = android.os.Process.myUid();
-        long cpu = android.os.Process.getElapsedCpuTime();
-        long up = Math.max(1, android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime());
-        org.grove.guard.fw.Battery.App me = r.find(uid);
-        // Bastion's share, split into its own work and the traffic it carries
-        LinearLayout hc = Ui.card(this);
-        int pct = me == null ? -1 : (int) Math.round(me.pct);
-        if (pct >= 0) {
-            org.grove.guard.ui.Score big = new org.grove.guard.ui.Score(this, "% used by Bastion");
-            big.set(pct, false);
-            hc.addView(big);
-        }
-        double radioShare = me == null || me.mah <= 0 ? 0 : me.radio / me.mah;
-        hc.addView(Ui.text(this, me == null ? "Bastion: CPU " + String.format(java.util.Locale.getDefault(), "%.1f%%", cpu * 100f / up) + " of one core since it started"
-                : Math.round((1 - radioShare) * 100) + "% its own work · " + Math.round(radioShare * 100) + "% network traffic it carries", 14, p.sub));
-        col.addView(hc);
-        if (r.error != null) {
-            LinearLayout ec = Ui.card(this);
-            if ("shizuku".equals(r.error)) ec.addView(Ui.item(this, R.drawable.ic_battery, "See every app's battery use", "Start Shizuku (or allow root) so Bastion can read Android's battery stats", null, new View.OnClickListener() {
-                @Override public void onClick(View v) { openSub(TAB_FIREWALL); }
-            }));
-            else ec.addView(Ui.item(this, R.drawable.ic_battery, "No battery stats yet", r.error, null, null));
-            col.addView(ec);
-            return;
-        }
-        col.addView(Ui.section(this, "Most battery"));
-        java.util.List<org.grove.guard.ui.Charts.Ranked.Row> rows = new java.util.ArrayList<>();
-        if (r.screen > 0) rows.add(new org.grove.guard.ui.Charts.Ranked.Row(Ui.glyph(this, R.drawable.ic_battery), "Screen", (float) r.screen, Math.round(r.screen * 100 / Math.max(1, r.total)) + "%"));
-        int n = 0;
-        for (org.grove.guard.fw.Battery.App a : r.apps) {
-            if (n >= 10) break;
-            android.graphics.drawable.Drawable ic = null;
-            if (a.pkg != null) try { ic = getPackageManager().getApplicationIcon(a.pkg); } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
-            rows.add(new org.grove.guard.ui.Charts.Ranked.Row(ic, a.name, (float) a.mah, (a.pct < 1 ? "<1" : String.valueOf(Math.round(a.pct))) + "%"));
-            n++;
-        }
-        LinearLayout lc = Ui.card(this);
-        lc.addView(new org.grove.guard.ui.Charts.Ranked(this, rows));
-        col.addView(lc);
-        if (org.grove.guard.web.HttpsProxy.enabled(this) || org.grove.guard.fw.warp.Warp.on(this)) {
-            LinearLayout tc = Ui.card(this);
-            tc.addView(Ui.item(this, R.drawable.ic_bolt, "Why Bastion looks high", "HTTPS filtering and WARP carry your browser's and apps' data, so Android counts that data as Bastion's. Turn them off to move it back.", null, null));
-            col.addView(tc);
-        }
+        col.addView(pageHeader(this, "Battery", ""));
+        LinearLayout c = Ui.card(this);
+        c.addView(Ui.item(this, R.drawable.ic_bolt, String.format(java.util.Locale.getDefault(), "%.1f%% of one CPU core", cpuShare()), "What Bastion used since it started", null, null));
+        c.addView(Ui.item(this, R.drawable.ic_battery, "Every app's battery use", "Opens Android's battery page", null, new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try { startActivity(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)); }
+                catch (android.content.ActivityNotFoundException e) { org.grove.guard.Io.fail(e); Ui.toast(MainActivity.this, "Open Settings \u2192 Battery"); }
+            }
+        }));
+        if (org.grove.guard.web.HttpsProxy.enabled(this) || org.grove.guard.fw.warp.Warp.on(this)) c.addView(Ui.item(this, R.drawable.ic_globe, "Why Bastion looks high there",
+                "HTTPS filtering and WARP carry your browser's and apps' data, so Android counts that data as Bastion's. Turn them off to move it back.", null, null));
+        col.addView(c);
     }
 
     /** Tapping a checkup item: fix it in Settings, trust some of its apps, or ignore the check. */
@@ -1342,42 +1252,6 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
                 if (n > 0) { Ui.toast(MainActivity.this, n + (n == 1 ? " app trusted" : " apps trusted")); refreshCheckup(); }
             }
         }).setNegativeButton("Cancel", null).show();
-    }
-
-    // ---------------------------------------------------------------- Lockdown
-
-    private void buildLockdown(LinearLayout col) {
-        col.addView(pageHeader(this, "Lockdown", "Closes the doors phone scams use most. Needs Shizuku. Each switch can be turned back off."));
-        LinearLayout c = Ui.card(this);
-        String[] keys = org.grove.guard.fw.Lockdown.ALL;
-        int[] icons = {R.drawable.ic_folder, R.drawable.ic_apps, R.drawable.ic_bug, R.drawable.ic_link};
-        String[] titles = {"Block APKs from chats and browsers", "Remove screen control from unknown apps", "Protect SMS codes", "Stop pop-ups over other apps"};
-        String[] subs = {"Only app stores and Bastion's installer can install apps", "Apps not from a store lose accessibility access",
-                "Apps not from a store can't read your messages", "Apps not from a store can't draw fake login screens"};
-        for (int i = 0; i < keys.length; i++) {
-            final String k = keys[i];
-            final boolean on = org.grove.guard.fw.Lockdown.on(this, k);
-            final LinearLayout it = Ui.item(this, icons[i], titles[i], subs[i], on, null);
-            it.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    Ui.subOf(it).setText(on ? "Turning off…" : "Turning on…");
-                    org.grove.guard.fw.Lockdown.set(MainActivity.this, k, !on, new org.grove.guard.fw.Lockdown.Done() {
-                        @Override public void done(String error) { if (error != null) Ui.toast(MainActivity.this, error); show(); }
-                    });
-                }
-            });
-            it.setForeground(Ui.ripple(this, 0));
-            c.addView(it);
-        }
-        col.addView(c);
-        if (org.grove.guard.fw.Lockdown.on(this, org.grove.guard.fw.Lockdown.INSTALLS)) {
-            LinearLayout c2 = Ui.card(this);
-            boolean paused = org.grove.guard.fw.Lockdown.installsPaused(this);
-            c2.addView(Ui.item(this, R.drawable.ic_check, paused ? "Installs allowed for now" : "Allow installs for 10 minutes",
-                    "Tip: open APK files with Bastion instead — it scans them first and installs them even with Lockdown on", null,
-                    paused ? null : new View.OnClickListener() { @Override public void onClick(View v) { org.grove.guard.fw.Lockdown.allowInstallsFor10Min(MainActivity.this); show(); } }));
-            col.addView(c2);
-        }
     }
 
     // ---------------------------------------------------------------- DNS protection
@@ -1490,13 +1364,6 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         hero.addView(stacked(Ui.bigButton(this, "Uninstall now", 3, new View.OnClickListener() {
             @Override public void onClick(View v) { startActivity(new Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:" + pkg))); }
         }), 16));
-        hero.addView(stacked(Ui.bigButton(this, "Block its internet instead", 1, new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                org.grove.guard.fw.Firewall.setSelected(MainActivity.this, pkg, true, null);
-                if (!org.grove.guard.fw.Firewall.wanted(MainActivity.this)) org.grove.guard.fw.Firewall.setEnabled(MainActivity.this, true, "from a risky app", null);
-                Ui.toast(MainActivity.this, "Blocked from the internet");
-            }
-        }), 8));
         hero.addView(stacked(Ui.button(this, "It's fine, stop warning me", 2, new View.OnClickListener() {
             @Override public void onClick(View v) { org.grove.guard.scan.Checkup.ignore(MainActivity.this, pkg); refreshCheckup(); onBackPressed(); }
         }), 4));
@@ -1572,23 +1439,21 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
             col.addView(tc);
         }
 
+        final String left = org.grove.guard.fw.Locked.leftovers(this);
+        if (left != null) {
+            col.addView(Ui.section(this, "Shizuku was removed"));
+            LinearLayout nc = Ui.card(this);
+            nc.addView(Ui.text(this, "Android may still keep what it changed. To undo it:\n\n" + left, 14, p.text));
+            nc.addView(Ui.button(this, "Got it", 1, new View.OnClickListener() { @Override public void onClick(View v) { org.grove.guard.fw.Locked.dismissLeftovers(MainActivity.this); show(); } }));
+            col.addView(nc);
+        }
+
         // setup needs
         boolean files = App.hasFileAccess(this);
         boolean notif = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
         if (!files || !notif) {
             col.addView(Ui.section(this, "Needs your permission"));
             LinearLayout pc = Ui.card(this);
-            if (org.grove.guard.fw.Shell.backend(this) != null) pc.addView(Ui.item(this, R.drawable.ic_bolt, "Set up with Shizuku", "One tap: file access, alerts and no battery limits", null,
-                    new View.OnClickListener() {
-                        @Override public void onClick(View v) {
-                            App.IO.execute(new Runnable() {
-                                @Override public void run() {
-                                    final String err = org.grove.guard.fw.Setup.grantBasics(MainActivity.this);
-                                    runOnUiThread(new Runnable() { @Override public void run() { Ui.toast(MainActivity.this, err == null ? "Done" : err); show(); } });
-                                }
-                            });
-                        }
-                    }));
             if (!files) pc.addView(Ui.item(this, R.drawable.ic_folder, "Allow file access", "Needed to scan your storage and Downloads", null, new View.OnClickListener() {
                 @Override public void onClick(View v) { askFileAccess(); }
             }));
@@ -1716,7 +1581,6 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         chips.addView(scanChip("Storage", Prefs.SCAN_STORAGE, true));
         chips.addView(scanChip("SD cards & USB", Prefs.SCAN_SD, true));
         chips.addView(scanChip("System", Prefs.SCAN_SYSTEM, false));
-        chips.addView(scanChip("App data folders (Shizuku)", Prefs.SCAN_APPDATA, false));
         wc.addView(chips);
         TextView note = Ui.text(this, "Signature matching finds known malware. Each file's fingerprint is compared with "
                 + shortCount(Math.max(Sigs.count(), 0)) + " known-bad ones, on your phone.", 12, p.sub);

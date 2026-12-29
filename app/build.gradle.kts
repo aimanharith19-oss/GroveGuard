@@ -237,8 +237,6 @@ dependencies {
     implementation(libs.koin.compose)
     implementation(libs.koin.compose.viewmodel)
 
-    implementation(libs.rikka.shizuku.api)
-    implementation(libs.rikka.shizuku.provider)
 
     implementation(libs.appiconloader)
 

@@ -1,5 +1,5 @@
 /*
- * Bastion — malware scanner, link guard and firewall for Android.
+ * Bastion — malware scanner, link guard and network filter for Android.
  * Copyright (C) 2026 Bastion contributors.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -34,7 +34,7 @@ import java.util.List;
 
 /**
  * Android's Private DNS (DNS-over-TLS), managed like ADNS: on/off/automatic with the chosen provider, a one-time
- * permission so it works without Shizuku running, a quick settings tile, and Wi-Fi rules (a different setting on
+ * permission, a quick settings tile, and Wi-Fi rules (a different setting on
  * chosen Wi-Fi networks, back to normal when you leave). Every change is written to Activity.
  */
 public final class PrivateDns {
@@ -69,13 +69,7 @@ public final class PrivateDns {
 
     public static String adbCommand(Context c) { return "adb shell pm grant " + c.getPackageName() + " android.permission.WRITE_SECURE_SETTINGS"; }
 
-    /** Grants the permission once through Shizuku or root, so Private DNS works afterwards without them. Blocking. */
-    public static boolean grant(Context c) {
-        Shell.Result r = Shell.run(c, "pm grant " + c.getPackageName() + " android.permission.WRITE_SECURE_SETTINGS\n");
-        return r != null && canWrite(c);
-    }
-
-    /** Sets Android's Private DNS. Null when done, otherwise what went wrong. Blocking (may use Shizuku). */
+    /** Sets Android's Private DNS. Null when done, otherwise what went wrong. Blocking. */
     public static String set(Context c, String mode, String host, String why) {
         boolean ok = false;
         if (canWrite(c)) {
@@ -85,8 +79,7 @@ public final class PrivateDns {
             } catch (Exception ignored) { org.grove.guard.Io.fail(ignored); }
         }
         if (!ok) {
-            String sh = (HOST.equals(mode) ? "settings put global private_dns_specifier " + Shell.q(host) + "\n" : "") + "settings put global private_dns_mode " + Shell.q(mode) + "\n";
-            if (Shell.run(c, sh) == null) return "Bastion needs permission to change Private DNS. Allow it once with Shizuku, or with a computer: " + adbCommand(c);
+            return "Bastion needs a permission to change Private DNS. Allow it once with a computer: " + adbCommand(c);
         }
         Events.add(Events.FW, HOST.equals(mode) ? "Private DNS on: " + host : OFF.equals(mode) ? "Private DNS off" : "Private DNS automatic", why == null ? "Private DNS" : why);
         App.MAIN.post(new Runnable() { @Override public void run() { Tile.refresh(App.ctx()); } });

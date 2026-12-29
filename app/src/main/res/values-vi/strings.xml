@@ -92,7 +92,6 @@
     <string name="config_authorizer_none_system_app_tips">Đang chạy như trình cài đặt gói hệ thống, hầu hết các tùy chọn đều không cần thiết.</string>
     <string name="config_authorizer_none_tips">Khi không sử dụng các đặc quyền, hầu hết các tùy chọn đều không hợp lệ.</string>
     <string name="config_authorizer_root">Root</string>
-    <string name="config_authorizer_shizuku">Shizuku</string>
     <string name="config_authorizer_dhizuku">Dhizuku</string>
     <string name="config_authorizer_customize">Tùy chỉnh</string>
     <string name="config_install_mode">Chế độ cài đặt</string>
@@ -461,8 +460,6 @@
     <string name="smart_suggestions">Gợi ý</string>
     <string name="suggestion_uninstall_and_retry">Gỡ cài đặt cái cũ và thử lại</string>
     <string name="suggestion_uninstall_and_retry_desc">Thao tác này sẽ gỡ cài đặt phiên bản hiện tại của ứng dụng và thử cài đặt cái mới</string>
-    <string name="suggestion_uninstall_and_retry_keep_data">Gỡ cài đặt cái cũ, giữ lại dữ liệu và thử lại</string>
-    <string name="suggestion_uninstall_and_retry_keep_data_desc">Thao tác này sẽ gỡ cài đặt phiên bản hiện tại của ứng dụng trong khi giữ lại dữ liệu của nó, sau đó thử cài đặt cái mới</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_action">Xác nhận Hành động</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_keep_data_message">Thao tác này sẽ gỡ cài đặt phiên bản hiện tại của ứng dụng trong khi giữ lại dữ liệu của nó, sau đó thử cài đặt cái mới. ĐỪNG sử dụng trên ứng dụng hệ thống!</string>
     <string name="suggestion_uninstall_alert_dialog_confirm_uninstall_no_data_message">Thao tác này sẽ gỡ cài đặt phiên bản hiện tại của ứng dụng và thử cài đặt cái mới. ĐỪNG sử dụng trên ứng dụng hệ thống!</string>
@@ -472,8 +469,6 @@
     <string name="suggestion_allow_test_app_desc">Tạm thời Cho phép Thử nghiệm và thử lại</string>
     <string name="suggestion_mi_isolation">Thử một trình cài đặt hợp lệ</string>
     <string name="suggestion_mi_isolation_desc">Tạm thời thêm trình cài đặt hợp lệ và thử lại</string>
-    <string name="suggestion_shizuku_isolation">Thử sử dụng Shizuku</string>
-    <string name="suggestion_shizuku_isolation_desc">Thử lại bằng cách sử dụng Shizuku và trình cài đặt hợp lệ</string>
     <string name="suggestion_user_restricted">Bật cài đặt USB</string>
     <string name="suggestion_user_restricted_desc">Đi đến Tùy chọn nhà phát triển để bật cài đặt USB</string>
     <string name="suggestion_bypass_low_target_sdk">Cho phép bỏ qua các hạn chế</string>
@@ -529,7 +524,6 @@
     <string name="exception_uninstall_failed_internal_error">Lỗi nội bộ của trình quản lý gói</string>
     <string name="exception_uninstall_failed_aborted">Người dùng đã hủy quá trình gỡ cài đặt</string>
     <string name="exception_package_manager_name_not_found">Không tìm thấy tên gói</string>
-    <string name="exception_shizuku_not_work">Vui lòng kích hoạt Sui hoặc Shizuku và cấp quyền</string>
     <string name="exception_dhizuku_not_work">Vui lòng kích hoạt Dhizuku và cấp quyền</string>
     <string name="exception_dhizuku_dead_service">Dịch vụ Dhizuku đã ngừng hoạt động</string>
     <string name="exception_root_not_work">Không thể truy cập quyền root</string>
@@ -637,8 +631,6 @@
     <string name="config_status_inactive">Không hoạt động</string>
     <string name="config_always_use_root_in_system">Sử dụng root cho các thao tác có đặc quyền</string>
     <string name="config_always_use_root_in_system_desc">Khi đang hoạt động như trình cài đặt gói hệ thống, luôn sử dụng root cho một số thao tác có đặc quyền, chẳng hạn như flash mô-đun và xóa tệp</string>
-    <string name="lab_mi_island_countdown">Thời lượng chặn XMSF</string>
-    <string name="lab_mi_island_countdown_desc">Đặt thời lượng chặn mạng XMSF. Chỉ áp dụng cho Shizuku. Chỉ sửa đổi nếu bạn hiểu rõ hậu quả!</string>
     <string name="theme_settings_predictive_back">Quay lại Dự đoán</string>
     <string name="theme_settings_predictive_back_animation">Hoạt ảnh Quay lại Dự đoán</string>
     <string name="theme_settings_predictive_back_animation_desc">Chọn hiệu ứng hoạt ảnh cho quay lại dự đoán</string>
@@ -664,8 +656,6 @@
     <string name="notification_style_live_activity">Hoạt động Trực tiếp</string>
     <string name="notification_style_mi_island">Xiaomi Mi Island</string>
     <string name="notification_style_unsupported_desc">Chỉ hỗ trợ kiểu thông báo tiêu chuẩn</string>
-    <string name="lab_mi_island_bypass_restriction">Bỏ qua Hạn chế Mi Island (chỉ Shizuku)</string>
-    <string name="lab_mi_island_bypass_restriction_desc">Bỏ qua hạn chế xác minh cho Mi Island</string>
     <string name="lab_mi_island_outer_glow">Phát sáng Bên ngoài</string>
     <string name="lab_mi_island_outer_glow_desc">Thêm một hiệu ứng phát sáng kiểu ứng dụng hệ thống vào cạnh của Super Island</string>
     <string name="lab_update_github_proxy">Kênh Cập nhật GitHub</string>
@@ -711,8 +701,6 @@
     <string name="working_status_default_installer_desc">Ứng dụng này hiện là trình cài đặt gói mặc định</string>
     <string name="working_status_system_installer">Đang hoạt động như Trình cài đặt Gói Hệ thống</string>
     <string name="working_status_system_installer_desc">Ứng dụng này đang chạy như trình cài đặt gói hệ thống</string>
-    <string name="shizuku_not_authorized">Vui lòng cấp quyền để truy cập Sui hoặc Shizuku</string>
-    <string name="shizuku_not_available">Vui lòng kích hoạt Sui hoặc Shizuku</string>
     <string name="dhizuku_not_authorized">Vui lòng cấp quyền để truy cập Dhizuku</string>
     <string name="dhizuku_not_available">Vui lòng kích hoạt Dhizuku</string>
     <string name="installer_settings_xposed_detection">Phát hiện Xposed</string>
