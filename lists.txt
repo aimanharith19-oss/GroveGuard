@@ -1,0 +1,16 @@
+profiles set to shizuku: 1
+Error: in prepare, no such table: config
+Performing Streamed Install
+Success
+prefs left:
+name="fw_pkg_check_time"
+name="fw_pkg_seq"
+name="shizuku_gone"
+installed through Bastion: package:com.example.installme
+filter off  tachiyomi: PING example.org (104.20.26.136) 56(84) bytes of data.
+filter on   tachiyomi wikipedia.org: ping: unknown host wikipedia.org
+filter on   control   wikipedia.org: PING wikipedia.org (208.80.154.224) 56(84) bytes of data.
+filter on   tachiyomi github.com: ping: unknown host github.com
+filter on   control   github.com: PING github.com (140.82.114.4) 56(84) bytes of data.
+failures:
+crashes: 0
