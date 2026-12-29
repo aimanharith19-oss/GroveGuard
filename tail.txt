@@ -1,0 +1,200 @@
+> Task :miuix:miuix-preference:generateAndroidMainEmptyResourceFiles
+> Task :miuix:miuix-glass-icons:exportAndroidMainConsumerProguardFiles
+> Task :miuix:miuix-material:exportAndroidMainConsumerProguardFiles
+> Task :miuix:miuix-core:generateAndroidMainEmptyResourceFiles
+> Task :miuix:miuix-icons:generateAndroidMainEmptyResourceFiles
+> Task :miuix:miuix-ui:mergeAndroidMainGeneratedProguardFiles
+> Task :miuix:miuix-blur:generateAndroidMainEmptyResourceFiles
+> Task :miuix:miuix-squircle:generateAndroidMainEmptyResourceFiles
+> Task :miuix:miuix-nav:generateAndroidMainEmptyResourceFiles
+> Task :miuix:miuix-material:generateAndroidMainEmptyResourceFiles
+> Task :miuix:miuix-ui:generateAndroidMainEmptyResourceFiles
+> Task :miuix:miuix-glass:generateAndroidMainEmptyResourceFiles
+> Task :miuix:miuix-glass-icons:generateAndroidMainEmptyResourceFiles
+> Task :miuix:miuix-ui:exportAndroidMainConsumerProguardFiles
+> Task :miuix:miuix-nav:bundleAndroidMainClassesToCompileJar
+> Task :miuix:miuix-core:prepareAndroidMainArtProfile
+> Task :miuix:miuix-glass-icons:bundleAndroidMainClassesToCompileJar
+> Task :miuix:miuix-ui:bundleAndroidMainClassesToCompileJar
+> Task :miuix:miuix-icons:prepareAndroidMainArtProfile
+> Task :miuix:miuix-glass-icons:prepareAndroidMainArtProfile
+> Task :miuix:miuix-nav:prepareAndroidMainArtProfile
+> Task :miuix:miuix-squircle:prepareAndroidMainArtProfile
+> Task :miuix:miuix-ui:prepareAndroidMainArtProfile
+> Task :miuix:miuix-icons:bundleAndroidMainClassesToCompileJar
+> Task :miuix:miuix-blur:prepareAndroidMainArtProfile
+> Task :miuix:miuix-material:prepareAndroidMainArtProfile
+> Task :miuix:miuix-blur:writeAndroidMainAarMetadata
+> Task :miuix:miuix-ui:writeAndroidMainAarMetadata
+> Task :miuix:miuix-glass-icons:writeAndroidMainAarMetadata
+> Task :miuix:miuix-material:writeAndroidMainAarMetadata
+> Task :miuix:miuix-squircle:writeAndroidMainAarMetadata
+> Task :miuix:miuix-nav:writeAndroidMainAarMetadata
+> Task :miuix:miuix-icons:writeAndroidMainAarMetadata
+> Task :miuix:miuix-core:writeAndroidMainAarMetadata
+> Task :miuix:miuix-icons:processAndroidMainManifest FROM-CACHE
+> Task :miuix:miuix-squircle:processAndroidMainManifest FROM-CACHE
+> Task :miuix:miuix-glass-icons:processAndroidMainManifest FROM-CACHE
+> Task :miuix:miuix-ui:processAndroidMainManifest FROM-CACHE
+> Task :miuix:miuix-nav:processAndroidMainManifest FROM-CACHE
+> Task :miuix:miuix-blur:processAndroidMainManifest FROM-CACHE
+> Task :miuix:miuix-material:processAndroidMainManifest FROM-CACHE
+> Task :miuix:miuix-core:processAndroidMainManifest FROM-CACHE
+> Task :miuix:miuix-preference:compileAndroidMain FROM-CACHE
+> Task :miuix:miuix-preference:mergeAndroidMainGeneratedProguardFiles
+> Task :miuix:miuix-preference:exportAndroidMainConsumerProguardFiles
+> Task :miuix:miuix-material:bundleAndroidMainClassesToRuntimeJar
+> Task :miuix:miuix-glass:compileAndroidMain FROM-CACHE
+> Task :miuix:miuix-preference:bundleAndroidMainClassesToCompileJar
+> Task :miuix:miuix-glass:mergeAndroidMainGeneratedProguardFiles
+> Task :miuix:miuix-glass-icons:bundleAndroidMainClassesToRuntimeJar
+> Task :miuix:miuix-preference:prepareAndroidMainArtProfile
+> Task :miuix:miuix-blur:bundleAndroidMainClassesToRuntimeJar
+> Task :miuix:miuix-nav:bundleAndroidMainClassesToRuntimeJar
+> Task :miuix:miuix-glass:exportAndroidMainConsumerProguardFiles
+> Task :miuix:miuix-preference:writeAndroidMainAarMetadata
+> Task :miuix:miuix-glass:prepareAndroidMainArtProfile
+> Task :miuix:miuix-glass:writeAndroidMainAarMetadata
+> Task :miuix:miuix-core:bundleAndroidMainClassesToRuntimeJar
+> Task :miuix:miuix-preference:processAndroidMainManifest FROM-CACHE
+> Task :miuix:miuix-glass:processAndroidMainManifest FROM-CACHE
+> Task :miuix:miuix-glass:bundleAndroidMainClassesToCompileJar
+> Task :miuix:miuix-preference:bundleAndroidMainClassesToRuntimeJar
+> Task :miuix:miuix-squircle:bundleAndroidMainClassesToRuntimeJar
+> Task :miuix:miuix-glass:bundleAndroidMainClassesToRuntimeJar
+> Task :miuix:miuix-icons:bundleAndroidMainClassesToRuntimeJar
+> Task :miuix:miuix-nav:compressAndroidMainJavaRes FROM-CACHE
+> Task :miuix:miuix-glass:compressAndroidMainJavaRes FROM-CACHE
+> Task :miuix:miuix-squircle:compressAndroidMainJavaRes FROM-CACHE
+> Task :miuix:miuix-material:compressAndroidMainJavaRes FROM-CACHE
+> Task :miuix:miuix-ui:bundleAndroidMainClassesToRuntimeJar
+> Task :miuix:miuix-core:compressAndroidMainJavaRes FROM-CACHE
+> Task :miuix:miuix-icons:compressAndroidMainJavaRes FROM-CACHE
+> Task :miuix:miuix-glass-icons:compressAndroidMainJavaRes FROM-CACHE
+> Task :miuix:miuix-blur:compressAndroidMainJavaRes FROM-CACHE
+> Task :miuix:miuix-preference:compressAndroidMainJavaRes FROM-CACHE
+> Task :miuix:miuix-ui:compressAndroidMainJavaRes FROM-CACHE
+> Task :hidden-api:preBuild UP-TO-DATE
+> Task :hidden-api:preReleaseBuild UP-TO-DATE
+> Task :hidden-api:generateReleaseResources FROM-CACHE
+> Task :hidden-api:packageReleaseResources FROM-CACHE
+> Task :hidden-api:processReleaseNavigationResources FROM-CACHE
+> Task :hidden-api:parseReleaseLocalResources FROM-CACHE
+> Task :hidden-api:generateReleaseRFile FROM-CACHE
+> Task :app-process:compileReleaseAidl FROM-CACHE
+> Task :app-process:generateReleaseBuildConfig FROM-CACHE
+> Task :hidden-api:compileReleaseKotlin NO-SOURCE
+> Task :app-process:generateReleaseResources FROM-CACHE
+> Task :hidden-api:javaPreCompileRelease FROM-CACHE
+> Task :app-process:packageReleaseResources FROM-CACHE
+> Task :app-process:processReleaseNavigationResources FROM-CACHE
+> Task :app-process:parseReleaseLocalResources FROM-CACHE
+> Task :app-process:generateReleaseRFile FROM-CACHE
+> Task :app-process:javaPreCompileRelease FROM-CACHE
+> Task :hidden-api:compileReleaseJavaWithJavac FROM-CACHE
+> Task :app-process:extractReleaseSupportedLocales FROM-CACHE
+> Task :app-process:prepareReleaseArtProfile
+> Task :app-process:writeReleaseAarMetadata
+> Task :app-process:extractDeepLinksRelease FROM-CACHE
+> Task :app-process:processReleaseManifest FROM-CACHE
+> Task :hidden-api:bundleLibCompileToJarRelease
+> Task :app:mergeStableReleaseNativeLibs
+> Task :app-process:compileReleaseKotlin NO-SOURCE
+> Task :app-process:compileReleaseJavaWithJavac FROM-CACHE
+> Task :app-process:mergeReleaseGeneratedProguardFiles
+> Task :app-process:exportReleaseConsumerProguardFiles
+> Task :app-process:bundleLibCompileToJarRelease
+> Task :app-process:mapReleaseSourceSetPaths
+> Task :app-process:compileReleaseLibraryResources FROM-CACHE
+> Task :app-process:compressReleaseJavaRes NO-SOURCE
+> Task :app-process:generateReleaseAssets UP-TO-DATE
+> Task :app-process:bundleLibRuntimeToJarRelease
+> Task :app-process:mergeReleaseAssets
+> Task :app:checkStableReleaseDuplicateClasses
+> Task :app:compileStableReleaseAidl FROM-CACHE
+> Task :app:generateStableReleaseBuildConfig FROM-CACHE
+
+> Task :app:stripStableReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libgrovecore.so. Run with --info option to learn more.
+
+> Task :app:prepareLibraryDefinitionsStableRelease FROM-CACHE
+> Task :app:extractStableReleaseNativeSymbolTables FROM-CACHE
+> Task :app:mergeStableReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:extractStableReleaseSupportedLocales FROM-CACHE
+> Task :app:mapStableReleaseSourceSetPaths
+> Task :app:generateStableReleaseResources FROM-CACHE
+> Task :app:processStableReleaseNavigationResources FROM-CACHE
+> Task :app:javaPreCompileStableRelease FROM-CACHE
+> Task :app:compileStableReleaseNavigationResources FROM-CACHE
+> Task :app:createStableReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksStableRelease FROM-CACHE
+> Task :app:extractProguardFiles
+> Task :app:mergeStableReleaseStartupProfile
+> Task :app:generateStableReleaseAssets UP-TO-DATE
+> Task :app:validateSigningStableRelease
+> Task :app:writeStableReleaseAppMetadata
+> Task :app:writeStableReleaseSigningConfigVersions
+
+> Task :guard:compileReleaseJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: /home/runner/work/GroveGuard/GroveGuard/guard/src/main/java/org/grove/guard/scan/PgpVerify.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+
+> Task :guard:mergeReleaseGeneratedProguardFiles
+> Task :guard:exportReleaseConsumerProguardFiles
+> Task :guard:extractReleaseSupportedLocales FROM-CACHE
+> Task :app:generateStableReleaseLocaleConfig FROM-CACHE
+> Task :guard:prepareReleaseArtProfile
+> Task :guard:writeReleaseAarMetadata
+> Task :guard:extractDeepLinksRelease FROM-CACHE
+> Task :guard:processReleaseManifest FROM-CACHE
+> Task :guard:mapReleaseSourceSetPaths
+> Task :guard:compileReleaseLibraryResources FROM-CACHE
+> Task :guard:bundleLibCompileToJarRelease
+> Task :guard:compressReleaseJavaRes NO-SOURCE
+> Task :guard:generateReleaseAssets UP-TO-DATE
+> Task :app:packageStableReleaseResources FROM-CACHE
+> Task :app:parseStableReleaseLocalResources FROM-CACHE
+> Task :guard:mergeReleaseAssets
+> Task :app:generateStableReleaseRFile FROM-CACHE
+> Task :guard:bundleLibRuntimeToJarRelease
+> Task :app:kspStableReleaseKotlin FROM-CACHE
+> Task :app:compileStableReleaseKotlin FROM-CACHE
+> Task :app:compileStableReleaseJavaWithJavac FROM-CACHE
+> Task :app:mergeStableReleaseArtProfile
+> Task :app:checkStableReleaseAarMetadata
+> Task :app:mergeStableReleaseResources FROM-CACHE
+> Task :app:processStableReleaseMainManifest FROM-CACHE
+> Task :app:processStableReleaseManifest FROM-CACHE
+> Task :app:processStableReleaseManifestForPackage FROM-CACHE
+> Task :app:processStableReleaseResources FROM-CACHE
+> Task :app:mergeStableReleaseGeneratedProguardFiles
+> Task :app:compressStableReleaseJavaRes FROM-CACHE
+> Task :app:copyRoomSchemas NO-SOURCE
+> Task :app:mergeStableReleaseJavaResource
+> Task :app:mergeStableReleaseAssets
+> Task :app:compressStableReleaseAssets FROM-CACHE
+> Task :app:expandStableReleaseArtProfileWildcards
+> Task :app:produceStableReleaseComposeMapping
+> Task :app:reportStableReleaseComposeMappingErrors
+> Task :app:minifyStableReleaseWithR8
+> Task :app:mergeStableReleaseComposeMapping
+> Task :app:convertShrunkResourcesToBinaryStableRelease FROM-CACHE
+> Task :app:optimizeStableReleaseResources FROM-CACHE
+> Task :app:compileStableReleaseArtProfile
+> Task :app:packageStableRelease
+> Task :app:createStableReleaseApkListingFileRedirect
+> Task :app:assembleStableRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1798524899921.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/GroveGuard/GroveGuard/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2m 47s
+254 actionable tasks: 156 executed, 98 from cache
