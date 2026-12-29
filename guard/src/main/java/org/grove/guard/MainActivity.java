@@ -835,7 +835,7 @@ public class MainActivity extends Activity implements Sigs.Listener, Scanner.Lis
         final int dm = org.grove.guard.fw.Dns.mode(this);
         final boolean filter = dm == org.grove.guard.fw.Dns.FILTER;
         final boolean pd = org.grove.guard.fw.PrivateDns.on(this);
-        col.addView(pageHeader(this, "Network", "Ads, trackers, dangerous sites, and which apps may use the internet"));
+        col.addView(pageHeader(this, "Network", "Ads, trackers and dangerous sites, blocked in every app"));
         { // the route your traffic takes, as a picture
             org.grove.guard.fw.warp.WireGuard wr = org.grove.guard.fw.Dns.warp();
             boolean wOk = wr != null && wr.connected(), runF = filter && org.grove.guard.fw.Dns.running();

@@ -42,7 +42,7 @@ for f in $(adb shell "ls $D/databases/*.db $D/databases/installer* 2>/dev/null" 
 adb logcat -c; adb install -r "$NEW" >> lists.txt; perms
 go 0; sleep 4; shot a1_home; up; shot a2_home; up; shot a3_home
 echo "prefs left:" >> lists.txt; adb shell "grep -oE 'name=\"(ld_|fw_|bg_|shizuku|scan_app|apps_f)[a-z_]*\"' $D/shared_prefs/guard.xml" >> lists.txt
-go 1; shot b1_net; go 2; sleep 3; shot b2_apps; adb shell input tap 540 900; sleep 2; shot b3_appdialog; adb shell input keyevent KEYCODE_BACK; sleep 1
+go 1; shot b1_net; go 2; sleep 3; shot b2_apps; adb shell input tap 540 1000; sleep 2; shot b3_appdialog; adb shell input keyevent KEYCODE_BACK; sleep 1
 go 20; shot b4_battery; go 13; shot b5_pdns; adb shell input keyevent KEYCODE_BACK; sleep 1; go 7; shot c1_set; up; shot c2_set; up; shot c3_set
 adb shell am force-stop $PK; adb shell am start -n $PK/.installer.ui.activity.SettingsActivity >/dev/null; sleep 7; shot d1_inst; adb shell input tap 540 420; sleep 3; shot d2_priv; adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input tap 945 1830; sleep 3; shot d3_pref
 # --- install an app through Bastion, without Shizuku

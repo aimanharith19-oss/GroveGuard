@@ -162,7 +162,7 @@ public final class Locked {
         if (inst) n.append("\u2022 Installing from browsers and chats: Android Settings \u2192 Apps \u2192 Special app access \u2192 Install unknown apps.\n");
         if (over) n.append("\u2022 Pop-ups over other apps: Special app access \u2192 Display over other apps.\n");
         if (sms) n.append("\u2022 SMS: switch an app's SMS permission off and on again.\n");
-        if (!Prefs.set(c, "bg_restricted").isEmpty()) n.append("\u2022 Background limits: App info \u2192 Battery \u2192 Optimized, for ").append(Prefs.set(c, "bg_restricted").size()).append(" apps.\n");
+        if (!Prefs.set(c, "bg_restricted").isEmpty()) n.append("\u2022 Background limits: App info \u2192 Battery \u2192 Optimized, for ").append(Prefs.set(c, "bg_restricted").size()).append(Prefs.set(c, "bg_restricted").size() == 1 ? " app.\n" : " apps.\n");
         int gone = 0;
         if (n.length() > 0 || sp.contains("apps_filter")) for (ApplicationInfo ai : c.getPackageManager().getInstalledApplications(PackageManager.MATCH_UNINSTALLED_PACKAGES))
             if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0 && (ai.flags & ApplicationInfo.FLAG_INSTALLED) == 0) gone++;
